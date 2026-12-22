@@ -200,6 +200,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .sec{font:600 10px var(--mono);letter-spacing:.16em;color:var(--mute);opacity:.85;text-transform:uppercase;margin:8px 0 2px}
 .dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(var(--fg),.12)}.dots i.on{background:var(--accent)}.dots i.today{outline:1px solid var(--warm);outline-offset:1px}
 .mini{font:600 11px var(--mono);color:var(--mute)}
+.wopt{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}.wopt b{font-size:16px}.wopt span{font-size:13px;color:var(--mute);line-height:1.45}.wopt:hover,.wopt:focus-visible{border-color:var(--accent,#8c96ff)}
 .modebar{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:0 0 2px}.modebar .chips{flex-wrap:nowrap}.modebar .chip{white-space:nowrap}
 .ghelp{margin:2px 0 10px;font-size:13px}.ghelp summary{cursor:pointer;color:var(--mute);font:600 11px var(--mono);letter-spacing:.04em;padding:4px 0;list-style:none}.ghelp summary::-webkit-details-marker{display:none}.ghelp summary::before{content:'ⓘ ';font-size:13px}.gst{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.gst div{display:flex;flex-direction:column;font-size:12px;padding:3px 0}.gst b{font-weight:600}.gst span{color:var(--mute);font-size:11px}
 .empty{color:var(--mute);opacity:.8;font-size:13px;padding:6px 0}
@@ -1716,8 +1717,21 @@ function sportView(){
 }
 
 /* =====================  FENÊTRES : compte et programme  ===================== */
+let welcome=false;
+function welcomeCheck(){
+  if(welcome||ui().seenMode)return;
+  if(CLOUD&&!(cuser&&ckey&&loaded))return;
+  if(edit||sgedit||aedit||pedit||decoOpen||document.querySelector('#modal .veil'))return;
+  welcome=true;modal();
+}
+setInterval(welcomeCheck,1500);
 function modal2(){
   const el=$('#modal');
+  if(welcome){el.innerHTML=`<div class="veil"><div class="modal" role="dialog" aria-modal="true" aria-label="Choisir ton mode">
+    <div class="lab" style="margin:0">Deux façons d’utiliser ton planner</div>
+    <button class="wopt" data-a="welcome" data-k="simple"><b>Essentiel</b><span>L’agenda, la météo, ton plan du jour, tes habitudes, tes séries et le suivi du quotidien (eau, sommeil, sport, lecture). Sobre et sans distraction.</span></button>
+    <button class="wopt" data-a="welcome" data-k="jeu"><b>Avec le jeu</b><span>Tout l’essentiel, plus des défis du jour et de la semaine, des étoiles à dépenser, un arbre qui grandit, des succès, des trophées et une boutique de décors.</span></button>
+    <div class="mini" style="font-weight:400;line-height:1.5">Tu peux changer quand tu veux avec l’interrupteur en haut de la page Aujourd’hui, ou dans Décor. Tes progrès sont gardés dans les deux modes.</div></div></div>`;return true}
   if(sgedit){const d=sgedit.d;el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Objectif d’épargne"><div class="lab" style="margin:0">${sgedit.id?'Modifier l’objectif':'Nouvel objectif'}</div>
     <div class="fld"><span class="mini">Nom</span><input type="text" id="sg-name" value="${esc(d.name)}" placeholder="Vacances d’été, ordinateur…"></div>
     <div class="fgrid"><div class="fld"><span class="mini">Montant visé (€)</span><input type="text" inputmode="decimal" id="sg-target" value="${esc(d.target)}" placeholder="1500"></div>
@@ -1824,6 +1838,7 @@ const act={
   energy(b){const v=+b.dataset.n;setD(cur,{energy:getD(cur).energy===v?0:v})},
   newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
+  welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render()},
   closemodal(){edit=null;aedit=null;pedit=null;sgedit=null;modal()},
   kind(b){syncEditDraft();edit.d.kind=b.dataset.k;if(edit.d.kind==='week'&&!edit.d.days.length)edit.d.days=[parseKey(edit.d.date||cur).getDay()];modal()},
   evday(b){syncEditDraft();const j=+b.dataset.j,a=edit.d.days;a.includes(j)?a.splice(a.indexOf(j),1):a.push(j);modal()},
