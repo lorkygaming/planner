@@ -1,9 +1,9 @@
 name: Publier le site
 
-# Publie la branche main à la racine du site et la branche dev dans /dev/
+# Publie main à la racine et dev dans /dev/. Un push sur dev ne déclenche rien (lancer le workflow à la main).
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
