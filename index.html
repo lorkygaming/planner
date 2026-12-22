@@ -201,6 +201,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(var(--fg),.12)}.dots i.on{background:var(--accent)}.dots i.today{outline:1px solid var(--warm);outline-offset:1px}
 .mini{font:600 11px var(--mono);color:var(--mute)}
 .wopt{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}.wopt b{font-size:16px}.wopt span{font-size:13px;color:var(--mute);line-height:1.45}.wopt:hover,.wopt:focus-visible{border-color:var(--accent,#8c96ff)}
+#testbar{position:fixed;left:0;right:0;top:0;z-index:99999;background:#e8a317;color:#1a1200;font:600 12px/1.35 var(--mono,monospace);padding:6px 12px;text-align:center}#testbar a{color:#1a1200;text-decoration:underline;margin-left:6px}.is-test body{padding-top:30px}
 .modebar{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:0 0 2px}.modebar .chips{flex-wrap:nowrap}.modebar .chip{white-space:nowrap}
 .ghelp{margin:2px 0 10px;font-size:13px}.ghelp summary{cursor:pointer;color:var(--mute);font:600 11px var(--mono);letter-spacing:.04em;padding:4px 0;list-style:none}.ghelp summary::-webkit-details-marker{display:none}.ghelp summary::before{content:'ⓘ ';font-size:13px}.gst{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.gst div{display:flex;flex-direction:column;font-size:12px;padding:3px 0}.gst b{font-weight:600}.gst span{color:var(--mute);font-size:11px}
 .empty{color:var(--mute);opacity:.8;font-size:13px;padding:6px 0}
@@ -468,7 +469,9 @@ const TODAY=()=>key(new Date());
 const diffDays=(a,b)=>Math.round((parseKey(b)-parseKey(a))/864e5);
 
 /* ---------- état ---------- */
-const LS='planner2027.v1';
+const TEST=/\/dev\/(index\.html)?$/.test(location.pathname)||/[?&]test=1(&|$)/.test(location.search);
+const LS=TEST?'planner2027.test':'planner2027.v1';
+if(TEST){document.title='[TEST] '+document.title;document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.id='testbar';b.innerHTML='<b>VERSION DE TEST</b> · tes données réelles sont lues mais rien n’est enregistré dans ton compte. <a href="'+(/\/dev\//.test(location.pathname)?'../':location.pathname+'?')+'">Ouvrir la vraie version</a>';document.body.appendChild(b);document.documentElement.classList.add('is-test')})}
 const defaults=()=>({v:1,t:0,
   habits:[{id:'h1',name:'Bouger 30 minutes'},{id:'h2',name:'Lire avant de dormir'},{id:'h3',name:'Téléphone posé à 22h'},{id:'h4',name:'Préparer demain'}],
   days:{},events:[],list:[],streaks:[],
@@ -491,6 +494,7 @@ function setStatus(s){status=s;const e=$('#status');if(e)e.textContent=s}
 function save(){S.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
 function commit(){save();render()}
 async function pushDb(){
+  if(TEST){setStatus('Test : rien n’est enregistré');return}
   if(!dbDoc||!loaded)return;
   try{await dbDoc.set({json:JSON.stringify(S),t:S.t});setStatus('Enregistré')}catch(e){setStatus('Sauvegarde locale')}
 }
@@ -2421,7 +2425,7 @@ Object.assign(act,{
   bkrec(){try{const o=JSON.parse(localStorage.getItem(LS+'.bak')||'null');if(o&&o.v){bkPending=o;bkMsg=''}}catch(e){}sheet()}
 });
 let pwForgetOk=false;
-async function doSignOut(){const u=cuser;try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud')}catch(e){}location.reload()}
+async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud')}catch(e){}location.reload()}
 setInterval(()=>{if(ui().phase==='auto')applyTheme()},600000);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=act[b.dataset.a];if(f){if(b.dataset.a==='closemodal'&&e.target.closest('.modal')&&!b.classList.contains('btn'))return;f(b,e)}});
