@@ -265,6 +265,15 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 .node.sel circle{stroke:var(--warm);stroke-width:3}
 .node text{fill:var(--text);font:600 14px var(--body);text-anchor:middle;pointer-events:none}
 /* fenêtre */
+
+/* visite guidée */
+#tour{position:fixed;inset:0;z-index:80}
+#tour .thole{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(3,4,10,.72);outline:2px solid var(--warm);outline-offset:2px;pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
+#tour .tbub{position:fixed;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.45);transition:left .25s,top .25s}
+#tour .tbub b{font-size:14px}#tour .tbub p{margin:0;font-size:13px;line-height:1.5;color:var(--text)}
+#tour .tdots{display:flex;gap:4px}#tour .tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--warm)}
+#tour .trow{display:flex;align-items:center;gap:8px}
+@media(prefers-reduced-motion:reduce){#tour .thole,#tour .tbub{transition:none}}
 .veil{position:fixed;inset:0;background:rgba(3,4,10,.62);backdrop-filter:blur(4px);z-index:50;display:grid;place-items:center;padding:16px}
 .modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -1802,6 +1811,77 @@ const tileEnd=e=>{if(!tdrag||e.pointerId!==tdrag.id)return;cancelAnimationFrame(
 document.addEventListener('pointerup',tileEnd);document.addEventListener('pointercancel',tileEnd);
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.tgrip');if(!g)return;
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const t=g.closest('[data-tile]').dataset.tile;act.tmove({dataset:{t,d:e.key==='ArrowUp'?'-1':'1'}});const n=document.querySelector('[data-tile="'+t+'"] .tgrip');if(n){n.focus();n.scrollIntoView({block:'center'})}}});
+
+/* ===== Visite guidée ===== */
+const TOUR_ALL=[
+ {t:'hero',x:'Ton jour en un coup d’œil : la date, la météo et un score qui se remplit au fil de ce que tu coches.'},
+ {t:'plan',x:'Ton plan du jour : note ce que tu as à faire, avec une heure ou en vrac. La carte « La liste » juste après sert aux envies et aux courses.'},
+ {t:'habits',x:'Tes habitudes : coche-les chaque jour. Chacune a sa plante, qui grandit avec ta série.'},
+ {t:'water',x:'Le suivi du corps : eau, sommeil, mouvement avec tes pas, humeur. Une saisie en deux secondes.'},
+ {t:'quests',g:1,x:'Le côté jeu : des défis du jour et de la semaine, des étoiles, des trophées. Tu peux le masquer dans Décor.'},
+ {t:'#tab:week',x:'Agenda : tes événements, avec un lien vers Google Agenda.'},
+ {t:'#tab:sport',x:'Sport : tes séances et tes programmes.'},
+ {t:'#tab:money',x:'Finances : tes comptes, tes dépenses, tes objectifs d’épargne et l’import de relevés.'},
+ {t:'#tab:year',x:'2027 : tes objectifs de l’année, la roue de vie et les bilans.'},
+ {t:['#tab:maps','#tab:notes'],x:'Cartes pour organiser tes idées en schéma, et Notes pour écrire librement.'},
+ {t:'#deco',x:'Décor : thème, mode Essentiel ou Avec le jeu, sauvegardes. Tu peux aussi y revoir cette visite.'}];
+let tour=null,tourTimer=null;
+const tourEl=sel=>{
+  let q;
+  if(sel==='#deco')q=innerWidth<900?'#pop [data-a="deco"]':'#rail [data-a="deco"]';
+  else if(sel.startsWith('#tab:'))q=(innerWidth<900?'#pop':'#tabs')+' [data-k="'+sel.slice(5)+'"]';
+  else q='[data-tile="'+sel+'"]';
+  const e=document.querySelector(q);return e&&e.getClientRects().length?e:null};
+const tourEls=t=>(Array.isArray(t)?t:[t]).map(tourEl).filter(Boolean);
+function tourStart(){
+  if(tour)return;
+  tab='today';render();document.documentElement.classList.remove('fab-open');
+  const g=GAME();
+  const steps=TOUR_ALL.filter(st=>(g||!st.g)&&tourEls(st.t).length);
+  if(!steps.length)return;
+  tour={i:0,steps};
+  const d=document.createElement('div');d.id='tour';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Visite guidée');
+  d.innerHTML='<div class="thole"></div><div class="tbub"></div>';
+  document.body.appendChild(d);
+  tourTimer=setInterval(tourPlace,350);
+  tourShow(0)}
+function tourShow(i){
+  if(!tour)return;tour.i=i;const st=tour.steps[i];
+  const tabStep=(Array.isArray(st.t)?st.t[0]:st.t).startsWith('#');
+  document.documentElement.classList.toggle('fab-open',tabStep&&innerWidth<900);
+  const els=tourEls(st.t);
+  if(!tabStep&&els[0]){const r=els[0].getBoundingClientRect();
+    if(r.top<70||r.bottom>innerHeight-20)window.scrollTo({top:scrollY+r.top-(r.height<innerHeight*.5?(innerHeight-r.height)/2:80),behavior:'auto'})}
+  const n=tour.steps.length;
+  tour.bub=`<b>${i+1} / ${n}</b><p>${esc(st.x)}</p><div class="trow"><div class="tdots">${tour.steps.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')}</div><span class="sp" style="flex:1"></span></div>
+  <div class="trow"><button class="btn" data-a="tourend">Passer</button><span style="flex:1"></span>${i>0?'<button class="btn" data-a="tourprev">Précédent</button>':''}<button class="btn pri" data-a="tournext">${i===n-1?'Terminer':'Suivant'}</button></div>`;
+  $('#tour .tbub').innerHTML=tour.bub;
+  setTimeout(tourPlace,60);tourPlace()}
+function tourPlace(){
+  if(!tour)return;const st=tour.steps[tour.i];const els=tourEls(st.t);
+  const hole=$('#tour .thole'),bub=$('#tour .tbub');if(!hole||!bub)return;
+  if(!els.length){return}
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
+  els.forEach(e=>{const r=e.getBoundingClientRect();x1=Math.min(x1,r.left);y1=Math.min(y1,r.top);x2=Math.max(x2,r.right);y2=Math.max(y2,r.bottom)});
+  x1=Math.max(4,x1-4);y1=Math.max(4,y1-4);x2=Math.min(innerWidth-4,x2+4);y2=Math.min(innerHeight-4,y2+4);
+  Object.assign(hole.style,{left:x1+'px',top:y1+'px',width:Math.max(0,x2-x1)+'px',height:Math.max(0,y2-y1)+'px'});
+  const bw=bub.offsetWidth,bh=bub.offsetHeight,gap=12;
+  const below=innerHeight-y2-gap,above=y1-gap;
+  let top,left=Math.min(Math.max(12,(x1+x2)/2-bw/2),innerWidth-bw-12);
+  if(below>=bh)top=y2+gap;else if(above>=bh)top=y1-bh-gap;
+  else{top=innerHeight-bh-12;left=Math.min(Math.max(12,(innerWidth-bw)/2),innerWidth-bw-12)}
+  bub.style.left=left+'px';bub.style.top=Math.max(8,top)+'px'}
+function tourEnd(){
+  if(!tour)return;clearInterval(tourTimer);tour=null;
+  const d=$('#tour');if(d)d.remove();
+  document.documentElement.classList.remove('fab-open');
+  window.scrollTo({top:0,behavior:'auto'});
+  setUi({seenTour:1})}
+window.addEventListener('resize',()=>tourPlace());window.addEventListener('scroll',()=>tourPlace(),{passive:true});
+document.addEventListener('keydown',e=>{if(!tour)return;
+  if(e.key==='Escape'){e.preventDefault();tourEnd()}
+  else if(e.key==='ArrowRight'){e.preventDefault();act.tournext()}
+  else if(e.key==='ArrowLeft'){e.preventDefault();act.tourprev()}},true);
 function welcomeCheck(){
   if(welcome||ui().seenMode)return;
   if(CLOUD&&!(cuser&&ckey&&loaded))return;
@@ -1823,7 +1903,7 @@ function modal2(){
       <div class="lab" style="margin:0">Cartes de la page d’accueil</div>
       <div class="mini" style="font-weight:400;line-height:1.5">Pour déplacer une carte, attrape la poignée <b>•••</b> en haut de la carte et glisse-la où tu veux. Ici, tu choisis celles à afficher et leur largeur : deux cartes « demi » se placent côte à côte. Masquer ne supprime rien.</div>
       <div class="tcl">${tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${isHalf(t.id)?'Demi':'Large'}</button><button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
-      <div class="row"><button class="btn" data-a="treset">Ordre d’origine</button><span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
+      <div class="row"><button class="btn" data-a="treset">Ordre d’origine</button><button class="btn" data-a="tourgo">Visite</button><span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
   if(hrm){const h=hrm.sel&&S.habits.find(x=>x.id===hrm.sel);
     if(hrm.sel&&!h){hrm=null;el.innerHTML='';return true}
     el.innerHTML=h?`<div class="veil" data-a="closemodal"><div class="modal" role="alertdialog" aria-modal="true" aria-label="Confirmer">
@@ -1945,7 +2025,11 @@ const act={
   energy(b){const v=+b.dataset.n;setD(cur,{energy:getD(cur).energy===v?0:v})},
   newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
-  welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render()},
+  welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
+  tournext(){if(!tour)return;if(tour.i>=tour.steps.length-1)tourEnd();else tourShow(tour.i+1)},
+  tourprev(){if(tour&&tour.i>0)tourShow(tour.i-1)},
+  tourend(){tourEnd()},
+  tourgo(){decoOpen=false;stp=null;tcfg=false;hrm=null;modal();sheet();document.documentElement.classList.remove('fab-open');setTimeout(tourStart,150)},
   closemodal(){stp=null;tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;modal()},
   kind(b){syncEditDraft();edit.d.kind=b.dataset.k;if(edit.d.kind==='week'&&!edit.d.days.length)edit.d.days=[parseKey(edit.d.date||cur).getDay()];modal()},
   evday(b){syncEditDraft();const j=+b.dataset.j,a=edit.d.days;a.includes(j)?a.splice(a.indexOf(j),1):a.push(j);modal()},
@@ -2353,7 +2437,7 @@ function sheet(){
     <div><div class="mini" style="margin-bottom:6px">Météo du ciel</div>${chips(WXNET?[['auto','Réelle']].concat(WX):WX,u.weather,'uiwx')}${wxUI()}</div>
     <div><div class="mini" style="margin-bottom:6px">Heure du ciel</div>${chips(PHASES,u.phase,'uiphase')}</div>
     <div><div class="mini" style="margin-bottom:8px">Couleur d’accent</div><div class="sws">${sw}</div></div>
-    <div><div class="mini" style="margin-bottom:6px">Mode</div>${chips([['simple','Essentiel'],['jeu','Avec le jeu']],u.mode,'uimode')}</div>
+    <div><div class="mini" style="margin-bottom:6px">Mode</div>${chips([['simple','Essentiel'],['jeu','Avec le jeu']],u.mode,'uimode')}<div class="chips" style="margin-top:8px"><button class="chip" data-a="tourgo">Revoir la visite guidée</button></div></div>
     <div><div class="mini" style="margin-bottom:6px">Animations</div>${chips([['1','Oui'],['0','Calme']],u.anim?'1':'0','uianim')}</div>
     <div><div class="mini" style="margin-bottom:6px">Données</div><div class="chips"><button class="chip" data-a="bkexp">Sauvegarder en fichier</button><button class="chip" data-a="bkimp">Restaurer un fichier</button>${localStorage.getItem(LS+'.bak')?'<button class="chip" data-a="bkrec">Récupérer l’ancienne version</button>':''}<button class="chip" data-a="rz1">Repartir de zéro</button></div>${rzAsk?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remet à zéro tes journées, XP, niveau, badges, trophées, étoiles, opérations et séances. Tu gardes tes habitudes, plans récurrents, objectifs, notes, comptes et taux, programmes de sport, réglages et récompenses achetées. L’ancienne version reste récupérable.</div><div class="chips"><button class="chip on" data-a="rz2">Oui, repartir de zéro</button><button class="chip" data-a="rz0">Annuler</button></div>':''}<input type="file" id="bkfile" data-change="bkfile" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde">
      ${bkPending?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remplacer toutes les données de cet appareil par cette sauvegarde ?</div><div class="chips"><button class="chip on" data-a="bkok">Oui, remplacer</button><button class="chip" data-a="bkno">Annuler</button></div>':''}${bkMsg?'<div class="mini" style="margin-top:6px">'+esc(bkMsg)+'</div>':''}</div>
