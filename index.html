@@ -63,7 +63,7 @@ html.rail-open #rail{width:208px}
 .tab[aria-selected=true]{background:var(--warm);color:var(--on-warm)}
 .rtog{color:var(--text)}.rtitle{font:700 15px var(--display);letter-spacing:.04em;text-transform:uppercase}
 .rfoot{display:flex;flex-direction:column;gap:6px}
-@media(max-width:480px){.date{font-size:46px}.hero{gap:12px}.ring{width:62px;height:62px}.wrap{padding:0 12px}}
+@media(max-width:480px){.date{font-size:46px}.hero{gap:12px}.ring{width:66px;height:66px}.ring b{font-size:21px;padding-bottom:10px}.ring small{bottom:9px;font-size:8px}.wrap{padding:0 12px}}
 .railveil{display:none}
 #fab,#pop,#fabveil{display:none}
 @media(max-width:899px){
@@ -185,7 +185,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .date{font:800 clamp(54px,12vw,84px)/.88 var(--display);color:var(--date,var(--warm));letter-spacing:.01em;text-transform:uppercase}
 .ring{position:relative;width:78px;height:78px;flex:none}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 24px var(--display)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding-bottom:9px;font:800 24px var(--display)}
 .ring small{font:600 9px var(--mono);color:var(--mute);letter-spacing:.1em;position:absolute;left:0;right:0;bottom:17px;text-align:center;text-transform:uppercase}
 .bar{height:6px;border-radius:6px;background:rgba(var(--fg),.08);overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 70%,var(--bg)),var(--accent));transition:width .4s}
@@ -1143,7 +1143,7 @@ function fxFete(id,R){
   else if(id==='x_paq'){const ec=['#ff9ec2','#ffd166','#8fe3b0','#9ad0ff','#c8a2ff'];for(let i=0;i<9;i++){const x=Math.round(40+i*86+R()*30),c=ec[i%5];a+=`<g transform="translate(${x} 250)"><g style="animation:eggb ${(1.1+R()*.9).toFixed(1)}s ease-in-out ${(-R()*2).toFixed(1)}s infinite"><ellipse rx="6.5" ry="8.5" fill="${c}"/><path d="M-6 0 q3 3 6 0 t6 0" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/></g></g>`}}
   return a?`<g class="fx">${a}</g>`:''
 }
-function today(){return hero()+wxCard()+questsCard()+weeklyCard()+periodCard()+dump()+plan()+listCard()+habitsCard()+treeCard()+streaksCard()+reviewCard()+checkCard()+breatheCard()+waterCard()+sleepCard()+moveCard()+readCard()+lineCard()}
+function today(){return hero()+wxCard()+wxAsk()+questsCard()+weeklyCard()+periodCard()+dump()+plan()+listCard()+habitsCard()+treeCard()+streaksCard()+reviewCard()+checkCard()+breatheCard()+waterCard()+sleepCard()+moveCard()+readCard()+lineCard()}
 
 /* ---------- Semaine ---------- */
 
@@ -1986,7 +1986,7 @@ const phaseNow=()=>{const n=new Date(),h=n.getHours(),d=wxData&&wxData.days&&wxD
 const effW=u=>u.weather==='auto'?(wxData&&wxData.cur?wxMap(wxData.cur.code):'clair'):u.weather;
 const WX=[['clair','Dégagé'],['nuageux','Nuageux'],['pluie','Pluie'],['orage','Orage'],['neige','Neige'],['brouillard','Brouillard']];
 const ACC=['#8c96ff','#c58cff','#ff8fa3','#ff9f6e','#f2c14e','#72d8a4','#4fd1e5','#6fa8ff'];
-const UIDEF={theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null};
+const UIDEF={theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null,wxno:false};
 const ui=()=>Object.assign({},UIDEF,S.ui);
 function themeOf(u){
   if(u.theme==='saisons'){const k=u.season==='auto'?seasonNow():u.season;return Object.assign({key:k},SEAS[k],{name:'Saisons'})}
@@ -2169,6 +2169,7 @@ async function wxRefresh(force){
     wxMsg='';applyTheme();render()
   }catch(e){wxMsg='Météo indisponible pour le moment.';if(decoOpen)sheet()}
   wxBusy=false}
+function wxUp(){sheet();if(!decoOpen)render()}
 function wxUI(){
   if(!WXNET)return '<div class="mini" style="margin-top:6px">Ici, la météo se règle à la main. La météo réelle fonctionne dans la version hébergée.</div>';
   const c=ui().city;
@@ -2178,6 +2179,14 @@ function wxUI(){
   if(wxRes.length)o+='<div class="chips" style="margin-top:6px">'+wxRes.map((r,i)=>'<button class="chip" data-a="wxpick" data-i="'+i+'">'+esc(r.name)+(r.admin1?', '+esc(r.admin1):'')+(r.country?' ('+esc(r.country)+')':'')+'</button>').join('')+'</div>';
   if(wxMsg)o+='<div class="mini" style="margin-top:6px">'+esc(wxMsg)+'</div>';
   return o}
+function wxAsk(){
+  const u=ui();if(!WXNET||u.city||u.wxno)return '';
+  return `<section class="card s6" id="wxask">${lab('☀','Météo réelle','nouveau')}
+   <div class="mini">Choisis ta ville : le ciel de l’appli suivra la vraie météo et les vrais horaires du soleil, et tu verras la météo du jour ici.</div>
+   <div class="row" style="margin-top:10px;gap:8px"><input type="text" id="wxq2" data-draft data-enter="wxfind2" placeholder="Ta ville" value="${esc(drafts.wxq2||'')}" style="flex:1;min-width:0"><button class="btn sm" data-a="wxfind2">Chercher</button></div>
+   ${wxRes.length?'<div class="chips" style="margin-top:8px">'+wxRes.map((r,i)=>'<button class="chip" data-a="wxpick" data-i="'+i+'">'+esc(r.name)+(r.admin1?', '+esc(r.admin1):'')+(r.country?' ('+esc(r.country)+')':'')+'</button>').join('')+'</div>':''}
+   ${wxMsg?'<div class="mini" style="margin-top:8px">'+esc(wxMsg)+'</div>':''}
+   <div class="chips" style="margin-top:10px"><button class="chip" data-a="wxgeo">Me localiser</button><button class="chip" data-a="wxlater">Plus tard</button></div></section>`}
 function wxCard(){
   const w=wxData,c=ui().city;if(!WXNET||!c||!w||!w.cur||!w.days||!w.days.length)return '';
   const d0=w.days[0],kind=wxMap(w.cur.code),dd=getD(cur);
@@ -2224,15 +2233,17 @@ Object.assign(act,{
   uitheme(b){setUi({theme:b.dataset.k})},
   uiseason(b){setUi({season:b.dataset.k})},
   uiwx(b){setUi({weather:b.dataset.k});if(b.dataset.k==='auto')wxRefresh()},
-  async wxfind(){const q=(document.getElementById('wxq')||{}).value||drafts.wxq||'';drafts.wxq=q;if(q.trim().length<2){return}
-    wxMsg='Recherche…';wxRes=[];sheet();
+  async wxfind(src){const q=(document.getElementById(src==='2'?'wxq2':'wxq')||{}).value||drafts[src==='2'?'wxq2':'wxq']||'';drafts.wxq=q;drafts.wxq2=q;if(q.trim().length<2){return}
+    wxMsg='Recherche…';wxRes=[];wxUp();
     try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q.trim())+'&count=5&language=fr&format=json');const j=await r.json();
       wxRes=(j.results||[]).map(x=>({name:x.name,admin1:x.admin1||'',country:x.country_code||'',lat:Math.round(x.latitude*100)/100,lon:Math.round(x.longitude*100)/100}));wxMsg=wxRes.length?'':'Aucune ville trouvée.'}
-    catch(e){wxMsg='Recherche impossible pour le moment.'}sheet()},
-  wxpick(b){const r=wxRes[+b.dataset.i];if(!r)return;wxRes=[];drafts.wxq='';wxMsg='';setUi({city:{name:r.name,lat:r.lat,lon:r.lon},weather:'auto'});wxRefresh(true)},
-  wxgeo(){if(!navigator.geolocation){wxMsg='Localisation indisponible sur cet appareil.';sheet();return}
-    wxMsg='Localisation…';sheet();navigator.geolocation.getCurrentPosition(p=>{wxMsg='';wxRes=[];setUi({city:{name:'Ma position',lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100},weather:'auto'});wxRefresh(true)},()=>{wxMsg='Localisation refusée : cherche ta ville à la place.';sheet()},{timeout:10000})},
-  wxoff(){wxData=null;try{localStorage.removeItem('p27.wx')}catch(e){}wxRes=[];setUi({city:null,weather:'clair'});render()},
+    catch(e){wxMsg='Recherche impossible pour le moment.'}wxUp()},
+  wxpick(b){const r=wxRes[+b.dataset.i];if(!r)return;wxRes=[];drafts.wxq='';drafts.wxq2='';wxMsg='';setUi({city:{name:r.name,lat:r.lat,lon:r.lon},weather:'auto'});render();wxRefresh(true)},
+  wxgeo(){if(!navigator.geolocation){wxMsg='Localisation indisponible sur cet appareil.';wxUp();return}
+    wxMsg='Localisation…';wxUp();navigator.geolocation.getCurrentPosition(p=>{wxMsg='';wxRes=[];setUi({city:{name:'Ma position',lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100},weather:'auto'});render();wxRefresh(true)},()=>{wxMsg='Localisation refusée : cherche ta ville à la place.';wxUp()},{timeout:10000})},
+  wxoff(){wxData=null;try{localStorage.removeItem('p27.wx')}catch(e){}wxRes=[];setUi({city:null,weather:'clair',wxno:false});render()},
+  wxfind2(){return act.wxfind('2')},
+  wxlater(){setUi({wxno:true});render()},
   wxout(){const k=TODAY();setD(k,{out:getD(k).out?0:1})},
   uiphase(b){setUi({phase:b.dataset.k})},
   uiacc(b){setUi({accent:b.dataset.k||null})},
@@ -2263,7 +2274,7 @@ async function fbLoad(){
 }
 function applyRemoteSnap(snap){
   if(!snap||!snap.exists)return;let r=null;try{r=JSON.parse(snap.data().json)}catch(e){}
-  if(r&&r.v&&(r.t||0)>S.t){if(S.t>0){try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}}S=Object.assign(defaults(),migrate(r));try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}applyTheme();animNext=true;render()}
+  if(r&&r.v&&(r.t||0)>S.t){if(S.t>0){try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}}S=Object.assign(defaults(),migrate(r));try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}applyTheme();animNext=true;render();setTimeout(()=>wxRefresh(),0)}
 }
 async function cloudInit(){
   try{
