@@ -203,6 +203,9 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .wopt{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}.wopt b{font-size:16px}.wopt span{font-size:13px;color:var(--mute);line-height:1.45}.wopt:hover,.wopt:focus-visible{border-color:var(--accent,#8c96ff)}
 #testbar{position:fixed;left:0;right:0;top:0;z-index:99999;background:#e8a317;color:#1a1200;font:600 12px/1.35 var(--mono,monospace);padding:6px 12px;text-align:center}#testbar a{color:#1a1200;text-decoration:underline;margin-left:6px}.is-test body{padding-top:30px}
 .tgrip{position:absolute;top:0;left:50%;transform:translateX(-50%);width:76px;height:30px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--mute);font:700 13px/1 var(--mono,monospace);letter-spacing:3px;opacity:.4;touch-action:none;cursor:grab;z-index:6;padding:0;-webkit-tap-highlight-color:transparent}.tgrip:hover,.tgrip:focus-visible{opacity:.95}.tgrip:focus-visible{outline:2px solid var(--accent,#8c96ff);border-radius:10px}[data-tile]{position:relative}.tdrag{z-index:60;box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:.97;transition:none!important;outline:2px solid var(--accent,#8c96ff);outline-offset:-2px;border-radius:24px}.tdrag .tgrip{cursor:grabbing;opacity:1}body.dragging{touch-action:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
+[data-tile].half{grid-column:span 6;container-type:inline-size;min-width:0}
+@media(max-width:620px){[data-tile].half{padding:26px 12px 14px}[data-tile].half .lab{font-size:9px;letter-spacing:.08em;gap:6px}[data-tile].half .lab .ic{display:none}}
+@container (max-width:330px){.half .qwrap{display:block}.half .qside{display:none}.half .q .t{font-size:13px;line-height:1.25}.half .q{gap:8px}.half .wkfoot,.half .pfoot{font-size:10px;line-height:1.4}.half .q .mini{font-size:10px}.half .lab{flex-wrap:wrap;row-gap:2px}}
 .tcl{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}.tcr{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px}.tcr.off{opacity:.6}
 .modebar{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:0 0 2px}.modebar .chips{flex-wrap:nowrap}.modebar .chip{white-space:nowrap}
 .ghelp{margin:2px 0 10px;font-size:13px}.ghelp summary{cursor:pointer;color:var(--mute);font:600 11px var(--mono);letter-spacing:.04em;padding:4px 0;list-style:none}.ghelp summary::-webkit-details-marker{display:none}.ghelp summary::before{content:'ⓘ ';font-size:13px}.gst{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.gst div{display:flex;flex-direction:column;font-size:12px;padding:3px 0}.gst b{font-weight:600}.gst span{color:var(--mute);font-size:11px}
@@ -1185,8 +1188,12 @@ const TILES=[
  {id:'move',n:'Mouvement',f:()=>moveCard()},
  {id:'read',n:'Lecture',f:()=>readCard()},
  {id:'line',n:'Une ligne par jour',f:()=>lineCard()}];
+const HALF0=['quests','weekly'];
+const halfList=()=>ui().half||HALF0;
+const isHalf=id=>{const t=TILES.find(x=>x.id===id);return !!t&&!t.keep&&halfList().includes(id)};
 const tagTile=(html,id)=>{if(!html)return '';const m=html.match(/^\s*<\w+[^>]*>/);if(!m)return html;
-  const open=m[0].replace(/^(\s*<\w+)/,'$1 data-tile="'+id+'"');
+  let open=m[0].replace(/^(\s*<\w+)/,'$1 data-tile="'+id+'"');
+  if(isHalf(id)){open=/class="/.test(open)?open.replace('class="','class="half '):open.replace(/>$/,' class="half">')}
   return open+'<button class="tgrip" aria-label="Déplacer cette carte" title="Glisse pour déplacer">•••</button>'+html.slice(m[0].length)};
 function tileOrder(){const o=(ui().order||[]).filter(id=>TILES.some(t=>t.id===id));TILES.forEach(t=>{if(!o.includes(t.id)){
   const i=TILES.indexOf(t);let at=-1;for(let j=i-1;j>=0;j--){const k=o.indexOf(TILES[j].id);if(k>=0){at=k;break}}o.splice(at+1,0,t.id)}});return o}
@@ -1798,8 +1805,8 @@ function modal2(){
   if(tcfg){const g=GAME(),hid=ui().hidden||[];
     el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Cartes affichées">
       <div class="lab" style="margin:0">Cartes de la page d’accueil</div>
-      <div class="mini" style="font-weight:400;line-height:1.5">Pour déplacer une carte, attrape la poignée <b>•••</b> en haut de la carte et glisse-la où tu veux. Ici, tu choisis celles à afficher : masquer ne supprime rien.</div>
-      <div class="tcl">${tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
+      <div class="mini" style="font-weight:400;line-height:1.5">Pour déplacer une carte, attrape la poignée <b>•••</b> en haut de la carte et glisse-la où tu veux. Ici, tu choisis celles à afficher et leur largeur : deux cartes « demi » se placent côte à côte. Masquer ne supprime rien.</div>
+      <div class="tcl">${tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${isHalf(t.id)?'Demi':'Large'}</button><button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
       <div class="row"><button class="btn" data-a="treset">Ordre d’origine</button><span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
   if(hrm){const h=hrm.sel&&S.habits.find(x=>x.id===hrm.sel);
     if(hrm.sel&&!h){hrm=null;el.innerHTML='';return true}
@@ -2362,7 +2369,8 @@ Object.assign(act,{
   uiacc(b){setUi({accent:b.dataset.k||null})},
   uianim(b){setUi({anim:b.dataset.k==='1'})},
   tcfg(){tcfg=true;modal()},
-  treset(){setUi({order:null,hidden:[]});render();modal()},
+  treset(){setUi({order:null,hidden:[],half:null});render();modal()},
+  tsize(b){const h=halfList().slice(),t=b.dataset.t,i=h.indexOf(t);if(i>=0)h.splice(i,1);else h.push(t);setUi({half:h});render();modal()},
   thide(b){const h=(ui().hidden||[]).slice(),t=b.dataset.t,i=h.indexOf(t);if(i>=0)h.splice(i,1);else h.push(t);setUi({hidden:h});render();modal()},
   tmove(b){const g=GAME(),o=tileOrder(),vis=o.filter(id=>{const t=TILES.find(x=>x.id===id);return g||!t.g});
     const t=b.dataset.t,d=+b.dataset.d,vi=vis.indexOf(t),vj=vi+d;if(vi<0||vj<0||vj>=vis.length)return;
