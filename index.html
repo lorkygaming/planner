@@ -206,6 +206,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 [data-tile].half{grid-column:span 6;container-type:inline-size;min-width:0}
 @media(max-width:620px){[data-tile].half{padding:26px 12px 14px}[data-tile].half .lab{font-size:9px;letter-spacing:.08em;gap:6px}[data-tile].half .lab .ic{display:none}}
 @container (max-width:330px){.half .qwrap{display:block}.half .qside{display:none}.half .q .t{font-size:13px;line-height:1.25}.half .q{gap:8px}.half .wkfoot,.half .pfoot{font-size:10px;line-height:1.4}.half .q .mini{font-size:10px}.half .lab{flex-wrap:wrap;row-gap:2px}}
+.stp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,rgba(255,255,255,.1))}.lnk{background:none;border:0;font:600 11px var(--mono,monospace);text-decoration:underline;cursor:pointer;padding:4px}
 .tcl{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}.tcr{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14px}.tcr.off{opacity:.6}
 .modebar{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:0 0 2px}.modebar .chips{flex-wrap:nowrap}.modebar .chip{white-space:nowrap}
 .ghelp{margin:2px 0 10px;font-size:13px}.ghelp summary{cursor:pointer;color:var(--mute);font:600 11px var(--mono);letter-spacing:.04em;padding:4px 0;list-style:none}.ghelp summary::-webkit-details-marker{display:none}.ghelp summary::before{content:'ⓘ ';font-size:13px}.gst{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.gst div{display:flex;flex-direction:column;font-size:12px;padding:3px 0}.gst b{font-weight:600}.gst span{color:var(--mute);font-size:11px}
@@ -480,7 +481,7 @@ if(TEST){document.title='[TEST] '+document.title;document.addEventListener('DOMC
 const defaults=()=>({v:1,t:0,
   habits:[{id:'h1',name:'Bouger 30 minutes'},{id:'h2',name:'Lire avant de dormir'},{id:'h3',name:'Téléphone posé à 22h'},{id:'h4',name:'Préparer demain'}],
   days:{},events:[],list:[],streaks:[],
-  book:{title:'Atomic Habits',goal:20},waterGoal:8,moveGoal:30,
+  book:{title:'Atomic Habits',goal:20},waterGoal:8,moveGoal:30,stepGoal:8000,
   mapv:2,wheel:{Esprit:5,Argent:5,Famille:5,Croissance:5,Plaisir:5,Amour:5},
   goals:[],notes:[],fin:{accounts:[],tx:[],hist:{},buffer:0},sport:{programs:[],logs:[],body:[],active:null,goals:[],weekGoal:3},
   maps:[{id:'m1',name:'Mon focus 2027',nodes:(()=>{const n=[{id:'r',t:'Mon focus 2027',x:400,y:300,p:null}];['Santé','Argent','Voyages','Projets','Famille'].forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;n.push({id:'n'+i,t,x:Math.round(400+Math.cos(a)*270),y:Math.round(300+Math.sin(a)*210),p:'r'})});return n})()}]
@@ -783,10 +784,15 @@ function sleepCard(){
    <button class="btn ic" data-a="sleep" data-n="-0.5" aria-label="Moins">−</button><button class="btn ic pri" data-a="sleep" data-n="0.5" aria-label="Plus">+</button></div>
    ${bars(vals,10,6,i=>J3[parseKey(addDays(cur,i-6)).getDay()][0].toUpperCase())}</section>`;
 }
+const SG=()=>Math.max(1000,S.stepGoal||8000),nfr=n=>Math.round(n).toLocaleString('fr-FR'),stepMin=d=>Math.floor((d.steps||0)/100);
 function moveCard(){
-  const d=getD(cur),m=d.move||0,g=S.moveGoal;
+  const d=getD(cur),m=d.move||0,g=S.moveGoal,st=d.steps||0,sg=SG();
   return `<section class="card s4">${lab('↗','Mouvement','objectif '+g+' min')}<div class="row" style="align-items:center;gap:14px"><div class="ring" style="width:86px;height:86px">${ring(m/g)}<b style="font-size:26px">${m}</b><small>min</small></div>
-   <div class="pills sp"><button class="btn pri" data-a="move" data-n="10">+ 10</button><button class="btn" data-a="move" data-n="5">+ 5</button><button class="btn" data-a="move" data-n="-5">− 5</button></div></div></section>`;
+   <div class="pills sp"><button class="btn pri" data-a="move" data-n="10">+ 10</button><button class="btn" data-a="move" data-n="5">+ 5</button><button class="btn" data-a="move" data-n="-5">− 5</button></div></div>
+   <div class="stp"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${nfr(st)} <span class="mute" style="font-weight:400;font-size:12px">/ ${nfr(sg)} pas</span></b><button class="mute lnk" data-a="stepsedit" aria-label="Modifier les pas">Modifier</button></div>
+   <div class="bar" style="margin:8px 0 8px"><i style="width:${Math.min(100,st/sg*100)}%"></i></div>
+   <div class="row" style="gap:8px"><input type="text" inputmode="numeric" id="stepsin" data-enter="steps" placeholder="Pas du jour (Shelf, montre…)" style="min-width:0"><button class="btn sm pri" data-a="steps">OK</button></div>
+   ${st?`<div class="mini" style="margin-top:6px;font-weight:400">≈ ${stepMin(d)} min de marche (100 pas = 1 min)</div>`:''}</div></section>`;
 }
 function readCard(){
   const d=getD(cur),p=d.pages||0,g=S.book.goal;let wk=0;const m=monday(cur);for(let i=0;i<7;i++)wk+=getD(addDays(m,i)).pages||0;
@@ -899,7 +905,8 @@ const QPOOL=[
  {id:'out',t:g=>'Prends l’air 20 minutes dehors',ok:k=>(S.days[k]||{}).ow===1,goal:()=>1,cur:d=>d.out?1:0},
  {id:'hab',t:g=>`Coche ${g} habitude${g>1?'s':''}`,ok:()=>S.habits.length>0,goal:()=>Math.min(3,S.habits.length),cur:d=>S.habits.filter(h=>d.h&&d.h[h.id]).length},
  {id:'wat',t:g=>`Bois ${g} verres d’eau`,ok:()=>1,goal:()=>Math.max(1,S.waterGoal),cur:d=>d.water||0},
- {id:'mov',t:g=>`Bouge ${g} minutes`,ok:()=>1,goal:()=>Math.max(1,S.moveGoal),cur:d=>d.move||0},
+ {id:'mov',t:g=>`Bouge ${g} minutes`,ok:()=>1,goal:()=>Math.max(1,S.moveGoal),cur:d=>Math.max(d.move||0,stepMin(d))},
+ {id:'ste',t:g=>`Marche ${nfr(g)} pas`,ok:k=>!!S.stepsSince&&k>S.stepsSince,goal:()=>SG(),cur:d=>d.steps||0},
  {id:'bre',t:g=>`Respire ${g} minutes`,ok:()=>1,goal:()=>3,cur:d=>d.breath||0},
  {id:'moo',t:()=>'Note ton humeur',ok:()=>1,goal:()=>1,cur:d=>d.mood?1:0},
  {id:'sle',t:()=>'Note ta nuit',ok:()=>1,goal:()=>1,cur:d=>d.sleep?1:0}];
@@ -1005,6 +1012,7 @@ const WPOOL=[
  {id:'hab',t:g=>`Coche ${g} habitudes dans la semaine`,ok:()=>S.habits.length>0,goal:()=>Math.min(30,Math.max(10,S.habits.length*5)),cur:(ks,ds)=>ds.reduce((a,d)=>a+S.habits.filter(h=>d.h&&d.h[h.id]).length,0)},
  {id:'wat',t:g=>`Atteins ton objectif d’eau ${g} jours`,goal:()=>5,cur:(ks,ds)=>ds.filter(d=>(d.water||0)>=S.waterGoal).length},
  {id:'mov',t:g=>`Bouge au moins ${S.moveGoal} min, ${g} jours`,goal:()=>4,cur:(ks,ds)=>ds.filter(d=>(d.move||0)>=S.moveGoal).length},
+ {id:'ste',t:g=>`Atteins ${nfr(SG())} pas, ${g} jours`,ok:()=>!!S.stepsSince&&S.stepsSince<wkStart(TODAY()),goal:()=>4,cur:(ks,ds)=>ds.filter(d=>(d.steps||0)>=SG()).length},
  {id:'spo',t:g=>`Fais ${g} séances de sport`,goal:()=>Math.max(2,S.sport.weekGoal||3),cur:ks=>S.sport.logs.filter(l=>ks.includes(l.date)).length},
  {id:'bre',t:g=>`Respire ${g} minutes en tout`,goal:()=>15,cur:(ks,ds)=>ds.reduce((a,d)=>a+(d.breath||0),0)},
  {id:'gd',t:g=>`${g} jours à plus de 50 %`,goal:()=>5,cur:ks=>ks.filter(k=>score(k)>=.5).length},
@@ -1760,7 +1768,8 @@ function sportView(){
 }
 
 /* =====================  FENÊTRES : compte et programme  ===================== */
-let welcome=false,hrm=null;
+let welcome=false,hrm=null,stp=null;
+function stepsSet(k,n){if(n>0&&!S.stepsSince)S.stepsSince=TODAY();setD(k,{steps:n})}
 let tdrag=null,tcfg=false;
 function tileCommit(){const ids=[];document.querySelectorAll('[data-tile]').forEach(x=>{if(!ids.includes(x.dataset.tile))ids.push(x.dataset.tile)});
   const o=tileOrder(),slots=[];o.forEach((id,i)=>{if(ids.includes(id))slots.push(i)});
@@ -1802,6 +1811,13 @@ function welcomeCheck(){
 setInterval(welcomeCheck,1500);
 function modal2(){
   const el=$('#modal');
+  if(stp){const days=[0,1,2,3,4,5,6].map(i=>addDays(TODAY(),-i));
+    el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Pas par jour">
+      <div class="lab" style="margin:0">Pas des 7 derniers jours</div>
+      <div class="mini" style="font-weight:400;line-height:1.5">Recopie les chiffres de ton appli (Shelf, montre…). Laisse vide un jour sans donnée.</div>
+      <div class="tcl">${days.map((k,i)=>{const v=getD(k).steps;return `<div class="tcr"><span>${i===0?'Aujourd’hui':i===1?'Hier':dfr(k)}</span><span class="sp"></span><input type="text" inputmode="numeric" data-stk="${k}" value="${v?v:''}" placeholder="0" style="width:110px;text-align:right"></div>`}).join('')}</div>
+      <div class="fld"><span class="mini">Objectif quotidien (pas)</span><input type="text" inputmode="numeric" id="stp-goal" value="${SG()}"></div>
+      <div class="row"><button class="btn" data-a="closemodal">Annuler</button><span class="sp"></span><button class="btn pri" data-a="stpsave">Enregistrer</button></div></div></div>`;return true}
   if(tcfg){const g=GAME(),hid=ui().hidden||[];
     el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Cartes affichées">
       <div class="lab" style="margin:0">Cartes de la page d’accueil</div>
@@ -1930,7 +1946,7 @@ const act={
   newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render()},
-  closemodal(){tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;modal()},
+  closemodal(){stp=null;tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;modal()},
   kind(b){syncEditDraft();edit.d.kind=b.dataset.k;if(edit.d.kind==='week'&&!edit.d.days.length)edit.d.days=[parseKey(edit.d.date||cur).getDay()];modal()},
   evday(b){syncEditDraft();const j=+b.dataset.j,a=edit.d.days;a.includes(j)?a.splice(a.indexOf(j),1):a.push(j);modal()},
   evsave(){syncEditDraft();const d=edit.d;if(!d.title.trim()){$('#ev-title').focus();return}
@@ -2375,6 +2391,10 @@ Object.assign(act,{
   tmove(b){const g=GAME(),o=tileOrder(),vis=o.filter(id=>{const t=TILES.find(x=>x.id===id);return g||!t.g});
     const t=b.dataset.t,d=+b.dataset.d,vi=vis.indexOf(t),vj=vi+d;if(vi<0||vj<0||vj>=vis.length)return;
     const a=o.indexOf(t),c=o.indexOf(vis[vj]);o.splice(a,1);o.splice(c,0,t);setUi({order:o});render()},
+  steps(){const e=$('#stepsin'),n=parseInt(String(e&&e.value||'').replace(/[\s\u202f.,]/g,''),10);if(isFinite(n)&&n>=0&&n<=200000){stepsSet(cur,n);commit()}},
+  stepsedit(){stp={g:SG()};modal()},
+  stpsave(){if(!stp)return;const goal=parseInt(String(($('#stp-goal')||{}).value||'').replace(/[\s\u202f.,]/g,''),10);if(isFinite(goal)&&goal>=1000&&goal<=100000)S.stepGoal=goal;
+    document.querySelectorAll('[data-stk]').forEach(i=>{const v=i.value.trim();if(v===''&&!(getD(i.dataset.stk).steps>0))return;const n=v===''?0:parseInt(v.replace(/[\s\u202f.,]/g,''),10);if(isFinite(n)&&n>=0&&n<=200000)stepsSet(i.dataset.stk,n)});stp=null;modal();commit()},
   rmhab(){if(S.habits.length){hrm={sel:null};modal()}},
   hrmpick(b){hrm={sel:b.dataset.h};modal()},
   hrmback(){hrm={sel:null};modal()},
@@ -2514,7 +2534,7 @@ Object.assign(act,{
   rz1(){rzAsk=true;sheet()},rz0(){rzAsk=false;sheet()},
   rz2(){rzAsk=false;try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}
     const o=S,n=defaults();
-    Object.assign(n,{habits:o.habits,events:(o.events||[]).filter(e=>e.days),waterGoal:o.waterGoal,moveGoal:o.moveGoal,ui:o.ui,shop:o.shop,title:o.title,goals:o.goals,notes:o.notes,list:o.list,maps:o.maps,wheel:o.wheel,book:o.book,mapv:o.mapv});
+    Object.assign(n,{habits:o.habits,events:(o.events||[]).filter(e=>e.days),waterGoal:o.waterGoal,moveGoal:o.moveGoal,stepGoal:o.stepGoal||8000,ui:o.ui,shop:o.shop,title:o.title,goals:o.goals,notes:o.notes,list:o.list,maps:o.maps,wheel:o.wheel,book:o.book,mapv:o.mapv});
     n.fin={accounts:o.fin.accounts.map(a=>Object.assign({},a)),tx:[],hist:{},buffer:o.fin.buffer||0,budgets:o.fin.budgets||{},sg:o.fin.sg||[],subx:o.fin.subx||{}};
     n.sport={programs:o.sport.programs,logs:[],body:[],active:o.sport.active,goals:[],weekGoal:o.sport.weekGoal};
     S=n;S.fin.accounts.forEach(a=>snap(a.id));S.t=Date.now();applyTheme();animNext=true;bkMsg='C’est reparti de zéro. L’ancienne version est récupérable avec « Récupérer l’ancienne version ».';commit();sheet()},
@@ -2531,6 +2551,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){const v=e.target.value.trim(),a=e.target.dataset.enter;if(!v)return;
     if(a==='addev'){const r=parseLine(v);if(r&&r.kind==='event'){if(!r.e.date&&!r.e.days)r.e.date=cur;if(r.e.date&&!/\b(demain|lun|mar|mer|jeu|ven|sam|dim)\b/i.test(v)&&cur!==TODAY())r.e.date=cur;S.events.push(r.e)}else S.events.push({id:uid(),title:v,time:'',date:cur})}
     if(a==='addli')S.list.unshift({id:uid(),t:v,done:false});
+    if(a==='steps'){const n=parseInt(String(v).replace(/[\s\u202f.,]/g,''),10);if(isFinite(n)&&n>=0&&n<=200000){stepsSet(cur,n)}}
     if(a==='addhab')S.habits.push({id:uid(),name:v});
     if(a==='addst')S.streaks.push({id:uid(),name:v,since:TODAY(),best:0});
     if(a==='addgoal')S.goals.push({id:uid(),t:v,p:0});
