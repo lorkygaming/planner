@@ -200,6 +200,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .sec{font:600 10px var(--mono);letter-spacing:.16em;color:var(--mute);opacity:.85;text-transform:uppercase;margin:8px 0 2px}
 .dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(var(--fg),.12)}.dots i.on{background:var(--accent)}.dots i.today{outline:1px solid var(--warm);outline-offset:1px}
 .mini{font:600 11px var(--mono);color:var(--mute)}
+.modebar{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:0 0 2px}.modebar .chips{flex-wrap:nowrap}.modebar .chip{white-space:nowrap}
+.ghelp{margin:2px 0 10px;font-size:13px}.ghelp summary{cursor:pointer;color:var(--mute);font:600 11px var(--mono);letter-spacing:.04em;padding:4px 0;list-style:none}.ghelp summary::-webkit-details-marker{display:none}.ghelp summary::before{content:'ⓘ ';font-size:13px}.gst{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.gst div{display:flex;flex-direction:column;font-size:12px;padding:3px 0}.gst b{font-weight:600}.gst span{color:var(--mute);font-size:11px}
 .empty{color:var(--mute);opacity:.8;font-size:13px;padding:6px 0}
 /* eau, sommeil */
 .water{display:flex;gap:14px;align-items:flex-end}
@@ -572,7 +574,7 @@ function hero(){
     <div class="hero">
       <div class="date">${M3[dt.getMonth()]}<br>${dt.getDate()}</div>
       <div class="stack" style="gap:6px;min-width:0">
-        <div class="row"><div class="stack" style="gap:2px;min-width:0"><div class="hello">${hello}${flameChip()}</div><div class="mute" style="font-size:13px">${sub}</div></div>
+        <div class="row"><div class="stack" style="gap:2px;min-width:0"><div class="hello">${hello}${GAME()?flameChip():''}</div><div class="mute" style="font-size:13px">${sub}</div></div>
           <span class="sp"></span><div class="ring"><div style="position:absolute;inset:0">${ring(pct)}</div><b style="transform:translateY(-3px)"><em data-cu="${Math.round(pct*100)}" data-f="int" style="font-style:normal">${Math.round(pct*100)}</em><span style="font-size:12px;margin-left:1px">%</span></b><small>jour</small></div></div>
       </div></div>
     <div class="row" style="margin-top:14px"><button class="btn ic" data-a="day" data-n="-1" aria-label="Jour précédent">‹</button>
@@ -613,20 +615,23 @@ function listCard(){
 let justHab=null,justMood=null,pourNow=false,waterPrevY=130;
 const habStreak=(id,k)=>{let n=0,x=(getD(k).h&&getD(k).h[id])?k:addDays(k,-1);while(getD(x).h&&getD(x).h[id]&&n<400){n++;x=addDays(x,-1)}return n};
 const PLC=['#ff8fa3','#ffd166','#c58cff','#6fc3ff','#ff9f6e','#8fe3b0'];
-const stageOf=n=>n>=21?4:n>=7?3:n>=3?2:n>=1?1:0;
+const stageOf=n=>n>=60?6:n>=21?5:n>=14?4:n>=7?3:n>=3?2:n>=1?1:0;
+const STAGEN=['Graine','Pousse','Jeune plant','Bourgeon','Fleur','Grande fleur','Arbuste fleuri'];
 function plantSVG(h,i,cx,k){
   const st=habStreak(h.id,k),sg=stageOf(st),done=!!(getD(k).h&&getD(k).h[h.id]),col=PLC[i%PLC.length];
-  const H=[6,20,34,46,56][sg],lean=(i%2?4:-4),tx=cx+lean,ty=100-H,pop=justHab===h.id;
-  let o=`<g data-a="hab" data-id="${h.id}" class="${pop?'pop':''}"><title>${esc(h.name)} · série ${st} j</title><rect x="${cx-26}" y="0" width="52" height="116" fill="transparent"/><g class="plant ${done?'':'off'}">`;
+  const H=[6,20,32,42,50,58,66][sg],lean=(i%2?4:-4),tx=cx+lean,ty=100-H,pop=justHab===h.id;
+  let o=`<g data-a="hab" data-id="${h.id}" class="${pop?'pop':''}"><title>${esc(h.name)} · ${STAGEN[sg]} · série ${st} j</title><rect x="${cx-26}" y="0" width="52" height="116" fill="transparent"/><g class="plant ${done?'':'off'}">`;
   const pc=POT[onOf(POT)];if(pc)o+=`<path d="M${cx-10} 99 L${cx+10} 99 L${cx+7} 105 L${cx-7} 105Z" fill="${pc}"/><rect x="${cx-11}" y="97.5" width="22" height="3" rx="1.5" fill="${pc}" opacity=".85"/>`;
-  o+=`<path d="M${cx} 100 Q${cx+lean*2} ${100-H/2} ${tx} ${ty}" fill="none" stroke="#5fbf7a" stroke-width="3" stroke-linecap="round"/>`;
+  o+=`<path d="M${cx} 100 Q${cx+lean*2} ${100-H/2} ${tx} ${ty}" fill="none" stroke="${sg===6?'#8a6a4a':'#5fbf7a'}" stroke-width="${sg===6?5:3}" stroke-linecap="round"/>`;
+  if(sg===6)o+=`<circle cx="${tx}" cy="${ty+8}" r="17" fill="#6fc784" opacity=".9"/><circle cx="${tx-12}" cy="${ty+16}" r="9" fill="#5fbf7a" opacity=".9"/><circle cx="${tx+12}" cy="${ty+16}" r="9" fill="#5fbf7a" opacity=".9"/>`+[[-11,9],[10,6],[-3,19],[13,18],[-15,18]].map(([a,b])=>`<circle cx="${tx+a}" cy="${ty+b}" r="3.2" fill="${col}"/>`).join('');
+  if(sg>=2&&sg<6)o+=`<ellipse cx="${cx+lean*.5-8}" cy="${100-H*.25}" rx="7" ry="3" transform="rotate(-38 ${cx+lean*.5-8} ${100-H*.25})" fill="#68c47c"/><ellipse cx="${cx+lean*1.6+7}" cy="${100-H*.8}" rx="6" ry="2.8" transform="rotate(34 ${cx+lean*1.6+7} ${100-H*.8})" fill="#79d08a"/>`;
   if(sg>=1){o+=`<ellipse cx="${cx+lean-6}" cy="${100-H*.42}" rx="7" ry="3.2" transform="rotate(-32 ${cx+lean-6} ${100-H*.42})" fill="#79d08a"/><ellipse cx="${cx+lean+6}" cy="${100-H*.62}" rx="7" ry="3.2" transform="rotate(32 ${cx+lean+6} ${100-H*.62})" fill="#68c47c"/>`}
   if(sg===0)o+=`<ellipse cx="${cx-4}" cy="97" rx="4" ry="2" transform="rotate(-30 ${cx-4} 97)" fill="#79d08a"/><ellipse cx="${cx+4}" cy="97" rx="4" ry="2" transform="rotate(30 ${cx+4} 97)" fill="#79d08a"/>`;
-  if(sg>=2){
-    const sc=[0,0,.62,1,1.3][sg],np=sg===4?8:6,drop=done?0:14;
+  if(sg>=3){
+    const sc=[0,0,0,.62,1,1.3,1][sg],np=sg>=5?8:6,drop=done?0:14;
     o+=`<g class="bloom" transform="translate(${tx} ${ty}) rotate(${drop})">`;
-    if(done&&sg>=3)o+=`<circle class="halo" r="${17*sc}" fill="${col}" opacity=".25"/>`;
-    if(sg===2)o+=`<ellipse rx="5" ry="8" cy="-5" fill="${col}"/><path d="M-4 0 Q0 -4 4 0" stroke="#5fbf7a" stroke-width="2" fill="none"/>`;
+    if(done&&sg>=4)o+=`<circle class="halo" r="${17*sc}" fill="${col}" opacity=".25"/>`;
+    if(sg===3)o+=`<ellipse rx="5" ry="8" cy="-5" fill="${col}"/><path d="M-4 0 Q0 -4 4 0" stroke="#5fbf7a" stroke-width="2" fill="none"/>`;
     else{for(let q=0;q<np;q++)o+=`<ellipse rx="${5*sc}" ry="${9*sc}" cy="${-8*sc}" transform="rotate(${q*360/np})" fill="${col}" opacity=".92"/>`;o+=`<circle r="${5*sc}" fill="#ffe29a"/>`}
     o+='</g>';
   }
@@ -730,12 +735,19 @@ setInterval(()=>{if(!br.on)return;const el=Date.now()-br.t0,left=br.len*60000-el
   const ph=document.getElementById('bphase'),tm=document.getElementById('btime');
   if(ph)ph.textContent=(el%10000)<4000?'Inspire':'Souffle';
   if(tm){const x=Math.ceil(left/1000);tm.textContent=Math.floor(x/60)+':'+pad(x%60)}},250);
+function gardenHelp(){
+  const st=[[0,'Graine','pas encore de série'],[1,'Pousse','1 à 2 jours d’affilée'],[3,'Jeune plant','3 à 6 jours'],[7,'Bourgeon','7 à 13 jours'],[14,'Fleur','14 à 20 jours'],[21,'Grande fleur','21 à 59 jours'],[60,'Arbuste fleuri','60 jours et plus']];
+  return `<details class="ghelp"><summary>Comment poussent les plantes ?</summary>
+   <div class="mini" style="font-weight:400;line-height:1.5;margin:8px 0 6px">Chaque habitude a sa plante. Elle grandit avec le nombre de jours consécutifs où tu la coches.</div>
+   <div class="gst">${st.map(x=>`<div><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div>
+   <div class="mini" style="font-weight:400;line-height:1.5;margin-top:8px">Si tu ne l’as pas encore cochée aujourd’hui, la fleur se penche : ta série d’hier est gardée jusqu’à ce soir. Un jour entier manqué remet la plante à zéro, tu repars d’une graine. Plus la plante est grande, plus la couleur est vive quand elle est cochée.</div></details>`;
+}
 function habitsCard(){
   const d=getD(cur),n=S.habits.filter(h=>d.h&&d.h[h.id]).length;
   const rows=S.habits.map(h=>{
     const dots=[];for(let i=6;i>=0;i--){const k=addDays(cur,-i);dots.push(`<i class="${getD(k).h&&getD(k).h[h.id]?'on':''} ${i===0?'today':''}"></i>`)}
     return `<div class="item"><button data-a="hab" data-id="${h.id}" aria-label="Cocher">${chk(d.h&&d.h[h.id])}</button><span class="t">${esc(h.name)}</span><div class="dots">${dots.join('')}</div></div>`}).join('');
-  return `<section class="card s4">${lab('↻','Habitudes',n+'/'+S.habits.length)}${garden()}${rows||'<div class="empty">Aucune habitude.</div>'}
+  return `<section class="card s4">${lab('↻','Habitudes',n+'/'+S.habits.length)}${garden()}${gardenHelp()}${rows||'<div class="empty">Aucune habitude.</div>'}
    <div class="row" style="margin-top:8px"><input type="text" id="addhab" data-enter="addhab" placeholder="Nouvelle habitude"><button class="btn sm" data-a="rmhab" title="Supprimer la dernière">Retirer</button></div></section>`;
 }
 const MIL=[3,7,14,30,60,100,180,365];
@@ -944,8 +956,9 @@ function burst(x,y){
     e.style.cssText=`left:${x}px;top:${y}px;background:${c};color:${c};box-shadow:0 0 8px ${c};--dx:${Math.round(Math.cos(a)*d)}px;--dy:${Math.round(Math.sin(a)*d)}px`;document.body.appendChild(e);setTimeout(()=>e.remove(),1300)}
 }
 function fireworks(){if(ui().anim===false)return;const W=innerWidth,H=innerHeight;[[.3,.28],[.7,.22],[.5,.38],[.18,.5],[.82,.45],[.5,.18],[.35,.45],[.65,.34]].forEach(([a,b],i)=>setTimeout(()=>burst(W*a,H*b),i*300))}
-function xpPop(n,x,y){if(ui().anim===false)return;const e=document.createElement('i');e.className='xpp';e.textContent='+'+n+' XP';e.style.left=Math.min(innerWidth-40,Math.max(40,x))+'px';e.style.top=Math.max(40,y-24)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1300)}
+function xpPop(n,x,y){if(ui().anim===false||!GAME())return;const e=document.createElement('i');e.className='xpp';e.textContent='+'+n+' XP';e.style.left=Math.min(innerWidth-40,Math.max(40,x))+'px';e.style.top=Math.max(40,y-24)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1300)}
 function nextToast(){
+  if(!GAME()){toastQ.length=0;return}
   if(toastOn||!toastQ.length)return;toastOn=true;const t=toastQ.shift(),e=document.createElement('div');e.className='toast';
   e.innerHTML=medal(esc(t.g))+`<div><b>${esc(t.k)}</b><span>${esc(t.n)}</span></div>`;document.body.appendChild(e);
   confetti(innerWidth/2,70,0);setTimeout(()=>{e.remove();toastOn=false;nextToast()},3500)
@@ -1143,7 +1156,9 @@ function fxFete(id,R){
   else if(id==='x_paq'){const ec=['#ff9ec2','#ffd166','#8fe3b0','#9ad0ff','#c8a2ff'];for(let i=0;i<9;i++){const x=Math.round(40+i*86+R()*30),c=ec[i%5];a+=`<g transform="translate(${x} 250)"><g style="animation:eggb ${(1.1+R()*.9).toFixed(1)}s ease-in-out ${(-R()*2).toFixed(1)}s infinite"><ellipse rx="6.5" ry="8.5" fill="${c}"/><path d="M-6 0 q3 3 6 0 t6 0" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/></g></g>`}}
   return a?`<g class="fx">${a}</g>`:''
 }
-function today(){return hero()+wxCard()+wxAsk()+questsCard()+weeklyCard()+periodCard()+dump()+plan()+listCard()+habitsCard()+treeCard()+streaksCard()+reviewCard()+checkCard()+breatheCard()+waterCard()+sleepCard()+moveCard()+readCard()+lineCard()}
+const GAME=()=>ui().mode==='jeu';
+function modeBar(){const m=GAME()?'jeu':'simple';return `<div class="modebar"><div class="chips"><button class="chip ${m==='simple'?'on':''}" data-a="uimode" data-k="simple">Essentiel</button><button class="chip ${m==='jeu'?'on':''}" data-a="uimode" data-k="jeu">Avec le jeu</button></div>${GAME()?'':'<span class="mini" style="font-weight:400">Défis, étoiles, arbre et succès sont masqués, ils continuent de compter en coulisses.</span>'}</div>`}
+function today(){const g=GAME();return modeBar()+hero()+wxCard()+wxAsk()+(g?questsCard()+weeklyCard()+periodCard():'')+dump()+plan()+listCard()+habitsCard()+(g?treeCard():'')+streaksCard()+reviewCard()+checkCard()+breatheCard()+waterCard()+sleepCard()+moveCard()+readCard()+lineCard()}
 
 /* ---------- Semaine ---------- */
 
@@ -1272,9 +1287,7 @@ function yearView(){
   const wake=diffDays(TODAY(),'2027-01-01');
   return `<section class="card s6">${lab('◎','Roue de vie','0 à 10')}<div class="wheelbox"><div id="rad">${radarSVG()}</div><div>${sl}<div class="mute" style="font-size:12px;margin-top:8px">Où en es-tu dans chaque domaine ? Bouge les curseurs, la roue suit.</div></div></div></section>
    <section class="card s6">${lab('⚑','Objectifs 2027',S.goals.length+'')}${goals}<div class="row" style="margin-top:10px"><input type="text" id="addgoal" data-enter="addgoal" placeholder="Ajouter un objectif pour l’année"></div></section>
-   ${shopCard()}
-   ${trophyCard()}
-   ${badgesCard()}
+   ${GAME()?shopCard()+trophyCard()+badgesCard():''}
    ${reviewCard()}
    <section class="card">${lab('▥','2027 jour par jour',wake>0?'commence dans '+wake+' j':'en cours')}${heatmap()}<div class="mute" style="font-size:12px;margin-top:8px">Chaque case est un jour. Plus elle est claire, plus ta journée était remplie (habitudes, plan, eau, mouvement).</div></section>`;
 }
@@ -1986,7 +1999,7 @@ const phaseNow=()=>{const n=new Date(),h=n.getHours(),d=wxData&&wxData.days&&wxD
 const effW=u=>u.weather==='auto'?(wxData&&wxData.cur?wxMap(wxData.cur.code):'clair'):u.weather;
 const WX=[['clair','Dégagé'],['nuageux','Nuageux'],['pluie','Pluie'],['orage','Orage'],['neige','Neige'],['brouillard','Brouillard']];
 const ACC=['#8c96ff','#c58cff','#ff8fa3','#ff9f6e','#f2c14e','#72d8a4','#4fd1e5','#6fa8ff'];
-const UIDEF={theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null,wxno:false};
+const UIDEF={mode:'simple',theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null,wxno:false};
 const ui=()=>Object.assign({},UIDEF,S.ui);
 function themeOf(u){
   if(u.theme==='saisons'){const k=u.season==='auto'?seasonNow():u.season;return Object.assign({key:k},SEAS[k],{name:'Saisons'})}
@@ -2218,6 +2231,7 @@ function sheet(){
     <div><div class="mini" style="margin-bottom:6px">Météo du ciel</div>${chips(WXNET?[['auto','Réelle']].concat(WX):WX,u.weather,'uiwx')}${wxUI()}</div>
     <div><div class="mini" style="margin-bottom:6px">Heure du ciel</div>${chips(PHASES,u.phase,'uiphase')}</div>
     <div><div class="mini" style="margin-bottom:8px">Couleur d’accent</div><div class="sws">${sw}</div></div>
+    <div><div class="mini" style="margin-bottom:6px">Mode</div>${chips([['simple','Essentiel'],['jeu','Avec le jeu']],u.mode,'uimode')}</div>
     <div><div class="mini" style="margin-bottom:6px">Animations</div>${chips([['1','Oui'],['0','Calme']],u.anim?'1':'0','uianim')}</div>
     <div><div class="mini" style="margin-bottom:6px">Données</div><div class="chips"><button class="chip" data-a="bkexp">Sauvegarder en fichier</button><button class="chip" data-a="bkimp">Restaurer un fichier</button>${localStorage.getItem(LS+'.bak')?'<button class="chip" data-a="bkrec">Récupérer l’ancienne version</button>':''}<button class="chip" data-a="rz1">Repartir de zéro</button></div>${rzAsk?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remet à zéro tes journées, XP, niveau, badges, trophées, étoiles, opérations et séances. Tu gardes tes habitudes, plans récurrents, objectifs, notes, comptes et taux, programmes de sport, réglages et récompenses achetées. L’ancienne version reste récupérable.</div><div class="chips"><button class="chip on" data-a="rz2">Oui, repartir de zéro</button><button class="chip" data-a="rz0">Annuler</button></div>':''}<input type="file" id="bkfile" data-change="bkfile" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde">
      ${bkPending?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remplacer toutes les données de cet appareil par cette sauvegarde ?</div><div class="chips"><button class="chip on" data-a="bkok">Oui, remplacer</button><button class="chip" data-a="bkno">Annuler</button></div>':''}${bkMsg?'<div class="mini" style="margin-top:6px">'+esc(bkMsg)+'</div>':''}</div>
@@ -2247,7 +2261,8 @@ Object.assign(act,{
   wxout(){const k=TODAY();setD(k,{out:getD(k).out?0:1})},
   uiphase(b){setUi({phase:b.dataset.k})},
   uiacc(b){setUi({accent:b.dataset.k||null})},
-  uianim(b){setUi({anim:b.dataset.k==='1'})}
+  uianim(b){setUi({anim:b.dataset.k==='1'})},
+  uimode(b){setUi({mode:b.dataset.k==='jeu'?'jeu':'simple'});render()}
 });
 
 /* ---------- fichiers, sauvegarde, compte et synchro chiffrée ---------- */
