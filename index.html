@@ -134,6 +134,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .hgreet{margin:0 0 10px;font:600 clamp(26px,4.2cqi,38px)/1.05 'Playfair Display',Georgia,serif;color:var(--text);letter-spacing:.005em}.hgreet small{display:block;font:500 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
 .hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
 @keyframes pfl2{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(24px,-80px);opacity:0}}
+#sunG,#moonG{transition:transform 61s linear,opacity 61s linear}#sunG .sdisc{transition:fill 61s linear}#scene stop{transition:stop-color 61s linear,stop-opacity 61s linear}#scene.nt *{transition:none!important}
 #scene .pst{animation:hfk 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes zep{from{transform:translateX(-90px)}to{transform:translateX(150px)}}#scene .zep{animation:zep 45s linear infinite}
 #scene .pbl{animation:hbal 9s ease-in-out infinite}#scene .pfl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}#scene .pbm{animation:hbloom .9s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
 #scene .kfl{animation:sway 4.2s ease-in-out infinite}#scene .kst{transform-box:fill-box;transform-origin:50% 50%;animation:hfk 2.6s ease-in-out infinite}
@@ -2545,13 +2546,35 @@ function themeOf(u){
 const lum=h=>{const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255)};
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 
+function sceneTick(first){
+  const sc=document.getElementById('scene'),$=id=>document.getElementById(id);if(!sc||!$('sk0'))return;
+  const u=ui(),th=themeOf(u),h=sceneHour(u);
+  if(u.phase==='auto'&&scenePh&&phaseNow()!==scenePh){applyTheme();return}
+  if(first)sc.classList.add('nt');
+  const S0=skyState(h),L=(a,b)=>a+(b-a)*S0.t,k=th.key;
+  $('sk0').style.stopColor=mixC(th.sky[S0.a][0],th.sky[S0.b][0],S0.t);$('sk1').style.stopColor=mixC(th.sky[S0.a][1],th.sky[S0.b][1],S0.t);
+  const nw=L(S0.a==='nuit'?1:0,S0.b==='nuit'?1:0),tw=L(/aube|soir/.test(S0.a)?1:0,/aube|soir/.test(S0.b)?1:0);
+  const st=$('stG');if(st&&k!=='neon')st.style.opacity=Math.max(nw,.3*tw).toFixed(2);
+  const ov=$('ovR');if(ov)ov.setAttribute('opacity',(L(NIGHTOV[S0.a],NIGHTOV[S0.b])*(k==='nuit'?0:1)).toFixed(3));
+  if(k!=='neon'&&k!=='bar'){
+    const hc=mixC(SKH[S0.a][0],SKH[S0.b][0],S0.t),ho=L(SKH[S0.a][1],SKH[S0.b][1]);
+    ['ah0','ah2'].forEach(i=>{const e=$(i);if(e)e.style.stopColor=hc});const e1=$('ah1');if(e1){e1.style.stopColor=hc;e1.style.stopOpacity=ho.toFixed(2)}
+  }
+  const P=bodyPos(h,u),sg=$('sunG'),mg=$('moonG');
+  const put=(g,b,sun)=>{if(!g)return;const co=+g.dataset.co||1,vis=Math.max(0,Math.min(1,(212-b.y)/55));
+    g.style.transform=`translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;g.style.opacity=(vis*co).toFixed(2);
+    if(sun){const w1=g.querySelector('.gwmW'),w2=g.querySelector('.gsnW'),d=g.querySelector('.sdisc');if(w1)w1.style.opacity=(1-b.e).toFixed(2);if(w2)w2.style.opacity=b.e.toFixed(2);if(d)d.style.fill=mixC('#ff9a4a','#fff6c4',Math.pow(b.e,.7))}};
+  put(sg,P.sun,1);put(mg,P.moon,0);
+  const lead=(nw>.5?P.moon:P.sun),a1=$('adr1');if(a1)a1.setAttribute('offset',Math.max(.05,Math.min(.95,lead.x/SW)).toFixed(2));
+  if(first)requestAnimationFrame(()=>requestAnimationFrame(()=>sc.classList.remove('nt')));
+}
 function applyTheme(){
   const u=ui(),th=themeOf(u),r=document.documentElement,v=Object.assign({},th.v);
   if(u.accent){v['--accent']=u.accent;v['--on-accent']=lum(u.accent)>.4?'#15121f':'#ffffff'}
   Object.keys(v).forEach(k=>r.style.setProperty(k,v[k]));
   r.style.colorScheme=th.dark?'dark':'light';applyRail();r.classList.toggle('calm',!u.anim);r.classList.toggle('gold',!!(S.shop&&S.shop.on&&S.shop.on.gold));
   r.dataset.theme=u.theme==='saisons'?'saisons':u.theme;r.dataset.wide=u.wide||'lg';
-  const sc=$('#scene');if(sc){sc.className=u.anim?'':'calm';sc.innerHTML=sceneSVG(u,th)}
+  const sc=$('#scene');if(sc){sc.className=u.anim?'':'calm';sc.innerHTML=sceneSVG(u,th);sceneTick(true)}
 }
 
 /* --- ciel, astres, nuages, précipitations --- */
@@ -2574,22 +2597,39 @@ function precip(w,R,night){
   }
   return o;
 }
+const hx2=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)]};
+const mixC=(a,b,t)=>{const A=hx2(a),B=hx2(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function sunTimes(){const n=new Date(),d=wxData&&wxData.days&&wxData.days[0];
+  if(d&&d.sr&&d.ss&&d.date===key(n)){const a=new Date(d.sr),b=new Date(d.ss);if(!isNaN(a)&&!isNaN(b))return[a.getHours()+a.getMinutes()/60,b.getHours()+b.getMinutes()/60]}
+  return[7.2,19.2]}
+function sceneHour(u){const n=new Date(),[sr,ss]=sunTimes();if(u.phase==='auto')return n.getHours()+n.getMinutes()/60+n.getSeconds()/3600;
+  return {aube:sr+.5,jour:(sr+ss)/2,soir:ss-.4,nuit:1}[u.phase]}
+function skyState(h){const [sr,ss]=sunTimes(),A=[[sr-1.3,'nuit'],[sr+.2,'aube'],[sr+2.2,'jour'],[ss-2.2,'jour'],[ss-.1,'soir'],[ss+1.3,'nuit']];
+  if(h<=A[0][0]||h>=A[5][0])return{a:'nuit',b:'nuit',t:0};
+  for(let i=0;i<5;i++)if(h>=A[i][0]&&h<A[i+1][0])return{a:A[i][1],b:A[i+1][1],t:(h-A[i][0])/(A[i+1][0]-A[i][0])};
+  return{a:'nuit',b:'nuit',t:0}}
+const SKH={aube:['#ffc0a0',.34],jour:['#ffffff',.28],soir:['#ff9a7a',.36],nuit:['#6a6aff',.16]};
+function bodyPos(h,u){const [sr,ss]=sunTimes(),W=SW,xm=p=>W*(.16+.78*p);
+  let p=(h-sr)/(ss-sr),sun=(p>-.12&&p<1.12)?{x:xm(p),y:218-165*Math.sin(Math.PI*p),e:Math.max(0,Math.min(1,Math.sin(Math.PI*p)*1.25))}:{x:xm(.5),y:300,e:0};
+  const N=24-(ss-sr)+.6,q=((h-(ss-.3))+48)%24/N,moon=q<=1.0?{x:xm(q),y:218-150*Math.sin(Math.PI*q),e:Math.max(0,Math.min(1,Math.sin(Math.PI*q)*1.25))}:{x:xm(.5),y:300,e:0};
+  return{sun,moon}}
 function skyLayer(th,ph,w,R,opt){
-  const [t,b]=th.sky[ph],night=ph==='nuit',dark=night||th.key==='neon';
-  let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${SW}" height="270" fill="url(#sk)"/>`;
+  const night=ph==='nuit',dark=night||th.key==='neon',u=ui(),h=sceneHour(u),ss0=skyState(h),t=mixC(th.sky[ss0.a][0],th.sky[ss0.b][0],ss0.t),b=mixC(th.sky[ss0.a][1],th.sky[ss0.b][1],ss0.t);
+  let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop id="sk0" offset="0" stop-color="${t}" style="stop-color:${t}"/><stop id="sk1" offset="1" stop-color="${b}" style="stop-color:${b}"/></linearGradient><mask id="mmk"><rect x="-60" y="-60" width="120" height="120" fill="#fff"/><circle cx="10" cy="-6" r="21" fill="#000"/></mask><radialGradient id="gs"><stop offset="0" stop-color="#fff3c0" stop-opacity=".75"/><stop offset=".4" stop-color="#ffe49a" stop-opacity=".2"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient><radialGradient id="gw"><stop offset="0" stop-color="#ff9a5a" stop-opacity=".8"/><stop offset=".4" stop-color="#ff8a5c" stop-opacity=".22"/><stop offset="1" stop-color="#ff8a5c" stop-opacity="0"/></radialGradient><radialGradient id="gm"><stop offset="0" stop-color="#d6deff" stop-opacity=".5"/><stop offset=".45" stop-color="#b8c4ff" stop-opacity=".14"/><stop offset="1" stop-color="#b8c4ff" stop-opacity="0"/></radialGradient></defs><rect width="${SW}" height="270" fill="url(#sk)"/>`;
   const clear=w==='clair'||w==='nuageux';
-  if((night||ph==='soir'||ph==='aube'||th.key==='neon')&&clear){
-    const so=night?1:th.key==='neon'?.7:.3;
-    for(let i=0;i<Math.round(44*SK);i++){const x=Math.round(R()*SW),y=Math.round(R()*140),r=(.6+R()*1.2).toFixed(1);o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${(so*(.5+R()*.5)).toFixed(2)}" style="animation:twinkle ${(2+R()*3).toFixed(1)}s ease-in-out ${(-R()*4).toFixed(1)}s infinite"/>`}
+  if(clear){
+    let a='';for(let i=0;i<Math.round(44*SK);i++){const x=Math.round(R()*SW),y=Math.round(R()*140),r=(.6+R()*1.2).toFixed(1);a+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${(.5+R()*.5).toFixed(2)}" style="animation:twinkle ${(2+R()*3).toFixed(1)}s ease-in-out ${(-R()*4).toFixed(1)}s infinite"/>`}
+    o+=`<g id="stG" style="opacity:${th.key==='neon'?.7:0}">${a}</g>`;
   }
   if(!opt.noCel){
-    const pos0={aube:[150,175],jour:[610,62],soir:[650,175],nuit:[640,64]}[ph],pos=[pos0[0]+OX,pos0[1]];
     const co=w==='clair'?1:w==='nuageux'?.55:w==='brouillard'?.25:0;
     if(co){
-      if(night)o+=`<g class="cel" opacity="${co}"><circle cx="${pos[0]}" cy="${pos[1]}" r="46" fill="#f3f0ff" opacity=".1"/><circle cx="${pos[0]}" cy="${pos[1]}" r="24" fill="#f6f3e6"/><circle cx="${pos[0]+9}" cy="${pos[1]-5}" r="21" fill="${t}"/></g>`;
-      else{const c=ph==='jour'?'#fff3b0':'#ffd08a';o+=`<g class="cel" opacity="${co}"><circle cx="${pos[0]}" cy="${pos[1]}" r="60" fill="${c}" opacity=".22"/><circle cx="${pos[0]}" cy="${pos[1]}" r="34" fill="${c}" opacity=".35"/><circle cx="${pos[0]}" cy="${pos[1]}" r="24" fill="${ph==='jour'?'#fff6c4':'#ffb866'}"/></g>`}
+      let rays='';for(let i=0;i<7;i++){const a=i*51.4+(i%2)*9,wd=5+(i%3)*3,f=v=>Math.round(520*v);rays+=`<path d="M0 0 L${f(Math.sin((a-wd)*Math.PI/180))} ${-f(Math.cos((a-wd)*Math.PI/180))} L${f(Math.sin((a+wd)*Math.PI/180))} ${-f(Math.cos((a+wd)*Math.PI/180))}Z"/>`}
+      o+=`<g id="sunG" data-co="${co}" style="opacity:0"><g class="cel"><g class="gwmW"><circle r="190" fill="url(#gw)" style="animation:hbr 7s ease-in-out infinite"/></g><g class="gsnW"><circle r="190" fill="url(#gs)" style="animation:hbr 7s ease-in-out infinite"/></g><g fill="#fff2b0" class="sray" opacity="${.085*co}" style="animation:hspin 140s linear infinite">${rays}</g><circle r="34" fill="#fff3b0" opacity=".35"/><circle r="24" fill="#fff6c4" class="sdisc"/></g></g>`;
+      o+=`<g id="moonG" data-co="${co}" style="opacity:0"><g class="cel"><circle r="190" fill="url(#gm)" style="animation:hbr 7s ease-in-out infinite"/><g fill="#b8c4ff" opacity="${.05*co}" style="animation:hspin 140s linear infinite">${rays}</g><circle r="46" fill="#f3f0ff" opacity=".1"/><circle r="24" fill="#f6f3e6" mask="url(#mmk)"/></g></g>`;
     }
   }
+  const dc=th.key==='neon';
   const cn={clair:2,nuageux:6,pluie:6,orage:6,neige:5,brouillard:3}[w];
   const cc=dark?(w==='orage'?'#2a2d45':w==='clair'||w==='nuageux'?'#4a4f78':'#3a3f5c'):(w==='orage'?'#4b5068':w==='pluie'?'#8d94a8':w==='neige'?'#d5dbe8':'#ffffff');
   for(let i=0;i<cn;i++)o+=cloud(Math.round(15+R()*85),(.7+R()*.9).toFixed(2),cc,(w==='clair'?.75:.9),Math.round(110+R()*90),i/cn);
@@ -2737,15 +2777,14 @@ function atmo(k,ph,w){
   const hz={aube:['#ffc0a0',.34],jour:['#ffffff',.28],soir:['#ff9a7a',.36],nuit:['#6a6aff',.16]}[ph];
   const hzc=neon?['#ff4fd8',.3]:hz;
   let o=`<defs><radialGradient id="ag"><stop offset="0" stop-color="${lc}" stop-opacity="${bar?0:.6*co}"/><stop offset=".45" stop-color="${lc}" stop-opacity="${.16*co}"/><stop offset="1" stop-color="${lc}" stop-opacity="0"/></radialGradient>`+
-   `<linearGradient id="ahz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hzc[0]}" stop-opacity="0"/><stop offset=".55" stop-color="${hzc[0]}" stop-opacity="${hzc[1]}"/><stop offset="1" stop-color="${hzc[0]}" stop-opacity="0"/></linearGradient>`+
-   `<linearGradient id="adr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05061e" stop-opacity="${night?.3:.22}"/><stop offset="${fr.toFixed(2)}" stop-color="#05061e" stop-opacity="0"/><stop offset="1" stop-color="#05061e" stop-opacity="${night?.34:.26}"/></linearGradient>`+
+   `<linearGradient id="ahz" x1="0" y1="0" x2="0" y2="1"><stop id="ah0" offset="0" stop-color="${hzc[0]}" stop-opacity="0"/><stop id="ah1" offset=".55" stop-color="${hzc[0]}" stop-opacity="${hzc[1]}"/><stop id="ah2" offset="1" stop-color="${hzc[0]}" stop-opacity="0"/></linearGradient>`+
+   `<linearGradient id="adr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05061e" stop-opacity="${night?.3:.22}"/><stop id="adr1" offset="${fr.toFixed(2)}" stop-color="#05061e" stop-opacity="0"/><stop offset="1" stop-color="#05061e" stop-opacity="${night?.34:.26}"/></linearGradient>`+
    `<linearGradient id="agd" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#05061e" stop-opacity="0"/><stop offset="1" stop-color="#05061e" stop-opacity="${bar?.28:.42}"/></linearGradient>`+
    `<filter id="abl" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>`;
   if(!bar){
-    o+=`<rect y="${sy-150}" width="${SW}" height="300" fill="url(#adr)" opacity=".0"/>`;
-    o+=`<circle cx="${sx}" cy="${sy}" r="190" fill="url(#ag)" style="animation:hbr 7s ease-in-out infinite"/>`;
+    if(neon){o+=`<circle cx="${sx}" cy="${sy}" r="190" fill="url(#ag)" style="animation:hbr 7s ease-in-out infinite"/>`;
     if(co>.3){let r='';for(let i=0;i<7;i++){const a=i*51.4+(i%2)*9,wd=5+(i%3)*3;r+=`<path d="M${sx} ${sy} L${sx+Math.round(520*Math.sin((a-wd)*Math.PI/180))} ${sy-Math.round(520*Math.cos((a-wd)*Math.PI/180))} L${sx+Math.round(520*Math.sin((a+wd)*Math.PI/180))} ${sy-Math.round(520*Math.cos((a+wd)*Math.PI/180))}Z"/>`}
-      o+=`<g fill="${lc}" opacity="${(night?.05:.085)*co}" style="transform-origin:${sx}px ${sy}px;animation:hspin 140s linear infinite">${r}</g>`}
+      o+=`<g fill="${lc}" opacity="${(night?.05:.085)*co}" style="transform-origin:${sx}px ${sy}px;animation:hspin 140s linear infinite">${r}</g>`}}
     o+=`<rect y="118" width="${SW}" height="90" fill="url(#ahz)"/>`;
   }
   o+=`<rect width="${SW}" height="270" fill="url(#adr)"/><rect width="${SW}" height="270" fill="url(#agd)"/>`;
@@ -2755,10 +2794,11 @@ function atmo(k,ph,w){
       o+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="${dc[i%2]}" opacity="${(.2+R()*.4).toFixed(2)}" ${bl?'filter="url(#abl)"':''} style="animation:pfl2 ${(11+R()*12).toFixed(1)}s ease-in-out ${(-R()*18).toFixed(1)}s infinite"/>`}
   }
   return o}
+let scenePh='';
 function sceneSVG(u,th){
   const vw=document.documentElement.clientWidth||innerWidth||800,hh=innerWidth<=700?235:290;
   SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;
-  const ph=u.phase==='auto'?phaseNow():u.phase,w=effW(u),k=th.key,R=rng(42+k.length*7),RP=rng(9),night=ph==='nuit';
+  const ph=u.phase==='auto'?phaseNow():u.phase;scenePh=ph;const w=effW(u),k=th.key,R=rng(42+k.length*7),RP=rng(9),night=ph==='nuit';
   let o=`<svg viewBox="0 0 ${SW} 270" preserveAspectRatio="xMidYMax slice" style="--sw:${SW}px" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
   const HL=(!sceneKind&&tab==='today')?habLayer(k,ph,th):['',''];
   if(k==='bar')o+=barScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
@@ -2772,7 +2812,7 @@ function sceneSVG(u,th){
     else if(k==='foret')o+=foretScene(ph,w,R);
     else o+=seasonScene(th,k,ph,w,R);
     if(sceneKind)o+=kindLayer(sceneKind,k,th,ph);
-    o=o.replace(/$/,'')+'';const _hb=HL[0];o+=_hb;    o+=`<rect width="${SW}" height="270" fill="#0a0d2e" opacity="${NIGHTOV[ph]*(k==='nuit'?0:1)}"/>`;o+=atmo(k,ph,w);o+=HL[1];
+    o=o.replace(/$/,'')+'';const _hb=HL[0];o+=_hb;    o+=`<rect id="ovR" width="${SW}" height="270" fill="#0a0d2e" opacity="${NIGHTOV[ph]*(k==='nuit'?0:1)}"/>`;o+=atmo(k,ph,w);o+=HL[1];
     if(k==='pastel'&&(ph==='nuit'||ph==='soir'))o+=`<g class="cel" transform="translate(${OX} 0)"><rect x="306" y="160" width="12" height="12" rx="2" fill="#ffe08a"/><rect x="324" y="160" width="12" height="12" rx="2" fill="#ffe08a"/></g>`;
     const fx=precip(w,RP,night);
     if(fx)o+=`<g class="fx">${fx}</g>`;
@@ -2837,7 +2877,7 @@ function neonScene(th,ph,w,R,RP){
   return o;
 }
 function barScene(th,ph,w,R,RP){
-  let o=`<defs><radialGradient id="lg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc870" stop-opacity=".7"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient><clipPath id="wc"><rect x="438" y="40" width="190" height="136" rx="4"/></clipPath><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.sky[ph][0]}"/><stop offset="1" stop-color="${th.sky[ph][1]}"/></linearGradient></defs>`;
+  let o=`<defs><radialGradient id="lg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc870" stop-opacity=".7"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient><clipPath id="wc"><rect x="438" y="40" width="190" height="136" rx="4"/></clipPath><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop id="sk0" offset="0" stop-color="${th.sky[ph][0]}"/><stop id="sk1" offset="1" stop-color="${th.sky[ph][1]}"/></linearGradient></defs>`;
   const tile=()=>{let o='';
   o+=`<rect width="800" height="270" fill="#2b1a10"/>`;
   for(let x=0;x<800;x+=64)o+=`<rect x="${x}" width="2" height="270" fill="#000" opacity=".25"/>`;
@@ -3125,7 +3165,7 @@ Object.assign(act,{
 });
 let pwForgetOk=false;
 async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud')}catch(e){}location.reload()}
-setInterval(()=>{if(ui().phase==='auto')applyTheme()},600000);
+setInterval(()=>{if(ui().phase==='auto')sceneTick()},60000);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=act[b.dataset.a];if(f){if(b.dataset.a==='closemodal'&&e.target.closest('.modal')&&!b.classList.contains('btn'))return;f(b,e)}});
 document.addEventListener('keydown',e=>{
