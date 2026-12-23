@@ -37,7 +37,7 @@ button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 #scene{position:fixed;top:0;left:0;width:100%;height:290px;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
-#scene svg{width:100%;height:100%;display:block}
+#scene{display:flex;justify-content:center;overflow:hidden}#scene>.sc{flex:none;height:100%;aspect-ratio:800/270;margin:0 -1px}#scene>.fl{transform:scaleX(-1)}#scene>.m .cel{display:none}#scene svg{width:100%;height:100%;display:block}
 @media(max-width:700px){#scene{height:235px}}
 #scene.calm .fx{display:none}#scene.calm *{animation:none!important}
 @keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(1000px)}}
@@ -2220,7 +2220,7 @@ function applyTheme(){
   Object.keys(v).forEach(k=>r.style.setProperty(k,v[k]));
   r.style.colorScheme=th.dark?'dark':'light';applyRail();r.classList.toggle('calm',!u.anim);r.classList.toggle('gold',!!(S.shop&&S.shop.on&&S.shop.on.gold));
   r.dataset.theme=u.theme==='saisons'?'saisons':u.theme;
-  const sc=$('#scene');if(sc){sc.className=u.anim?'':'calm';sc.innerHTML=sceneSVG(u,th)}
+  const sc=$('#scene');if(sc){sc.className=u.anim?'':'calm';const sv=sceneSVG(u,th);sc.innerHTML=[-2,-1,0,1,2].map(i=>`<div class="sc${i?' m':''}${i%2?' fl':''}">${sv}</div>`).join('')}
 }
 
 /* --- ciel, astres, nuages, précipitations --- */
@@ -2254,8 +2254,8 @@ function skyLayer(th,ph,w,R,opt){
     const pos={aube:[150,175],jour:[610,62],soir:[650,175],nuit:[640,64]}[ph];
     const co=w==='clair'?1:w==='nuageux'?.55:w==='brouillard'?.25:0;
     if(co){
-      if(night)o+=`<g opacity="${co}"><circle cx="${pos[0]}" cy="${pos[1]}" r="46" fill="#f3f0ff" opacity=".1"/><circle cx="${pos[0]}" cy="${pos[1]}" r="24" fill="#f6f3e6"/><circle cx="${pos[0]+9}" cy="${pos[1]-5}" r="21" fill="${t}"/></g>`;
-      else{const c=ph==='jour'?'#fff3b0':'#ffd08a';o+=`<g opacity="${co}"><circle cx="${pos[0]}" cy="${pos[1]}" r="60" fill="${c}" opacity=".22"/><circle cx="${pos[0]}" cy="${pos[1]}" r="34" fill="${c}" opacity=".35"/><circle cx="${pos[0]}" cy="${pos[1]}" r="24" fill="${ph==='jour'?'#fff6c4':'#ffb866'}"/></g>`}
+      if(night)o+=`<g class="cel" opacity="${co}"><circle cx="${pos[0]}" cy="${pos[1]}" r="46" fill="#f3f0ff" opacity=".1"/><circle cx="${pos[0]}" cy="${pos[1]}" r="24" fill="#f6f3e6"/><circle cx="${pos[0]+9}" cy="${pos[1]-5}" r="21" fill="${t}"/></g>`;
+      else{const c=ph==='jour'?'#fff3b0':'#ffd08a';o+=`<g class="cel" opacity="${co}"><circle cx="${pos[0]}" cy="${pos[1]}" r="60" fill="${c}" opacity=".22"/><circle cx="${pos[0]}" cy="${pos[1]}" r="34" fill="${c}" opacity=".35"/><circle cx="${pos[0]}" cy="${pos[1]}" r="24" fill="${ph==='jour'?'#fff6c4':'#ffb866'}"/></g>`}
     }
   }
   const cn={clair:2,nuageux:6,pluie:6,orage:6,neige:5,brouillard:3}[w];
