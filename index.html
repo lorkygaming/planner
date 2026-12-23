@@ -163,7 +163,10 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .seg button.on svg.face{filter:none;opacity:1}
 .seg button.on svg.face.jb{animation:bounce .55s cubic-bezier(.3,1.5,.5,1)}
 @keyframes bounce{0%{transform:scale(.6)}50%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1)}}
-.wglass{width:122px;height:150px;flex:none;overflow:visible;margin:-6px -8px -4px -6px}
+.wglass{cursor:pointer;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}.wglass:hover{transform:translateY(-2px);transition:transform .25s}.wglass:active{transform:scale(.97)}
+.wglass .caus{animation:wcaus 5s ease-in-out infinite}.wglass .gbrt{animation:hbr 3s ease-in-out infinite}
+@keyframes wcaus{0%,100%{transform:translateX(-8px)}50%{transform:translateX(10px)}}
+.wglass{width:140px;height:172px;flex:none;overflow:visible;margin:-6px -8px -4px -6px}
 .wglass.pouring .wlevel{transition:transform 1.2s cubic-bezier(.25,.8,.3,1) .6s}
 .wglass .wlevel{transition:transform .9s cubic-bezier(.3,.9,.3,1)}
 .wglass .wv1{animation:wave 3.4s linear infinite}
@@ -803,11 +806,11 @@ function glassSVG(w,g){
   const pour=pourNow?`<g transform="translate(66 -24)"><g class="pit"><path d="M0 0 Q8 2 9 9 V44 Q9 54 19 54 H47 Q57 54 57 44 V4 Q57 -1 52 -2 H8 Q3 -2 0 0Z" style="fill:var(--surface);stroke:var(--accent)" stroke-width="2" stroke-linejoin="round"/><path d="M10 20 H56 V44 Q56 53 47 53 H19 Q10 53 10 44Z" style="fill:var(--accent)" opacity=".55"/><path d="M57 10 Q76 10 76 28 Q76 44 57 44" fill="none" style="stroke:var(--accent)" stroke-width="4" stroke-linecap="round"/></g></g>
      <path class="stream" d="M66 -23 Q56 -14 57 ${sy}" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round" fill="none"/>
      <ellipse class="rip" cx="57" cy="${sy}" rx="9" ry="2.4" fill="none" stroke="#fff" stroke-width="1.4"/>${sp}`:'';
-  return `<svg class="wglass${pourNow?' pouring':''}" viewBox="-8 -44 126 170" aria-hidden="true"><defs><clipPath id="gclip"><path d="${G}"/></clipPath><linearGradient id="wgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity=".55"/></linearGradient></defs>
-   <g class="glassbody"><path d="${G}" fill="rgba(var(--fg),.05)"/>
+  return `<svg class="wglass${pourNow?' pouring':''}" data-a="water" data-n="1" role="button" tabindex="0" aria-label="Boire un verre de plus" viewBox="-8 -44 126 170" aria-hidden="true"><defs><clipPath id="gclip"><path d="${G}"/></clipPath><linearGradient id="wgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity=".55"/></linearGradient><linearGradient id="gfg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><linearGradient id="gdp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient><radialGradient id="gwg"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></radialGradient></defs>${frac>=1?'<circle cx="45" cy="64" r="78" fill="url(#gwg)" class="gbrt"/>':''}<ellipse cx="45" cy="121" rx="34" ry="4.5" fill="#000" opacity=".3"/><ellipse cx="45" cy="120" rx="22" ry="2.4" style="fill:var(--accent)" opacity=".28" class="gbrt"/>
+   <g class="glassbody"><path d="${G}" fill="rgba(var(--fg),.05)"/><path d="${G}" fill="url(#gfg)"/>
    <g clip-path="url(#gclip)"><g class="wlevel" data-y="${y}" style="transform:translateY(${prev}px)">
-     <path class="wv2" d="${wave}" transform="translate(-45 -2)" style="fill:var(--accent)" opacity=".4"/><path class="wv1" d="${wave}" fill="url(#wgr)"/>${ice}${bub}</g></g>
-   <path d="${G}" fill="none" style="stroke:var(--mute)" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 24 L24 100" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/></g>
+     <path class="wv2" d="${wave}" transform="translate(-45 -2)" style="fill:var(--accent)" opacity=".4"/><path class="wv1" d="${wave}" fill="url(#wgr)"/><ellipse cx="45" cy="1" rx="31" ry="3.4" fill="#fff" opacity=".3"/><g class="caus" opacity=".4"><path d="M10 40 q12 -10 24 0 t24 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M30 70 q10 -8 20 0 t20 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></g>${ice}${bub}</g><rect x="14" y="14" width="62" height="102" fill="url(#gdp)" opacity=".5"/></g>
+   <path d="${G}" fill="none" style="stroke:var(--mute)" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 24 L24 100" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round"/><path d="M69 30 L66 62" stroke="#fff" stroke-opacity=".22" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="45" cy="14" rx="31" ry="3.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/><ellipse cx="33" cy="48" rx="1.6" ry="2.4" fill="#fff" opacity=".5"/><ellipse cx="58" cy="74" rx="1.3" ry="2" fill="#fff" opacity=".4"/><path d="M24 106 Q45 112 66 106" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/></g>
    ${pour}</svg>`;
 }
 function animLevels(){
