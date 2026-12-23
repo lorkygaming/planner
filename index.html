@@ -113,6 +113,18 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .garden{display:block;width:100%;height:118px;margin:0 0 4px}
 .garden .plant{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}
 
+.shelf{margin:2px 0 10px;position:relative}
+.shelf .books{display:flex;align-items:flex-end;gap:3px;padding:0 6px;min-height:92px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.shelf .board{height:9px;border-radius:3px;background:linear-gradient(#b98a5a,#8a6240);box-shadow:0 6px 10px -4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.spine{position:relative;flex:none;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000) 0,var(--c) 22%,color-mix(in srgb,var(--c) 85%,#fff) 50%,var(--c) 78%,color-mix(in srgb,var(--c) 65%,#000) 100%);box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .2s}
+.spine i{position:absolute;left:15%;right:15%;top:12%;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}.spine b{position:absolute;left:15%;right:15%;top:22%;height:2px;border-radius:2px;background:rgba(255,255,255,.3)}
+.spine:hover{transform:translateY(-4px)}.spine.cur{transform:translateY(-9px) rotate(-3deg);box-shadow:0 8px 14px -4px color-mix(in srgb,var(--c) 70%,transparent),0 1px 0 rgba(0,0,0,.35)}
+.spine.done::after{content:'★';position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px;color:#ffe27a}
+.spine.add{width:30px!important;height:62px!important;background:rgba(var(--fg),.06);border:1.5px dashed rgba(var(--fg),.3);color:var(--mute);font:600 18px var(--body);display:grid;place-items:center;box-shadow:none}.spine.add:hover{color:var(--text);border-color:var(--accent)}
+.bkcur{display:flex;gap:12px;align-items:center}.bkinfo{flex:1;min-width:0}.bktitle{text-align:left;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.obook{width:84px;height:58px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+.obook.flip .pg{transform-box:fill-box;transform-origin:0% 50%;animation:pgflip .9s ease-in-out}
+@keyframes pgflip{0%{opacity:1;transform:scaleX(1)}60%{opacity:1;transform:scaleX(-.9)}100%{opacity:0;transform:scaleX(-1)}}
 .htiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px;margin:2px 0 10px}
 .htile{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:84px;padding:11px 12px 10px;text-align:left;color:var(--text);border-radius:16px;border:1px solid color-mix(in srgb,var(--hc) 38%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--hc) 20%,transparent),color-mix(in srgb,var(--hc) 5%,transparent));transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s,background .3s,border-color .3s}
 .htile:hover{transform:translateY(-2px)}.htile:active{transform:scale(.96)}
@@ -544,7 +556,7 @@ if(TEST){document.title='[TEST] '+document.title;document.addEventListener('DOMC
 const defaults=()=>({v:1,t:0,
   habits:[{id:'h1',name:'Bouger 30 minutes'},{id:'h2',name:'Lire avant de dormir'},{id:'h3',name:'Téléphone posé à 22h'},{id:'h4',name:'Préparer demain'}],
   days:{},events:[],list:[],streaks:[],
-  book:{title:'Atomic Habits',goal:20},waterGoal:8,moveGoal:30,stepGoal:8000,
+  book:{title:'Atomic Habits',goal:20},shelf:[],waterGoal:8,moveGoal:30,stepGoal:8000,
   mapv:2,wheel:{Esprit:5,Argent:5,Famille:5,Croissance:5,Plaisir:5,Amour:5},
   goals:[],notes:[],fin:{accounts:[],tx:[],hist:{},buffer:0},sport:{programs:[],logs:[],body:[],active:null,goals:[],weekGoal:3},
   maps:[{id:'m1',name:'Mon focus 2027',nodes:(()=>{const n=[{id:'r',t:'Mon focus 2027',x:400,y:300,p:null}];['Santé','Argent','Voyages','Projets','Famille'].forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;n.push({id:'n'+i,t,x:Math.round(400+Math.cos(a)*270),y:Math.round(300+Math.sin(a)*210),p:'r'})});return n})()}]
@@ -752,7 +764,7 @@ function listCard(){
 }
 
 /* ---------- jardin d'habitudes, eau, humeur, confettis ---------- */
-let justHab=null,justMood=null,pourNow=false,waterPrevY=130;
+let bkedit=null,justRead=false,justHab=null,justMood=null,pourNow=false,waterPrevY=130;
 const habStreak=(id,k)=>{let n=0,x=(getD(k).h&&getD(k).h[id])?k:addDays(k,-1);while(getD(x).h&&getD(x).h[id]&&n<400){n++;x=addDays(x,-1)}return n};
 const PLC=['#ff8fa3','#ffd166','#c58cff','#6fc3ff','#ff9f6e','#8fe3b0'];
 const stageOf=n=>n>=60?6:n>=21?5:n>=14?4:n>=7?3:n>=3?2:n>=1?1:0;
@@ -927,10 +939,22 @@ function moveCard(){
    <div class="row" style="gap:8px"><input type="text" inputmode="numeric" id="stepsin" data-enter="steps" placeholder="Pas du jour (Shelf, montre…)" style="min-width:0"><button class="btn sm pri" data-a="steps">OK</button></div>
    ${st?`<div class="mini" style="margin-top:6px;font-weight:400">≈ ${stepMin(d)} min de marche (100 pas = 1 min)</div>`:''}</div></section>`;
 }
+const BKCOL=['#e0607e','#f0b44c','#6c8cf0','#58c49a','#b075e8','#f08a55','#4ec0d8','#d96aa8'];
+const shelfOf=()=>Array.isArray(S.shelf)?S.shelf:[];
+function curBook(){const L=shelfOf().filter(b=>!b.done);return L.find(b=>b.id===S.book.cur)||L[0]||null}
 function readCard(){
   const d=getD(cur),p=d.pages||0,g=S.book.goal;let wk=0;const m=monday(cur);for(let i=0;i<7;i++)wk+=getD(addDays(m,i)).pages||0;
-  return `<section class="card s4">${lab('▤','Lecture','aujourd’hui')}<button style="text-align:left;font-weight:600;margin-bottom:8px" data-a="book">${esc(S.book.title)} <span class="mute" style="font-weight:400;font-size:12px">· changer</span></button>
-   <div class="big">${p}<small>/ ${g} pages</small></div><div class="bar" style="margin:10px 0 6px"><i style="width:${Math.min(100,p/g*100)}%"></i></div>
+  const L=shelfOf(),cb=curBook(),fl=justRead;justRead=false;
+  const spines=L.map((b,i)=>{const h=58+Math.round(Math.min(b.total,700)/700*30),w=17+Math.round(Math.min(b.total,700)/700*13),c=b.color||BKCOL[i%BKCOL.length];
+    return `<button class="spine ${cb&&cb.id===b.id?'cur':''} ${b.done?'done':''}" style="--c:${c};height:${h}px;width:${w}px" data-a="bksel" data-id="${b.id}" title="${esc(b.title)}${b.done?' · terminé':''}" aria-label="${esc(b.title)}"><i></i><b></b></button>`}).join('');
+  const sh=`<div class="shelf"><div class="books">${spines}<button class="spine add" data-a="bknew" aria-label="Ajouter un livre" title="Ajouter un livre">+</button></div><div class="board"></div></div>`;
+  let curH;
+  if(cb){const pc=cb.total?Math.min(1,cb.page/cb.total):0,lw=3+Math.round(pc*10),rw=3+Math.round((1-pc)*10);
+    curH=`<div class="bkcur"><svg class="obook ${fl?'flip':''}" viewBox="0 0 84 58" aria-hidden="true"><ellipse cx="42" cy="54" rx="36" ry="3.5" fill="#000" opacity=".3"/><path d="M${42-lw-30} 44 L${42-lw-30} 12 Q${42-lw-14} 6 ${42-lw} 14 L${42-lw} 46 Q${42-lw-14} 40 ${42-lw-30} 44Z" fill="#f6ecd6"/><path d="M${42+rw+30} 44 L${42+rw+30} 12 Q${42+rw+14} 6 ${42+rw} 14 L${42+rw} 46 Q${42+rw+14} 40 ${42+rw+30} 44Z" fill="#fff6e2"/><path d="M42 14 L42 46" stroke="#c9b48a" stroke-width="1.2"/>${[0,1,2,3].map(k=>`<path d="M${42-lw-26} ${20+k*5} q10 -3 ${24} 0" stroke="#c9b48a" stroke-width=".9" fill="none" opacity=".7"/><path d="M${42+rw+4} ${20+k*5} q10 -3 22 0" stroke="#c9b48a" stroke-width=".9" fill="none" opacity=".7"/>`).join('')}<path class="pg" d="M42 14 Q${42+rw+14} 6 ${42+rw+30} 12 L${42+rw+30} 44 Q${42+rw+14} 40 42 46Z" fill="#fff" opacity="0"/><rect x="${42-lw-34}" y="44" width="${lw*2+68}" height="4" rx="2" fill="${cb.color||'#6c8cf0'}"/></svg>
+      <div class="bkinfo"><button class="bktitle" data-a="bkedit" data-id="${cb.id}">${esc(cb.title)}</button><div class="mini">page ${cb.page} sur ${cb.total} · ${Math.round(pc*100)} %</div><div class="bar" style="margin:6px 0 2px"><i style="width:${Math.round(pc*100)}%"></i></div></div></div>`}
+  else curH=`<div class="bkcur"><div class="bkinfo"><button class="bktitle" data-a="${L.length?'bknew':'book'}">${L.length?'Tous tes livres sont terminés. Ajoute le suivant.':esc(S.book.title)+' <span class="mute" style="font-weight:400;font-size:12px">· changer</span>'}</button>${L.length?'':'<div class="mini">Ajoute tes livres sur l’étagère pour suivre ta page.</div>'}</div></div>`;
+  return `<section class="card s4">${lab('▤','Lecture',L.filter(b=>b.done).length?L.filter(b=>b.done).length+' terminé'+(L.filter(b=>b.done).length>1?'s':''):'aujourd’hui')}${sh}${curH}
+   <div class="big" style="margin-top:10px">${p}<small>/ ${g} pages aujourd’hui</small></div><div class="bar" style="margin:8px 0 6px"><i style="width:${Math.min(100,p/g*100)}%"></i></div>
    <div class="mini">${Math.max(0,g-p)} à faire · ${wk} cette semaine</div>
    <div class="row" style="margin-top:12px;gap:6px"><button class="btn sm" data-a="pages" data-n="-5">−5</button><button class="btn sm" data-a="pages" data-n="-1">−1</button><button class="btn sm pri" data-a="pages" data-n="1">+1</button><button class="btn sm pri" data-a="pages" data-n="5">+5</button></div></section>`;
 }
@@ -2100,6 +2124,11 @@ function modal2(){
     <button class="wopt" data-a="welcome" data-k="simple"><b>Essentiel</b><span>L’agenda, la météo, ton plan du jour, tes habitudes, tes séries et le suivi du quotidien (eau, sommeil, sport, lecture). Sobre et sans distraction.</span></button>
     <button class="wopt" data-a="welcome" data-k="jeu"><b>Avec le jeu</b><span>Tout l’essentiel, plus des défis du jour et de la semaine, des étoiles à dépenser, un arbre qui grandit, des succès, des trophées et une boutique de décors.</span></button>
     <div class="mini" style="font-weight:400;line-height:1.5">Tu peux changer quand tu veux avec l’interrupteur en haut de la page Aujourd’hui, ou dans Décor. Tes progrès sont gardés dans les deux modes.</div></div></div>`;return true}
+  if(bkedit){const d=bkedit.d;el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Livre"><div class="lab" style="margin:0">${bkedit.id?'Modifier le livre':'Nouveau livre'}</div>
+    <div class="fld"><span class="mini">Titre</span><input type="text" id="bk-title" value="${esc(d.title)}" placeholder="Le titre du livre"></div>
+    <div class="fgrid"><div class="fld"><span class="mini">Nombre de pages</span><input type="text" inputmode="numeric" id="bk-total" value="${esc(d.total)}" placeholder="320"></div>
+    <div class="fld"><span class="mini">Page actuelle</span><input type="text" inputmode="numeric" id="bk-page" value="${esc(d.page)}" placeholder="0"></div></div>
+    <div class="row">${bkedit.id?'<button class="btn danger" data-a="bkdel">Retirer</button>':''}${bkedit.id&&!bkedit.done?'<button class="btn" data-a="bkdone">Terminé</button>':''}<span class="sp"></span><button class="btn" data-a="closemodal">Annuler</button><button class="btn pri" data-a="bksave">Enregistrer</button></div></div></div>`;return true}
   if(sgedit){const d=sgedit.d;el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Objectif d’épargne"><div class="lab" style="margin:0">${sgedit.id?'Modifier l’objectif':'Nouvel objectif'}</div>
     <div class="fld"><span class="mini">Nom</span><input type="text" id="sg-name" value="${esc(d.name)}" placeholder="Vacances d’été, ordinateur…"></div>
     <div class="fgrid"><div class="fld"><span class="mini">Montant visé (€)</span><input type="text" inputmode="decimal" id="sg-target" value="${esc(d.target)}" placeholder="1500"></div>
@@ -2205,7 +2234,21 @@ const act={
   water(b){pourNow=+b.dataset.n>0;setD(cur,{water:Math.max(0,(getD(cur).water||0)+ +b.dataset.n)})},
   sleep(b){setD(cur,{sleep:Math.max(0,Math.min(14,(getD(cur).sleep||(+b.dataset.n>0?7:0))+ +b.dataset.n))})},
   move(b){setD(cur,{move:Math.max(0,(getD(cur).move||0)+ +b.dataset.n)})},
-  pages(b){setD(cur,{pages:Math.max(0,(getD(cur).pages||0)+ +b.dataset.n)})},
+  pages(b){const n=+b.dataset.n,old=getD(cur).pages||0,nv=Math.max(0,old+n),eff=nv-old,cb=curBook();justRead=eff>0;
+    if(cb&&eff){S.shelf=shelfOf().slice();const x=S.shelf.find(y=>y.id===cb.id);x.page=Math.max(0,Math.min(x.total,x.page+eff));S.book.cur=x.id;
+      if(x.page>=x.total&&!x.done){x.done=true;x.doneOn=TODAY();setTimeout(()=>confetti(innerWidth/2,260,1),250)}}
+    setD(cur,{pages:nv})},
+  bksel(b){const x=shelfOf().find(y=>y.id===b.dataset.id);if(!x)return;if(x.done){bkedit={id:x.id,d:{title:x.title,total:String(x.total),page:String(x.page)},done:true};modal();return}S.book.cur=x.id;commit()},
+  bknew(){bkedit={id:null,d:{title:'',total:'',page:'0'}};modal();setTimeout(()=>{const e=$('#bk-title');e&&e.focus()},30)},
+  bkedit(b){const x=shelfOf().find(y=>y.id===b.dataset.id);if(!x)return;bkedit={id:x.id,d:{title:x.title,total:String(x.total),page:String(x.page)},done:!!x.done};modal()},
+  bksave(){const g=id=>{const e=document.getElementById(id);return e?e.value:''},title=g('bk-title').trim(),total=Math.round(num(g('bk-total'))||0);
+    if(!title){$('#bk-title').focus();return}if(!(total>0)){$('#bk-total').focus();return}
+    const page=Math.max(0,Math.min(total,Math.round(num(g('bk-page'))||0)));S.shelf=shelfOf().slice();
+    if(bkedit.id){const x=S.shelf.find(y=>y.id===bkedit.id);Object.assign(x,{title,total,page});if(page<total)x.done=false;else if(!x.done){x.done=true;x.doneOn=TODAY()}}
+    else{const x={id:uid(),title,total,page,color:BKCOL[S.shelf.length%BKCOL.length]};if(page>=total){x.done=true;x.doneOn=TODAY()}S.shelf.push(x);if(!x.done&&(!S.book.cur||!curBook()||curBook().id===S.book.cur&&false))S.book.cur=x.id}
+    bkedit=null;commit()},
+  bkdone(){const x=shelfOf().find(y=>y.id===bkedit.id);if(!x)return;S.shelf=shelfOf().slice();const y=S.shelf.find(z=>z.id===x.id);y.done=true;y.page=y.total;y.doneOn=TODAY();bkedit=null;commit();setTimeout(()=>confetti(innerWidth/2,260,1),250)},
+  bkdel(){S.shelf=shelfOf().filter(x=>x.id!==bkedit.id);bkedit=null;commit()},
   mood(b){const v=+b.dataset.n,on=getD(cur).mood!==v;justMood=on?v:null;setD(cur,{mood:on?v:0})},
   energy(b){const v=+b.dataset.n;setD(cur,{energy:getD(cur).energy===v?0:v})},
   newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
@@ -2215,7 +2258,7 @@ const act={
   tourprev(){if(tour&&tour.i>0)tourShow(tour.i-1)},
   tourend(){tourEnd()},
   tourgo(){decoOpen=false;stp=null;tcfg=false;hrm=null;modal();sheet();document.documentElement.classList.remove('fab-open');setTimeout(tourStart,150)},
-  closemodal(){stp=null;tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;modal()},
+  closemodal(){stp=null;tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;bkedit=null;modal()},
   kind(b){syncEditDraft();edit.d.kind=b.dataset.k;if(edit.d.kind==='week'&&!edit.d.days.length)edit.d.days=[parseKey(edit.d.date||cur).getDay()];modal()},
   evday(b){syncEditDraft();const j=+b.dataset.j,a=edit.d.days;a.includes(j)?a.splice(a.indexOf(j),1):a.push(j);modal()},
   evsave(){syncEditDraft();const d=edit.d;if(!d.title.trim()){$('#ev-title').focus();return}
