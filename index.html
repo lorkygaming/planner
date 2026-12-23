@@ -189,8 +189,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .garden .off{opacity:.55;filter:saturate(.45)}
 .garden g[data-id]{cursor:pointer}
 .garden text{font:600 8px var(--mono);fill:var(--mute)}
-.seg svg.face{height:28px;width:28px;filter:grayscale(.85);opacity:.6;transition:filter .2s,opacity .2s}
-.seg button.on svg.face{filter:none;opacity:1}
+.seg svg.face{height:32px;width:32px;filter:grayscale(.8);opacity:.62;transition:filter .2s,opacity .2s}
+.seg button.on svg.face{filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));opacity:1;transform:scale(1.12)}
 .seg button.on svg.face.jb{animation:bounce .55s cubic-bezier(.3,1.5,.5,1)}
 @keyframes bounce{0%{transform:scale(.6)}50%{transform:scale(1.35) rotate(-8deg)}100%{transform:scale(1)}}
 .wglass{cursor:pointer;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}.wglass:hover{transform:translateY(-2px);transition:transform .25s}.wglass:active{transform:scale(.97)}
@@ -831,8 +831,17 @@ function confetti(x,y,big){
     document.body.appendChild(e);setTimeout(()=>e.remove(),1200);
   }
 }
-const face=(n,jb)=>{const m=['M7 16 Q12 9 17 16','M8 15.5 Q12 12 16 15.5','M8 14.5 H16','M8 13 Q12 17.5 16 13','M7 12 Q12 21 17 12Z'][n-1];
-  return `<svg class="face${jb?' jb':''}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd66b"/><circle cx="8.5" cy="9" r="1.4" fill="#3a2a1a"/><circle cx="15.5" cy="9" r="1.4" fill="#3a2a1a"/><path d="${m}" fill="${n===5?'#7a2e2e':'none'}" stroke="#3a2a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+const face=(n,jb)=>{
+  const C=[['#ff9a9a','#f0585f'],['#ffc08a','#f58a3c'],['#ffe58a','#f5bd2e'],['#d4f08a','#86cf4a'],['#8cf0c0','#2fc58a']][n-1],K='#2d2438';
+  const eye=(x,y,r=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${K}"/><circle cx="${x+.5}" cy="${y-.5}" r=".5" fill="#fff"/>`;
+  const st=`fill="none" stroke="${K}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+  const f=[
+   `<path d="M6.2 8.8 L10 7.2 M17.8 8.8 L14 7.2" ${st}/>${eye(8.6,10.6)}${eye(15.4,10.6)}<path d="M8.2 17.2 Q12 12.8 15.8 17.2" ${st}/><path d="M7 13.2 q-1 2.2 0 3.2 q1 -1 0 -3.2Z" fill="#7fd3ff"/>`,
+   `<path d="M6.8 8.9 L10 8 M17.2 8.9 L14 8" ${st} stroke-width="1.2"/>${eye(8.6,11)}${eye(15.4,11)}<path d="M8.6 16.4 Q12 14 15.4 16.4" ${st}/>`,
+   `${eye(8.6,10)}${eye(15.4,10)}<path d="M8.6 15.4 H15.4" ${st}/>`,
+   `${eye(8.6,9.6)}${eye(15.4,9.6)}<path d="M8 13.6 Q12 17.8 16 13.6" ${st}/><ellipse cx="5.6" cy="13.4" rx="1.9" ry="1.2" fill="#ff7a9c" opacity=".55"/><ellipse cx="18.4" cy="13.4" rx="1.9" ry="1.2" fill="#ff7a9c" opacity=".55"/>`,
+   `<path d="M8.6 7.4 l.7 1.6 1.7 .2 -1.3 1.1 .4 1.7 -1.5 -.9 -1.5 .9 .4 -1.7 -1.3 -1.1 1.7 -.2Z M15.4 7.4 l.7 1.6 1.7 .2 -1.3 1.1 .4 1.7 -1.5 -.9 -1.5 .9 .4 -1.7 -1.3 -1.1 1.7 -.2Z" fill="${K}" transform="translate(0 .6)"/><path d="M7.2 13 Q12 21.2 16.8 13Z" fill="${K}"/><path d="M9.4 15.6 Q12 17.6 14.6 15.6 Q12 14.6 9.4 15.6Z" fill="#ff7a9c"/><ellipse cx="5.2" cy="13.2" rx="1.9" ry="1.2" fill="#ff7a9c" opacity=".5"/><ellipse cx="18.8" cy="13.2" rx="1.9" ry="1.2" fill="#ff7a9c" opacity=".5"/>`][n-1];
+  return `<svg class="face${jb?' jb':''}" viewBox="0 0 24 24"><defs><radialGradient id="fg${n}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#fg${n})"/><circle cx="12" cy="12" r="10.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/><ellipse cx="8" cy="5.2" rx="4.2" ry="2.1" fill="#fff" opacity=".3" transform="rotate(-25 8 5.2)"/>${f}</svg>`};
 function glassSVG(w,g){
   const frac=Math.min(1,w/g),y=w<=0?132:Math.round(104-frac*82),G='M14 14 H76 L69 108 Q68 116 60 116 H30 Q22 116 21 108Z';
   const prev=waterPrevY;waterPrevY=y;
