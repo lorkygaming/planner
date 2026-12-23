@@ -1862,10 +1862,10 @@ document.addEventListener('pointermove',e=>{
     if(String(w)!==c.dataset.w){c.dataset.w=String(w);let x=+c.dataset.x||0;if(w===12)x=0;else if(x>0&&x+w>13)x=13-w;c.dataset.x=String(x);tileLayout()}}},{passive:false});
 const tileEnd=e=>{
   if(trz&&e.pointerId===trz.id){const c=trz.card;c.classList.remove('trz');document.body.classList.remove('dragging');trz=null;
-    const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};setUi({lay});render();return}
+    const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};setUi({lay});return}
   if(!tdrag||e.pointerId!==tdrag.id)return;cancelAnimationFrame(tdrag.raf);const c=tdrag.card,order=tdrag.order;c.classList.remove('tdrag');c.style.transform='';document.body.classList.remove('dragging');tdrag=null;
   const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};
-  tileCommitOrder(order,lay);render()};
+  tileCommitOrder(order,lay);const g=c.parentNode;order.forEach(e=>g.appendChild(e));tileLayout()};
 document.addEventListener('pointerup',tileEnd);document.addEventListener('pointercancel',tileEnd);
 window.addEventListener('resize',tileSched);
 let scW=0,scT=0;window.addEventListener('resize',()=>{clearTimeout(scT);scT=setTimeout(()=>{const v=document.documentElement.clientWidth;if(Math.abs(v-scW)>80){scW=v;applyTheme()}},250)});
@@ -2026,6 +2026,7 @@ function countUp(){
     els.forEach(e=>{if(isFinite(e._v)&&e.isConnected)e.textContent=e._f(e._v*k)});if(p<1)requestAnimationFrame(step)};
   requestAnimationFrame(step)
 }
+let lastTab=null;
 function render(){
   if(tdrag||trz)return;
   gameTick();
@@ -2037,9 +2038,11 @@ function render(){
   const body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();
   const ap=$('#app');ap.classList.toggle('enter',animNext);clearTimeout(enT);if(animNext)enT=setTimeout(()=>ap.classList.remove('enter'),2600);
   const doCu=animNext&&!document.documentElement.classList.contains('calm');animNext=false;
+  const keepY=(tab===lastTab)?scrollY:null;lastTab=tab;
   ap.innerHTML=`<div class="grid">${body}</div>`;
   if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
   if(tab==='today')tileAttach();else if(tro)tro.disconnect();
+  if(keepY!==null&&Math.abs(scrollY-keepY)>1)window.scrollTo(0,keepY);
   modal();drawCharts();animLevels();if(doCu)countUp();gameFx();
   $('#status').textContent=status;
   if(aid&&aid!=='ev-title'){const n=document.getElementById(aid);if(n){n.focus();try{if(selS!=null)n.setSelectionRange(selS,selE)}catch(e){}}}
