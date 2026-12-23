@@ -112,6 +112,20 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 /* jardin, verre d'eau, humeur, confettis */
 .garden{display:block;width:100%;height:118px;margin:0 0 4px}
 .garden .plant{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}
+
+.hscene{position:relative;margin:-18px -18px 12px;height:150px;overflow:hidden;border-radius:var(--radius) var(--radius) 0 0;background:#1b2250}
+.hscene svg{display:block;width:100%;height:100%}.hscene:after{content:'';position:absolute;inset:auto 0 0 0;height:70px;background:linear-gradient(transparent,rgba(8,10,30,.35));pointer-events:none}
+.hscene .hsg{position:absolute;z-index:2;left:18px;top:14px;right:18px;font:600 clamp(26px,4.2cqi,38px)/1.05 'Playfair Display',Georgia,serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.45);letter-spacing:.005em;pointer-events:none}
+.hscene .hsg small{display:block;font:500 12px var(--body);letter-spacing:.14em;text-transform:uppercase;opacity:.82;margin-bottom:4px}
+.hscene .fl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}
+.hscene .bl{animation:hbal 9s ease-in-out infinite}.hscene .cl{animation:hcl 60s linear infinite}
+.hscene .tw{animation:twinkle 3s ease-in-out infinite}
+.hscene .bloom{animation:hbloom .9s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
+.hscene.calm *{animation:none!important}
+@keyframes hbal{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes hcl{from{transform:translateX(-80px)}to{transform:translateX(calc(var(--w,600px) + 80px))}}
+@keyframes hbloom{from{transform:scale(.3)}to{transform:scale(1)}}
+@container (max-width:370px){.hscene{height:120px}}
 @keyframes sway{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
 .garden .bloom{transform-box:fill-box;transform-origin:50% 50%}
 .garden .pop .bloom{animation:popb .8s cubic-bezier(.2,1.6,.4,1)}
@@ -594,6 +608,34 @@ const ring=(pct,r=34,w=7)=>{const c=2*Math.PI*r;return `<svg viewBox="0 0 80 80"
 const lab=(ic,t,r='')=>`<div class="lab"><i>${ic}</i>${t}<span class="r">${r}</span></div>`;
 const chk=on=>`<span class="chk ${on?'on':''}">✓</span>`;
 
+function heroSvg(W){
+  const ph=ui().phase==='auto'?phaseNow():ui().phase,d=getD(cur),H=S.habits,n=H.length;
+  const sky={aube:['#ffb48a','#f7d6a8','#9fb8e8'],jour:['#4aa8f0','#8fd0fa','#d8f1ff'],soir:['#3a2f7a','#d9648c','#ffb26b'],nuit:['#0a0f33','#161d5a','#2a2f7e']}[ph]||['#4aa8f0','#8fd0fa','#d8f1ff'];
+  const night=ph==='nuit',R=rng(11);
+  let o=`<svg viewBox="0 0 ${W} 150" preserveAspectRatio="xMidYMax slice" style="--w:${W}px" aria-hidden="true"><defs><linearGradient id="hsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".65" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs><rect width="${W}" height="150" fill="url(#hsk)"/>`;
+  if(night||ph==='soir'){for(let i=0;i<(night?26:10);i++)o+=`<circle class="tw" cx="${Math.round(R()*W)}" cy="${Math.round(R()*70)}" r="${(.7+R()*1.1).toFixed(1)}" fill="#fff" opacity=".85" style="animation-delay:${(-R()*3).toFixed(1)}s"/>`}
+  if(night)o+=`<circle cx="${Math.round(W*.55)}" cy="38" r="15" fill="#f6f1d2"/><circle cx="${Math.round(W*.55)-6}" cy="33" r="15" fill="#10164a"/>`;
+  else{const sx=Math.round(W*(ph==='aube'?.7:ph==='soir'?.5:.57)),sy=ph==='jour'?34:ph==='aube'?82:84,c=ph==='soir'?'#ffd08a':ph==='aube'?'#ffe6b0':'#fff3b0';
+    o+=`<circle cx="${sx}" cy="${sy}" r="34" fill="${c}" opacity=".25"/><circle cx="${sx}" cy="${sy}" r="21" fill="${c}" opacity=".45"/><circle cx="${sx}" cy="${sy}" r="13" fill="${c}"/>`}
+  if(!night){const cc=ph==='soir'?'#ffd6df':'#fff';[[40,30,1],[W*.4,18,.7],[W*.27,52,.8],[W*.7,26,.9]].forEach(([x,y,k],i)=>{o+=`<g class="cl" style="animation-delay:${-i*(60/4)}s"><g transform="translate(${x} ${y}) scale(${k})" fill="${cc}" opacity=".85"><ellipse cx="0" cy="0" rx="26" ry="8"/><ellipse cx="-10" cy="-6" rx="13" ry="9"/><ellipse cx="9" cy="-8" rx="15" ry="10"/></g></g>`})}
+  const dk=night?.55:ph==='soir'?.25:0;
+  o+=`<g class="bl"><g transform="translate(${W-95} 40)"><path d="M0 -22 C-17 -22 -19 4 -6 16 L6 16 C19 4 17 -22 0 -22Z" fill="#f2678a"/><path d="M0 -22 C-6 -18 -7 2 -3 16 L3 16 C7 2 6 -18 0 -22Z" fill="#ffd36b"/><path d="M-12 -4 C-6 0 6 0 12 -4" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M-6 16 L-4 25 M6 16 L4 25" stroke="#7a5a3a" stroke-width="1.2"/><rect x="-6" y="25" width="12" height="7" rx="2" fill="#a0723c"/></g></g>`;
+  o+=`<g transform="scale(${W/600} 1)"><path d="M0 108 Q120 80 250 100 T460 96 T600 104 V150 H0Z" fill="${night?'#1d3f4a':'#7cc47a'}"/><path d="M0 122 Q150 104 300 120 T600 114 V150 H0Z" fill="${night?'#16323b':'#5eae66'}"/></g>`;
+  o+=`<g transform="translate(58 96)"><rect x="-22" y="-16" width="44" height="30" fill="#f4e4c8"/><path d="M-28 -14 L0 -36 L28 -14Z" fill="#c9604a"/><rect x="-6" y="-2" width="12" height="16" rx="2" fill="#8a5a3a"/><rect x="-18" y="-10" width="9" height="9" rx="1.5" fill="${night||ph==='soir'?'#ffd36b':'#a9d4f5'}"/><rect x="9" y="-10" width="9" height="9" rx="1.5" fill="${night||ph==='soir'?'#ffd36b':'#a9d4f5'}"/><rect x="12" y="-34" width="7" height="14" fill="#a0523f"/></g>`;
+  const COL=['#ff7aa8','#ffc34d','#b48cff','#ff8a5c','#6fd0ff','#ff6b6b','#7be0a6','#ffa6e0'];
+  const x0=140,x1=W-25,gap=n>1?Math.min(60,(x1-x0)/(n-1)):0,sx0=n>1?x0+((x1-x0)-gap*(n-1))/2:(x0+x1)/2;
+  H.forEach((h,i)=>{const on=d.h&&d.h[h.id],x=Math.round(sx0+gap*i),c=COL[i%COL.length],hh=on?58+(i%3)*9:28,y=134;
+    o+=`<g class="fl" style="animation-delay:${(-i*.7).toFixed(1)}s"><g${on?' class="bloom"':''}><path d="M${x} ${y} Q${x+3} ${y-hh/2} ${x} ${y-hh}" stroke="#3f9a52" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M${x} ${y-hh*.35} q-9 -2 -12 -9 q9 0 12 9Z" fill="#4fb062"/>`;
+    if(on){const cy=y-hh;for(let k=0;k<6;k++){const a=k*60;o+=`<ellipse cx="${x}" cy="${cy-8.5}" rx="5.2" ry="8.6" fill="${c}" transform="rotate(${a} ${x} ${cy})"/>`}o+=`<circle cx="${x}" cy="${cy}" r="5.4" fill="#ffe27a"/>`}
+    else o+=`<path d="M${x} ${y-hh} c-5 -3 -5 -11 0 -15 c5 4 5 12 0 15Z" fill="${c}" opacity=".8"/>`;
+    o+=`</g></g>`});
+  if(dk)o+=`<rect width="${W}" height="150" fill="#0a0d2e" opacity="${dk*.5}"/>`;
+  return o+'</svg>';
+}
+function heroScene(hello,sub0){return `<div class="hscene ${ui().anim?'':'calm'}">${heroSvg(600)}<div class="hsg"><small>${sub0}</small>${hello}</div></div>`}
+function heroFit(){document.querySelectorAll('.hscene').forEach(el=>{
+  const red=()=>{const cw=el.clientWidth,ch=el.clientHeight;if(!cw||!ch)return;const W=Math.max(360,Math.round(cw/ch*150/20)*20);if(el._w===W)return;el._w=W;const sv=el.querySelector('svg');if(sv)sv.outerHTML=heroSvg(W)};
+  if(!el._ro&&window.ResizeObserver){el._ro=new ResizeObserver(red);el._ro.observe(el)}red()})}
 function hero(){
   const dt=parseKey(cur),isT=cur===TODAY(),d=getD(cur),pct=score(cur);
   const h=new Date().getHours();
@@ -603,11 +645,13 @@ function hero(){
   const y=dt.getFullYear();let line,pr,right;
   if(dt<new Date(2027,0,1)){const dd=diffDays(cur,'2027-01-01');line=dd+' jour'+(dd>1?'s':'')+' avant 2027';pr=dt.getDate()/new Date(y,dt.getMonth()+1,0).getDate();right=MOIS[dt.getMonth()]+' '+y}
   else{const n=diffDays(y+'-01-01',cur)+1,tot=diffDays(y+'-01-01',(y+1)+'-01-01');line='Jour '+n+' sur '+tot;pr=n/tot;right=MOIS[dt.getMonth()]+' '+y}
-  return `<section class="card" id="herocard" style="padding:18px 18px 16px">
+  const dayL=JOURS[dt.getDay()][0].toUpperCase()+JOURS[dt.getDay()].slice(1)+' '+dt.getDate()+' '+MOIS[dt.getMonth()];
+  const scn=heroScene(isT?hello.replace(/\.$/,''):dayL,isT?dayL:'Un autre jour');
+  return `<section class="card" id="herocard" style="padding:18px 18px 16px">${scn}
     <div class="hero">
       <div class="date">${M3[dt.getMonth()]}<br>${dt.getDate()}</div>
       <div class="stack" style="gap:6px;min-width:0">
-        <div class="row"><div class="stack" style="gap:2px;min-width:0"><div class="hello">${hello}${GAME()?flameChip():''}</div><div class="mute" style="font-size:13px">${sub}</div></div>
+        <div class="row"><div class="stack" style="gap:2px;min-width:0"><div class="hello">${GAME()?flameChip():''}</div><div class="mute" style="font-size:13px">${sub}</div></div>
           <span class="sp"></span><div class="ring"><div style="position:absolute;inset:0">${ring(pct)}</div><b style="transform:translateY(-3px)"><em data-cu="${Math.round(pct*100)}" data-f="int" style="font-style:normal">${Math.round(pct*100)}</em><span style="font-size:12px;margin-left:1px">%</span></b><small>jour</small></div></div>
       </div></div>
     <div class="row" style="margin-top:14px"><button class="btn ic" data-a="day" data-n="-1" aria-label="Jour précédent">‹</button>
@@ -1823,7 +1867,7 @@ function tileSched(){if(tpend)return;tpend=requestAnimationFrame(()=>{tpend=0;if
 function tileAttach(){
   if(!tro&&window.ResizeObserver)tro=new ResizeObserver(tileSched);
   if(tro){tro.disconnect();const g=document.querySelector('.tgrid');if(g){tro.observe(g);tileEls().forEach(e=>tro.observe(e))}}
-  tileLayout()}
+  tileLayout();heroFit()}
 function tileCommitOrder(els,lay){
   const ids=[];els.forEach(x=>{if(!ids.includes(x.dataset.tile))ids.push(x.dataset.tile)});
   const o=tileOrder(),slots=[];o.forEach((id,i)=>{if(ids.includes(id))slots.push(i)});
