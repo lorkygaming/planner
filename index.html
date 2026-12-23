@@ -2584,7 +2584,7 @@ function applyTheme(){
 }
 
 /* --- ciel, astres, nuages, précipitations --- */
-let SW=800,OX=0,SK=1;
+let SW=800,OX=0,SK=1,VX0=0,VW=800;
 function cloud(y,s,fill,op,dur,off,seed){
   return `<g transform="translate(0 ${y}) scale(${s})" opacity="${op}"><g style="animation:drift ${Math.round(dur*SK)}s linear ${Math.round(-dur*SK*off)}s infinite"><g fill="${fill}"><circle cx="22" cy="26" r="16"/><circle cx="44" cy="16" r="21"/><circle cx="68" cy="25" r="16"/><rect x="8" y="26" width="76" height="16" rx="8"/></g></g></g>`;
 }
@@ -2821,7 +2821,7 @@ function habLayer(k,ph,th){
   const FK={pastel:['bush','tulip','tuft','tulip'],nuit:['tuft','rock','mcrys','tuft'],neon:['mast','box','mast','box'],foret:['fern','bush','mini','fern','bush'],bar:['candle'],saisons:['tuft','bush','rock','tuft']}[SE?'saisons':k]||['tuft'];
   const fc={pastel:['#9fdcb8','#bdecd0'],nuit:['#2c2a80','#3a3aa0'],neon:['#1a0b44','#2a1470'],foret:['#2c6a48','#1d4d34'],bar:['#000','#000'],saisons:SE?{printemps:['#ff9ec2','#6fc25e'],ete:['#4faa4a','#6fc25e'],automne:['#e8833a','#b5502a'],hiver:['#e3edf8','#c1d4ea']}[k]:0}[SE?'saisons':k]||['#4a4','#6a6'];
   const pos=[];let fr=.17;
-  (TD?H:[]).forEach((h,i)=>{fr=(fr+.618)%1;let x=Math.round(SW*(.09+.86*fr));
+  (TD?H:[]).forEach((h,i)=>{fr=(fr+.618)%1;let x=Math.round(VX0+VW*(.08+.84*fr));
     if(zone(x))x=x<hx+29?hx-44:hx+98;
     pos.push({h,i,x,y:k==='bar'?167:176+Math.round(rr()*13)})});
   pos.sort((p,q)=>p.x-q.x);for(let m=1;m<pos.length;m++)if(pos[m].x-pos[m-1].x<42)pos[m].x=pos[m-1].x+42;pos.forEach(o=>o.x=barX(o.x));
@@ -2874,7 +2874,7 @@ function atmo(k,ph,w){
 let scenePh='';
 function sceneSVG(u,th){
   const vw=document.documentElement.clientWidth||innerWidth||800,hh=innerWidth<=700?235:290;
-  SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;
+  SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;{const sc=Math.max(vw/SW,hh/270);VW=Math.min(SW,vw/sc);VX0=(SW-VW)/2}
   const ph=u.phase==='auto'?phaseNow():u.phase;scenePh=ph;const w=effW(u),k=th.key,R=rng(42+k.length*7),RP=rng(9),night=ph==='nuit';
   let o=`<svg viewBox="0 0 ${SW} 270" preserveAspectRatio="xMidYMax slice" style="--sw:${SW}px" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
   let HL=habLayer(k,ph,th);HL=[`<g id="hlB">${HL[0]}</g>`,`<g id="hlG">${HL[1]}</g>`];
