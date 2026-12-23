@@ -45,6 +45,17 @@ button{cursor:pointer;border:0;background:none}
 @keyframes snow{0%{transform:translate(0,-20px)}50%{transform:translate(16px,140px)}100%{transform:translate(-8px,300px)}}
 @keyframes flash{0%,92%,100%{opacity:0}93%{opacity:.7}95%{opacity:.1}96.5%{opacity:.55}}
 @keyframes twinkle{50%{opacity:.2}}
+@keyframes driftR{from{transform:translateX(160px)}to{transform:translateX(-1000px)}}
+@keyframes fallR{from{transform:translate(0,-40px)}to{transform:translate(80px,320px)}}
+@keyframes snowR{0%{transform:translate(0,-20px)}50%{transform:translate(-16px,140px)}100%{transform:translate(8px,300px)}}
+@keyframes shootR{0%{transform:translate(0,0);opacity:0}1.5%{opacity:1}9%{transform:translate(260px,130px);opacity:0}100%{transform:translate(260px,130px);opacity:0}}
+@keyframes waveR{to{transform:translateX(90px)}}
+#scene>.fl [style*="animation:drift"]{animation-name:driftR!important}
+#scene>.fl [style*="animation:fall"]{animation-name:fallR!important}
+#scene>.fl [style*="animation:snow"]{animation-name:snowR!important}
+#scene>.fl [style*="animation:shoot"]{animation-name:shootR!important}
+#scene>.fl [style*="animation:wave"]{animation-name:waveR!important}
+
 @keyframes fogm{from{transform:translateX(-90px)}to{transform:translateX(90px)}}
 main.wrap{position:relative;z-index:1;margin-top:150px}
 .chart text,#rad text{font-family:var(--mono)}
