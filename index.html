@@ -113,6 +113,23 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .garden{display:block;width:100%;height:118px;margin:0 0 4px}
 .garden .plant{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}
 
+.htiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px;margin:2px 0 10px}
+.htile{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:84px;padding:11px 12px 10px;text-align:left;color:var(--text);border-radius:16px;border:1px solid color-mix(in srgb,var(--hc) 38%,transparent);background:linear-gradient(150deg,color-mix(in srgb,var(--hc) 20%,transparent),color-mix(in srgb,var(--hc) 5%,transparent));transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s,background .3s,border-color .3s}
+.htile:hover{transform:translateY(-2px)}.htile:active{transform:scale(.96)}
+.htile .htop{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.htile .hname{font:600 13.5px/1.2 var(--body);overflow-wrap:anywhere}
+.htile .hck{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--hc) 60%,transparent);color:transparent;transition:.25s}
+.htile .hck svg{width:14px;height:14px;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .35s .08s}
+.htile .hbot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.htile .hst{display:inline-flex;align-items:center;gap:3px;font:700 11.5px var(--mono);color:var(--mute)}.htile .hst svg{width:12px;height:15px}
+.htile .dots i{width:6px;height:6px;background:color-mix(in srgb,var(--hc) 22%,transparent)}.htile .dots i.on{background:var(--hc)}
+.htile .hshine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.htile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--hc) 62%,transparent),color-mix(in srgb,var(--hc) 24%,transparent));border-color:var(--hc);box-shadow:0 6px 22px -6px color-mix(in srgb,var(--hc) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+.htile.on .hck{background:var(--hc);border-color:var(--hc);color:#1a1730;transform:scale(1.08)}.htile.on .hck svg{stroke-dashoffset:0}
+.htile.on .hst{color:var(--text)}.htile.on .dots i.on{background:#fff}
+.htile.on .hshine{animation:hshine 5.5s ease-in-out infinite}
+@keyframes hshine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+#scene.calm~*,.calm .htile .hshine{animation:none}
 .hscene{position:relative;margin:-18px -18px 12px;height:150px;overflow:hidden;border-radius:var(--radius) var(--radius) 0 0;background:#1b2250}
 .hscene svg{display:block;width:100%;height:100%}.hscene:after{content:'';position:absolute;inset:auto 0 0 0;height:70px;background:linear-gradient(transparent,rgba(8,10,30,.35));pointer-events:none}
 .hscene .hsg{position:absolute;z-index:2;left:18px;top:14px;right:18px;font:600 clamp(26px,4.2cqi,38px)/1.05 'Playfair Display',Georgia,serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.45);letter-spacing:.005em;pointer-events:none}
@@ -862,12 +879,16 @@ function gardenHelp(){
    <div class="gst">${st.map(x=>`<div><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div>
    <div class="mini" style="font-weight:400;line-height:1.5;margin-top:8px">Si tu ne l’as pas encore cochée aujourd’hui, la fleur se penche : ta série d’hier est gardée jusqu’à ce soir. Un jour entier manqué remet la plante à zéro, tu repars d’une graine. Plus la plante est grande, plus la couleur est vive quand elle est cochée.</div></details>`;
 }
+const HCOL=['#ff7aa8','#ffc34d','#b48cff','#ff8a5c','#6fd0ff','#ff6b6b','#7be0a6','#ffa6e0'];
 function habitsCard(){
   const d=getD(cur),n=S.habits.filter(h=>d.h&&d.h[h.id]).length;
-  const rows=S.habits.map(h=>{
-    const dots=[];for(let i=6;i>=0;i--){const k=addDays(cur,-i);dots.push(`<i class="${getD(k).h&&getD(k).h[h.id]?'on':''} ${i===0?'today':''}"></i>`)}
-    return `<div class="item"><button data-a="hab" data-id="${h.id}" aria-label="Cocher">${chk(d.h&&d.h[h.id])}</button><span class="t">${esc(h.name)}</span><div class="dots">${dots.join('')}</div></div>`}).join('');
-  return `<section class="card s4">${lab('↻','Habitudes',n+'/'+S.habits.length)}${garden()}${gardenHelp()}${rows||'<div class="empty">Aucune habitude.</div>'}
+  const rows=S.habits.map((h,i)=>{
+    const on=!!(d.h&&d.h[h.id]),st=habStreak(h.id,cur),dots=[];
+    for(let j=6;j>=0;j--){const k=addDays(cur,-j);dots.push(`<i class="${getD(k).h&&getD(k).h[h.id]?'on':''} ${j===0?'today':''}"></i>`)}
+    return `<button class="htile ${on?'on':''}" style="--hc:${HCOL[i%HCOL.length]}" data-a="hab" data-id="${h.id}" aria-pressed="${on}" aria-label="${esc(h.name)}"><span class="hshine"></span>
+      <span class="htop"><span class="hname">${esc(h.name)}</span><span class="hck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+      <span class="hbot"><span class="hst">${st>1?FLAME:''}${st>0?st+' j':'—'}</span><span class="dots">${dots.join('')}</span></span></button>`}).join('');
+  return `<section class="card s4">${lab('↻','Habitudes',n+'/'+S.habits.length)}<div class="htiles">${rows||'<div class="empty">Aucune habitude.</div>'}</div>${garden()}${gardenHelp()}
    <div class="row" style="margin-top:8px"><input type="text" id="addhab" data-enter="addhab" placeholder="Nouvelle habitude"><button class="btn sm" data-a="rmhab" title="Choisir l’habitude à retirer">Retirer</button></div></section>`;
 }
 const MIL=[3,7,14,30,60,100,180,365];
