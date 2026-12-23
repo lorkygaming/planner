@@ -135,7 +135,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
 @keyframes pfl2{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(24px,-80px);opacity:0}}
 #sunG,#moonG{transition:transform 61s linear,opacity 61s linear}#sunG .sdisc{transition:fill 61s linear}#scene stop{transition:stop-color 61s linear,stop-opacity 61s linear}#scene.nt *{transition:none!important}
-#scene .pst{animation:hfk 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes zep{from{transform:translateX(-90px)}to{transform:translateX(150px)}}#scene .zep{animation:zep 45s linear infinite}
+#scene .pst{animation:hfk 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes zep{from{transform:translateX(150px)}to{transform:translateX(-110px)}}@keyframes flapd{0%,100%{d:path('M-9 0 Q-4 -8 0 0 Q4 -8 9 0')}50%{d:path('M-9 -4 Q-4 3 0 1 Q4 3 9 -4')}}@keyframes bdr{from{transform:translateX(-46px)}to{transform:translateX(46px)}}#scene .bdr{animation:bdr 16s ease-in-out infinite alternate}#scene .zep{animation:zep 45s linear infinite}
 #scene .pbl{animation:hbal 9s ease-in-out infinite}#scene .pfl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}#scene .pbm{animation:hbloom .9s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
 #scene .kfl{animation:sway 4.2s ease-in-out infinite}#scene .kst{transform-box:fill-box;transform-origin:50% 50%;animation:hfk 2.6s ease-in-out infinite}
 .tbar{grid-column:1/-1;display:flex;justify-content:flex-end;margin:0 0 10px}
@@ -2704,7 +2704,7 @@ function habItem(t,x,y,on,i,ph){
     if(on)g=`<circle cx="${x}" cy="${y-r-4}" r="${r*1.7}" fill="#bfe6ff" opacity=".3"/>`;
   }else if(t==='crystal'){
     const hh=on?42+(i%3)*6:16,w=on?9:5;b=`<path d="M${x-w} ${y} L${x-w*.8} ${y-hh*.7} L${x} ${y-hh} L${x+w*.8} ${y-hh*.7} L${x+w} ${y}Z" fill="${on?c[0]:'#4a4a8a'}" opacity="${on?.95:.75}"/><path d="M${x} ${y-hh} L${x+w*.8} ${y-hh*.7} L${x+w} ${y} L${x} ${y}Z" fill="#fff" opacity=".18"/>`;
-    if(on)g=`<circle cx="${x}" cy="${y-hh*.55}" r="${hh*.8}" fill="${c[0]}" opacity=".3"/><path d="M${x+11} ${y-hh-2} l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6Z" fill="#fff" class="pst"/>`;
+    if(on)g=`<ellipse cx="${x}" cy="${y-hh*.5}" rx="${w*2.1}" ry="${hh*.62}" fill="${c[0]}" opacity=".2"/><path d="M${x+11} ${y-hh-2} l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6Z" fill="#fff" class="pst"/>`;
   }else if(t==='neon'){
     const nc=['#ff4fd8','#19e3ff','#ffe36e','#a07bff','#5cf2c8','#ff8a5c','#ff4fd8','#19e3ff'][i%8],hh=on?48:22,r=on?10:6;
     b=`<path d="M${x} ${y} V${y-hh}" stroke="#33305a" stroke-width="3"/><circle cx="${x}" cy="${y-hh-r}" r="${r}" fill="none" stroke="${nc}" stroke-width="${on?3:2}" opacity="${on?1:.3}"/>`;
@@ -2733,21 +2733,23 @@ function habLayer(k,ph,th){
     g+=`<g class="pbl"><g transform="translate(${fx} 66)"><path d="M0 -26 C-21 -26 -23 4 -7 19 L7 19 C23 4 21 -26 0 -26Z" fill="url(#pbn)"/><path d="M0 -26 C-8 -20 -9 3 -3 19 L3 19 C9 3 8 -20 0 -26Z" fill="#fff4c9"/><path d="M-14 -6 C-6 0 6 0 14 -6" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M-7 19 L-5 29 M7 19 L5 29" stroke="#a07a6a" stroke-width="1.2"/><rect x="-6" y="29" width="12" height="7" rx="2" fill="#d9a77a"/></g></g>`;
   }else if(k==='nuit'){
     it='crystal';
-    b+=`<g transform="translate(${hx+4} 0)"><rect x="0" y="162" width="46" height="32" rx="3" fill="#2b2a78"/><path d="M-2 162 A25 25 0 0 1 48 162Z" fill="#3b3a96"/><rect x="21" y="130" width="4" height="32" fill="#14123e" opacity=".0"/><path d="M23 137 L36 118" stroke="#8c96ff" stroke-width="3" stroke-linecap="round"/><rect x="8" y="172" width="10" height="22" rx="2" fill="#14123e"/></g>`;
+    b+=`<g transform="translate(${hx+4} 0)"><rect x="0" y="162" width="46" height="46" rx="3" fill="#2b2a78"/><path d="M-2 162 A25 25 0 0 1 48 162Z" fill="#3b3a96"/><rect x="21" y="130" width="4" height="32" fill="#14123e" opacity=".0"/><path d="M23 137 L36 118" stroke="#8c96ff" stroke-width="3" stroke-linecap="round"/><rect x="8" y="172" width="10" height="22" rx="2" fill="#14123e"/></g>`;
     g+=`<path d="M${hx+23} 138 L${hx+27} 162 H${hx+19}Z" fill="#8cf0ff" opacity="${dark?.85:.3}"/>`+halo(hx+27,186,56)+win(hx+30,174,10,10,'#8cf0ff');
-    g+=`<g class="pbl"><g transform="translate(${fx} 66)"><ellipse cx="0" cy="0" rx="26" ry="26" fill="#ffb347" opacity=".25"/><path d="M-8 -12 Q0 -17 8 -12 L10 8 Q0 13 -10 8Z" fill="#ff9a3c"/><path d="M-5 -9 Q0 -12 5 -9 L6 5 Q0 8 -6 5Z" fill="#ffe08a"/><rect x="-6" y="-14" width="12" height="3" rx="1.5" fill="#6a3b1c"/><rect x="-6" y="9" width="12" height="3" rx="1.5" fill="#6a3b1c"/></g></g>`;
+    const lan=(x,y,sc,dl)=>`<g class="pbl" style="animation-delay:${dl}s"><g transform="translate(${x} ${y}) scale(${sc})"><circle r="34" fill="url(#glan)"/><path d="M-8 -13 Q0 -19 8 -13 L12 9 Q0 14 -12 9Z" fill="url(#lanb)"/><path d="M-3.5 -15 Q-5.5 -2 -5 11 M3.5 -15 Q5.5 -2 5 11" stroke="#c9622a" stroke-width=".9" fill="none" opacity=".55"/><ellipse cx="0" cy="10.5" rx="7" ry="1.8" fill="#7a3a1c"/><ellipse cx="0" cy="6" rx="3" ry="5" fill="#fff3b0" opacity=".9" class="pst"/></g></g>`;
+    b+=`<defs><radialGradient id="glan"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><linearGradient id="lanb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe49a"/><stop offset="1" stop-color="#ff8a3c"/></linearGradient></defs>`;
+    g+=lan(fx,66,1,0)+lan(fx-84,36,.62,-3)+lan(fx+70,104,.78,-6);
   }else if(k==='neon'){
     it='neon';
-    b+=`<rect x="${hx+8}" y="126" width="34" height="68" fill="#120a34" stroke="#19e3ff" stroke-width="1.2"/><path d="M${hx+25} 126 V104" stroke="#ff4fd8" stroke-width="2"/>`;
+    b+=`<rect x="${hx+8}" y="126" width="34" height="82" fill="#120a34" stroke="#19e3ff" stroke-width="1.2"/><path d="M${hx+25} 126 V104" stroke="#ff4fd8" stroke-width="2"/>`;
     for(let r=0;r<5;r++)for(let c=0;c<3;c++)b+=`<rect x="${hx+13+c*10}" y="${134+r*11}" width="6" height="6" fill="${(r*3+c)%4===0?'#2a1a5c':(r+c)%2?'#19e3ff':'#ff4fd8'}" opacity="${dark?.95:.5}"/>`;
     g+=`<circle cx="${hx+25}" cy="103" r="3.2" fill="#ff4fd8" filter="url(#hgl2)" class="pst"/>`+halo(hx+25,190,48);
     g+=`<g class="pbl"><g transform="translate(${fx} 62)"><path d="M-14 18 L14 18 L30 70 L-30 70Z" fill="#19e3ff" opacity="${dark?.16:.08}"/><ellipse cx="0" cy="8" rx="30" ry="8" fill="#2a1a6c" stroke="#ff4fd8" stroke-width="1.5"/><path d="M-13 6 Q0 -17 13 6Z" fill="#19e3ff" opacity=".85"/><circle cx="-18" cy="9" r="2" fill="#ffe36e"/><circle cx="0" cy="12" r="2" fill="#ffe36e"/><circle cx="18" cy="9" r="2" fill="#ffe36e"/><ellipse cx="0" cy="8" rx="30" ry="8" fill="none" stroke="#ff4fd8" stroke-width="2" filter="url(#hgl2)"/></g></g>`;
   }else if(k==='foret'){
     it='mush';
-    b+=`<g transform="translate(${hx} 0)"><rect x="0" y="164" width="52" height="30" fill="#7a4e2c"/>${[170,177,184,191].map(y=>`<rect x="0" y="${y}" width="52" height="1.4" fill="#4a2c17" opacity=".6"/>`).join('')}<path d="M-8 165 L26 134 L60 165Z" fill="#3b2a1c"/><path d="M-8 165 L26 134 L26 138 L-2 165Z" fill="#5a3d27"/><rect x="38" y="138" width="8" height="16" fill="#5a3d27"/><rect x="21" y="176" width="11" height="18" rx="5" fill="#2e1d10"/></g>`;
+    b+=`<g transform="translate(${hx} 0)"><rect x="0" y="164" width="52" height="44" fill="#7a4e2c"/>${[170,177,184,191].map(y=>`<rect x="0" y="${y}" width="52" height="1.4" fill="#4a2c17" opacity=".6"/>`).join('')}<path d="M-8 165 L26 134 L60 165Z" fill="#3b2a1c"/><path d="M-8 165 L26 134 L26 138 L-2 165Z" fill="#5a3d27"/><rect x="38" y="138" width="8" height="16" fill="#5a3d27"/><rect x="21" y="176" width="11" height="18" rx="5" fill="#2e1d10"/></g>`;
     g+=smoke(hx+42,134,dark||aube)+halo(hx+26,186,62)+win(hx+6,170,10,10)+win(hx+38,170,10,10);
-    const bird=(dx,dy,col)=>`<path d="M${dx-9} ${dy} Q${dx-4} ${dy-7} ${dx} ${dy} Q${dx+4} ${dy-7} ${dx+9} ${dy}" stroke="${col}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-    const bc=dark?'#0b0b18':'#2c4a3c';g+=`<g class="pbl">${bird(fx-20,70,bc)}${bird(fx+4,58,bc)}${bird(fx+26,76,bc)}${bird(fx-2,86,bc)}</g>`;
+    const bird=(dx,dy,col,i)=>`<g transform="translate(${dx} ${dy})"><g class="bdr" style="animation-delay:${-i*3}s"><path d="M-9 0 Q-4 -8 0 0 Q4 -8 9 0" stroke="${col}" stroke-width="2" fill="none" stroke-linecap="round" style="animation:flapd ${(.65+i*.08).toFixed(2)}s ease-in-out ${(-i*.2).toFixed(2)}s infinite"/></g></g>`;
+    const bc=dark?'#0b0b18':'#2c4a3c';g+=`<g class="pbl">${bird(fx-20,70,bc,0)}${bird(fx+4,58,bc,1)}${bird(fx+26,76,bc,2)}${bird(fx-2,90,bc,3)}</g>`;
   }else if(k==='bar'){
     it='glass';
     const m=Math.ceil(SW/800),st=(SW-m*800)/2;
@@ -2756,18 +2758,40 @@ function habLayer(k,ph,th){
   }else if(SE){
     it={printemps:'flower',ete:'sun',automne:'pump',hiver:'ice'}[k];
     const roof={printemps:'#ff8fae',ete:'#e8683a',automne:'#b5502a',hiver:'#e9f2fb'}[k],wall={printemps:'#fff4e0',ete:'#fff1d0',automne:'#f3dcb8',hiver:'#f6e9d6'}[k];
-    b+=`<rect x="${hx+4}" y="156" width="46" height="38" rx="3" fill="${wall}"/><rect x="${hx+36}" y="128" width="8" height="18" fill="#8a6a5a"/><path d="M${hx-4} 158 L${hx+27} 128 L${hx+58} 158Z" fill="${roof}"/><rect x="${hx+22}" y="172" width="11" height="22" rx="5" fill="#8a5a3a"/>`;
+    b+=`<rect x="${hx+4}" y="156" width="46" height="52" rx="3" fill="${wall}"/><rect x="${hx+36}" y="128" width="8" height="18" fill="#8a6a5a"/><path d="M${hx-4} 158 L${hx+27} 128 L${hx+58} 158Z" fill="${roof}"/><rect x="${hx+22}" y="172" width="11" height="22" rx="5" fill="#8a5a3a"/>`;
     g+=smoke(hx+40,124,dark||aube||k==='hiver')+halo(hx+27,186,58)+win(hx+9,164,10,10)+win(hx+37,164,10,10);
     const kc={printemps:'#ff8fae',ete:'#ffd23a',automne:'#e8833a',hiver:'#8ad0ff'}[k];
     g+=`<g class="pbl"><g transform="translate(${fx} 62) rotate(14)"><path d="M0 -22 L14 0 L0 22 L-14 0Z" fill="${kc}"/><path d="M0 -22 L14 0 L0 22Z" fill="#000" opacity=".12"/><path d="M0 -22 V22 M-14 0 H14" stroke="#fff" stroke-width="1" opacity=".5"/><path d="M0 22 Q-8 34 2 44 Q10 54 0 64" stroke="#fff" stroke-width="1.4" fill="none"/><path d="M-4 34 l8 0 M-3 48 l7 0" stroke="${kc}" stroke-width="3"/></g></g>`;
   }
   if(k!=='pastel'&&k!=='bar'){b=`<g transform="translate(0 -12)">${b}</g>`;g=`<g transform="translate(0 -12)">${g}</g>`}
-  const base=k==='bar'?164:184,x0=k==='bar'?40:30,x1=SW-30,gap=n>1?Math.min(k==='bar'?44:64,(x1-x0)/(n-1)):0;let st=n>1?x0+((x1-x0)-gap*(n-1))/2:SW/2;
-  H.forEach((h,i)=>{
-    let x=Math.round(st+gap*i);if(k!=='bar'&&x>hx-26&&x<hx+84)x=x<hx+28?hx-30:hx+88;
-    const on=!!(d.h&&d.h[h.id]),r=habItem(it,x,base,on,i,ph);
-    if(k!=='bar')b+=`<ellipse cx="${x+4}" cy="${base+1}" rx="${on?12:7}" ry="2.4" fill="#000" opacity=".16"/>`;
-    b+=r[0];g+=r[1]});
+  // décor secondaire + habitudes (placement organique)
+  const rr=rng(123),zone=x=>k!=='bar'&&x>hx-34&&x<hx+92;
+  const FK={pastel:['bush','tulip','tuft','tulip'],nuit:['tuft','rock','mcrys','tuft'],neon:['mast','box','mast','box'],foret:['fern','bush','mini','fern','bush'],bar:['candle'],saisons:['tuft','bush','rock','tuft']}[SE?'saisons':k]||['tuft'];
+  const fc={pastel:['#9fdcb8','#bdecd0'],nuit:['#2c2a80','#3a3aa0'],neon:['#1a0b44','#2a1470'],foret:['#2c6a48','#1d4d34'],bar:['#000','#000'],saisons:SE?{printemps:['#ff9ec2','#6fc25e'],ete:['#4faa4a','#6fc25e'],automne:['#e8833a','#b5502a'],hiver:['#e3edf8','#c1d4ea']}[k]:0}[SE?'saisons':k]||['#4a4','#6a6'];
+  const nf=k==='bar'?8:Math.round(SW/46);let fl=[];
+  for(let q=0;q<nf;q++){let x=Math.round(20+rr()*(SW-40));if(zone(x))continue;fl.push([x,k==='bar'?167:174+Math.round(rr()*14),FK[q%FK.length],q,.7+rr()*.55])}
+  fl.sort((p,q)=>p[1]-q[1]).forEach(([x,y,t,q,sc])=>{
+    let e='';const c0=fc[0],c1=fc[1];
+    if(t==='bush')e=`<ellipse cx="${x}" cy="${y-5}" rx="14" ry="8" fill="${c0}"/><ellipse cx="${x-8}" cy="${y-3}" rx="9" ry="6" fill="${c1}"/><ellipse cx="${x+9}" cy="${y-3}" rx="9" ry="6" fill="${c1}"/><ellipse cx="${x-3}" cy="${y-8}" rx="5" ry="2" fill="#fff" opacity=".18"/>`;
+    else if(t==='tuft')e=[-6,-2,2,6].map((d,m)=>`<path d="M${x+d} ${y} Q${x+d+(m%2?3:-3)} ${y-8-m%3*2} ${x+d*1.5} ${y-12-m%2*4}" stroke="${m%2?c1:c0}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`).join('');
+    else if(t==='tulip'){const pc=HPAL[q%8][0];e=`<path d="M${x} ${y} V${y-14}" stroke="#4aa766" stroke-width="2"/><path d="M${x-4} ${y-14} Q${x} ${y-24} ${x+4} ${y-14}Z" fill="${pc}"/>`}
+    else if(t==='rock')e=`<path d="M${x-10} ${y} Q${x-9} ${y-9} ${x-2} ${y-10} Q${x+8} ${y-10} ${x+10} ${y}Z" fill="${c0}"/><path d="M${x-2} ${y-10} Q${x+8} ${y-10} ${x+10} ${y}Z" fill="#fff" opacity="${k==='hiver'?.7:.12}"/>`;
+    else if(t==='mcrys')e=`<path d="M${x-4} ${y} L${x-3} ${y-12} L${x} ${y-17} L${x+3} ${y-12} L${x+4} ${y}Z" fill="#5a5ad0" opacity=".8"/><path d="M${x} ${y-17} L${x+3} ${y-12} L${x+4} ${y}L${x} ${y}Z" fill="#fff" opacity=".15"/>`;
+    else if(t==='mast')e=`<path d="M${x} ${y} V${y-22}" stroke="#2a1a6c" stroke-width="2"/><circle cx="${x}" cy="${y-23}" r="2" fill="${q%2?'#ff4fd8':'#19e3ff'}" class="pst" style="animation-delay:${-q*.4}s"/>`;
+    else if(t==='box')e=`<rect x="${x-9}" y="${y-12}" width="18" height="14" fill="#120a34" stroke="${q%3?'#19e3ff':'#ff4fd8'}" stroke-width="1" opacity=".95"/><rect x="${x-5}" y="${y-8}" width="4" height="4" fill="${q%2?'#ffe36e':'#19e3ff'}" opacity=".8"/>`;
+    else if(t==='fern')e=[-1,0,1].map(m=>`<path d="M${x} ${y} Q${x+m*10} ${y-12} ${x+m*16} ${y-8}" stroke="${m?c1:c0}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join('');
+    else if(t==='mini')e=`<rect x="${x-1.5}" y="${y-8}" width="3" height="8" rx="1.5" fill="#e8d9c0"/><path d="M${x-6} ${y-7} Q${x} ${y-15} ${x+6} ${y-7}Z" fill="#c9604a"/><circle cx="${x-2}" cy="${y-10}" r="1" fill="#fff"/>`;
+    else if(t==='candle'){const lit=dark||aube;e=`<rect x="${x-3}" y="${y-13}" width="6" height="13" rx="1" fill="#f3e6c8"/><rect x="${x-3}" y="${y-13}" width="6" height="2.4" fill="#fff" opacity=".6"/>`;g+=`<ellipse cx="${x}" cy="${y-19}" rx="${lit?3:2}" ry="${lit?6:4}" fill="#ffd36b" class="pst" style="animation-delay:${-q*.3}s"/>`+(lit?`<circle cx="${x}" cy="${y-18}" r="16" fill="#ffc870" opacity=".2"/>`:'')}
+    b+=`<g transform="translate(${x} ${y}) scale(${sc.toFixed(2)}) translate(${-x} ${-y})">${e}</g>`});
+  const pos=[];let fr=.17;
+  H.forEach((h,i)=>{fr=(fr+.618)%1;let x=Math.round(SW*(.09+.86*fr));
+    if(zone(x))x=x<hx+29?hx-44:hx+98;
+    pos.push({h,i,x,y:k==='bar'?167:176+Math.round(rr()*13)})});
+  pos.sort((p,q)=>p.x-q.x);for(let m=1;m<pos.length;m++)if(pos[m].x-pos[m-1].x<42)pos[m].x=pos[m-1].x+42;
+  pos.sort((p,q)=>p.y-q.y).forEach(({h,i,x,y})=>{
+    const on=!!(d.h&&d.h[h.id]),sc=k==='bar'?1:.9+(y-176)/13*.22,r=habItem(it,x,y,on,i,ph),tr=`transform="translate(${x} ${y}) scale(${sc.toFixed(2)}) translate(${-x} ${-y})"`;
+    b+=`<g ${tr}><ellipse cx="${x+3}" cy="${y+1}" rx="${on?12:7}" ry="2.4" fill="#000" opacity=".18"/>${r[0]}</g>`;
+    g+=`<g ${tr}>${r[1]}</g>`});
   return [b,g]}
 function atmo(k,ph,w){
   const night=ph==='nuit',warm=ph==='aube'||ph==='soir',co=w==='clair'?1:w==='nuageux'?.6:w==='brouillard'?.3:.15,R=rng(5+ph.length);
