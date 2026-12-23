@@ -131,6 +131,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .skynow.sun{background:radial-gradient(#fff9c8 35%,#ffd23a 70%);box-shadow:0 0 0 4px rgba(255,226,120,.28),0 0 18px 6px rgba(255,220,100,.6);animation:hbr 3s ease-in-out infinite}
 .skynow.moon{background:radial-gradient(#fff 30%,#dfe6ff 75%);box-shadow:0 0 0 4px rgba(200,210,255,.2),0 0 16px 5px rgba(190,205,255,.5);animation:hbr 4s ease-in-out infinite}
 .skev{position:absolute;top:7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.3)}.skev.on{background:#7be0a6}
+.hgreet{margin:0 0 10px;font:600 clamp(26px,4.2cqi,38px)/1.05 'Playfair Display',Georgia,serif;color:var(--text);letter-spacing:.005em}.hgreet small{display:block;font:500 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
 .hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
 #scene .kfl{animation:sway 4.2s ease-in-out infinite}#scene .kst{transform-box:fill-box;transform-origin:50% 50%;animation:hfk 2.6s ease-in-out infinite}
 .tbar{grid-column:1/-1;display:flex;justify-content:flex-end;margin:0 0 10px}
@@ -737,7 +738,7 @@ function heroSvg(W,kind){
   return o+'</svg>';
 }
 function tabBanner(t){const T={week:['Agenda','Ta semaine, jour par jour'],sport:['Sport','Bouge, progresse, recommence'],money:['Finances','Ton argent, en clair'],year:['2027','Là où tu vas']}[t];return `<div class="hscene tabb ${ui().anim?'':'calm'}" data-k="${t}">${heroSvg(600,t)}<div class="hsg"><small>${T[1]}</small>${T[0]}</div></div>`}
-function heroScene(hello,sub0){return `<div class="hscene ${ui().anim?'':'calm'}">${heroSvg(600)}<div class="hsg"><small>${sub0}</small>${hello}</div></div>`}
+function heroScene(hello,sub0){return `<div class="hgreet"><small>${sub0}</small>${hello}</div>`}
 function heroFit(){document.querySelectorAll('.hscene').forEach(el=>{
   const red=()=>{const cw=el.clientWidth,ch=el.clientHeight;if(!cw||!ch)return;const W=Math.max(360,Math.round(cw/ch*150/20)*20);if(el._w===W)return;el._w=W;const sv=el.querySelector('svg');if(sv)sv.outerHTML=heroSvg(W,el.dataset.k)};
   if(!el._ro&&window.ResizeObserver){el._ro=new ResizeObserver(red);el._ro.observe(el)}red()})}
