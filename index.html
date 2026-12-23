@@ -113,6 +113,13 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .garden{display:block;width:100%;height:118px;margin:0 0 4px}
 .garden .plant{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}
 
+.orbit{transform-origin:80px 80px;animation:hspin 40s linear infinite}.breath.on .orbit{animation-duration:14s}.odot{animation:hbr 2.4s ease-in-out infinite}
+.oidle{animation:hbr 6s ease-in-out infinite}
+@keyframes oprog{from{stroke-dashoffset:414.7}to{stroke-dashoffset:0}}.oprog{transition:none}
+.bal{position:relative;width:min(100%,210px);margin:4px auto 8px}.bal svg{display:block;width:100%;height:auto}
+.bal .bpet{transform-box:view-box;transform-origin:100px 100px;animation:bpop .8s cubic-bezier(.3,1.4,.5,1) both}@keyframes bpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+.bctr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 26px var(--display);pointer-events:none}.bctr small{font-size:12px;margin-left:1px;color:var(--mute)}
+.blg{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:center;font-size:12px;color:var(--mute)}.blg span{display:inline-flex;align-items:center;gap:5px}.blg i{width:8px;height:8px;border-radius:50%}.blg b{color:var(--text);font:700 11.5px var(--mono)}
 .shelf{margin:2px 0 10px;position:relative}
 .shelf .books{display:flex;align-items:flex-end;gap:3px;padding:0 6px;min-height:92px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .shelf .board{height:9px;border-radius:3px;background:linear-gradient(#b98a5a,#8a6240);box-shadow:0 6px 10px -4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
@@ -210,7 +217,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .pet{opacity:0;animation:pfall 6s linear infinite}
 @keyframes pfall{0%{transform:translate(0,0) rotate(0);opacity:0}12%{opacity:.9}100%{transform:translate(var(--dx,20px),105px) rotate(260deg);opacity:0}}
 .orbwrap{position:relative;display:grid;place-items:center;margin:2px 0 8px}
-.orbwrap svg{width:min(100%,190px);height:auto;display:block}
+.orbwrap svg{width:min(100%,190px);height:auto;display:block;overflow:visible}
 .orb{transform-box:fill-box;transform-origin:50% 50%}
 .breath.on .orb{animation:breath 10s ease-in-out infinite}
 @keyframes breath{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
@@ -872,12 +879,40 @@ function breatheCard(){
   const el=br.on?Date.now()-br.t0:0,left=br.on?Math.max(0,br.len*60000-el):br.len*60000,sec=Math.ceil(left/1000);
   const dl=br.on?`animation-delay:-${el%10000}ms`:'';
   const ph=br.on?((el%10000)<4000?'Inspire':'Souffle'):'Prêt ?';
+  const C=2*Math.PI*66,tot=br.len*60;
+  const dots=Array.from({length:8},(_,i)=>{const a=i*45*Math.PI/180;return `<circle cx="${(80+Math.cos(a)*70).toFixed(1)}" cy="${(80+Math.sin(a)*70).toFixed(1)}" r="${i%2?1.6:2.4}" fill="#fff" opacity="${i%2?.5:.85}" class="odot" style="animation-delay:${-i*.4}s"/>`}).join('');
   return `<section class="card s4 breath ${br.on?'on':''}">${lab('◎','Respirer',(getD(cur).breath||0)+' min')}
-   <div class="orbwrap"><svg viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="og" cx="40%" cy="35%" r="70%"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity=".45"/></radialGradient></defs>
-     <circle class="orb" cx="80" cy="80" r="50" style="fill:var(--accent);${dl}" opacity=".13"/><circle class="orb" cx="80" cy="80" r="42" style="fill:var(--accent);${dl}" opacity=".2"/><circle class="orb" cx="80" cy="80" r="34" fill="url(#og)" style="${dl}"/></svg>
+   <div class="orbwrap"><svg viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="og" cx="38%" cy="32%" r="72%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" style="stop-color:var(--accent)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity=".5"/></radialGradient><radialGradient id="oh"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></radialGradient></defs>
+     <circle cx="80" cy="80" r="78" fill="url(#oh)" class="oidle"/>
+     <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(var(--fg),.1)" stroke-width="2.5"/>
+     <circle class="oprog" cx="80" cy="80" r="66" fill="none" style="stroke:var(--accent);${br.on?`stroke-dasharray:${C.toFixed(1)} ${C.toFixed(1)};stroke-dashoffset:${C.toFixed(1)};animation:oprog ${tot}s linear -${(el/1000).toFixed(2)}s forwards`:'stroke-dasharray:0 999'}" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+     <g class="orbit">${dots}</g>
+     <circle class="orb" cx="80" cy="80" r="54" style="fill:var(--accent);${dl}" opacity=".1"/><circle class="orb" cx="80" cy="80" r="46" style="fill:var(--accent);${dl}" opacity=".18"/><circle class="orb o3" cx="80" cy="80" r="36" fill="url(#og)" style="${dl}"/><ellipse class="orb" cx="70" cy="68" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-30 70 68)" style="${dl}"/></svg>
      <div class="obox"><b id="bphase">${ph}</b><small id="btime">${Math.floor(sec/60)}:${pad(sec%60)}</small></div></div>
    <div class="row" style="gap:8px"><div class="chips sp">${[1,3,5].map(n=>`<button class="chip ${br.len===n?'on':''}" data-a="blen" data-n="${n}">${n} min</button>`).join('')}</div>
    ${br.on?'<button class="btn" data-a="bstop">Arrêter</button>':'<button class="btn pri" data-a="bgo">Commencer</button>'}</div></section>`;
+}
+const BALD=[['Habitudes','#ff7aa8'],['Sommeil','#8c96ff'],['Mouvement','#ff8a5c'],['Eau','#6fd0ff'],['Lecture','#ffc34d'],['Calme','#7be0a6'],['Humeur','#ffa6e0']];
+function balVals(k){
+  const v=BALD.map(()=>({s:0,n:0}));const add=(i,x)=>{v[i].s+=Math.min(1,Math.max(0,x));v[i].n++};
+  for(let i=0;i<7;i++){const d=getD(addDays(k,-i));
+    if(S.habits.length)add(0,S.habits.filter(h=>d.h&&d.h[h.id]).length/S.habits.length);
+    if(d.sleep)add(1,d.sleep/8);if(d.move!=null||d.steps)add(2,(d.move||0)/S.moveGoal);
+    add(3,(d.water||0)/S.waterGoal);if(d.pages)add(4,d.pages/S.book.goal);
+    if(d.breath)add(5,d.breath/5);if(d.mood)add(6,d.mood/5)}
+  return v.map((x,i)=>i===3||i===0?x.s/7:(x.n?x.s/Math.max(x.n,1):0));
+}
+function balanceCard(){
+  const V=balVals(cur),n=V.length,cx=100,cy=100,R0=22,R1=84,tot=Math.round(V.reduce((a,b)=>a+b,0)/n*100);
+  const pt=(a,r)=>[(cx+Math.sin(a)*r).toFixed(1),(cy-Math.cos(a)*r).toFixed(1)];
+  const gap=.05;
+  const petals=V.map((v,i)=>{const a0=i*2*Math.PI/n+gap,a1=(i+1)*2*Math.PI/n-gap,r=R0+8+(R1-R0-8)*v,c=BALD[i][1];
+    const p0=pt(a0,R0),p1=pt(a0,r),p2=pt(a1,r),p3=pt(a1,R0);
+    return `<path class="bpet" d="M${p0} L${p1} A${r} ${r} 0 0 1 ${p2} L${p3} A${R0} ${R0} 0 0 0 ${p0}Z" fill="url(#bg${i})" style="animation-delay:${i*.07}s"/><path d="M${pt(a0,R1)} A${R1} ${R1} 0 0 1 ${pt(a1,R1)}" stroke="${c}" stroke-opacity=".28" stroke-width="2" fill="none" stroke-linecap="round"/>`}).join('');
+  const defs=BALD.map((x,i)=>`<linearGradient id="bg${i}" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="${x[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${x[1]}"/></linearGradient>`).join('');
+  return `<section class="card s4">${lab('◍','Équilibre de vie','7 derniers jours')}
+   <div class="bal"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>${defs}</defs><circle cx="100" cy="100" r="${R1}" fill="rgba(var(--fg),.03)"/><circle cx="100" cy="100" r="${(R0+R1)/2}" fill="none" stroke="rgba(var(--fg),.07)" stroke-dasharray="2 4"/>${petals}<circle cx="100" cy="100" r="${R0-2}" fill="var(--panel)" opacity=".85"/></svg><div class="bctr"><b>${tot}</b><small>%</small></div></div>
+   <div class="blg">${V.map((v,i)=>`<span><i style="background:${BALD[i][1]}"></i>${BALD[i][0]} <b>${Math.round(v*100)}</b></span>`).join('')}</div></section>`;
 }
 function finishBreath(done){
   const el=Date.now()-br.t0,m=done?br.len:Math.floor(el/60000);br.on=false;
@@ -1352,6 +1387,7 @@ const TILES=[
  {id:'sleep',n:'Sommeil',f:()=>sleepCard()},
  {id:'move',n:'Mouvement',f:()=>moveCard()},
  {id:'read',n:'Lecture',f:()=>readCard()},
+ {id:'balance',n:'Équilibre de vie',f:()=>balanceCard()},
  {id:'line',n:'Une ligne par jour',f:()=>lineCard()}];
 const HALF0=['quests','weekly'];
 const halfList=()=>ui().half||HALF0;
