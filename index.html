@@ -185,6 +185,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 /* en-tête */
 .hero{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
 .date{font:800 clamp(54px,12vw,84px)/.88 var(--display);color:var(--date,var(--warm));letter-spacing:.01em;text-transform:uppercase}
+@container (max-width:470px){#herocard .date{font-size:52px}#herocard .hero{gap:12px}#herocard .ring{width:60px;height:60px}#herocard .ring b{font-size:19px;padding-bottom:10px}#herocard .ring small{bottom:8px;font-size:8px}}
+@container (max-width:370px){#herocard .hero{grid-template-columns:1fr;gap:8px}#herocard .date{font-size:44px}#herocard .ring{display:none}}
 .ring{position:relative;width:78px;height:78px;flex:none}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding-bottom:9px;font:800 24px var(--display)}
@@ -1217,13 +1219,13 @@ const TILES=[
  {id:'line',n:'Une ligne par jour',f:()=>lineCard()}];
 const HALF0=['quests','weekly'];
 const halfList=()=>ui().half||HALF0;
-const tileLay=id=>{const t=TILES.find(x=>x.id===id);if(!t||t.keep)return{x:0,w:12};const L=(ui().lay||{})[id];if(L)return{x:L.x||0,w:L.w||12};return{x:0,w:halfList().includes(id)?6:12}};
+const tileLay=id=>{const t=TILES.find(x=>x.id===id);if(!t)return{x:0,w:12};const L=(ui().lay||{})[id];if(L)return{x:L.x||0,w:L.w||12};return{x:0,w:halfList().includes(id)?6:12}};
 const wlabel=w=>({12:'Large',8:'2/3',6:'Demi',4:'1/3',3:'1/4'}[w]||w+'/12');
 const tagTile=(html,id)=>{if(!html)return '';const m=html.match(/^\s*<\w+[^>]*>/);if(!m)return html;
   let open=m[0].replace(/^(\s*<\w+)/,'$1 data-tile="'+id+'"');
   const L=tileLay(id),tk=TILES.find(x=>x.id===id);
   open=open.replace(/>$/,' data-w="'+L.w+'" data-x="'+L.x+'">');
-  return open+'<button class="tgrip" aria-label="Déplacer cette carte" title="Glisse pour déplacer">•••</button>'+(tk&&tk.keep?'':'<button class="tgrow" aria-label="Changer la largeur de la carte (flèches gauche et droite)" title="Glisse pour changer la largeur"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 4L4 11M11 8L8 11"/></svg></button>')+html.slice(m[0].length)};
+  return open+'<button class="tgrip" aria-label="Déplacer cette carte" title="Glisse pour déplacer">•••</button>'+('<button class="tgrow" aria-label="Changer la largeur de la carte (flèches gauche et droite)" title="Glisse pour changer la largeur"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 4L4 11M11 8L8 11"/></svg></button>')+html.slice(m[0].length)};
 function tileOrder(){const o=(ui().order||[]).filter(id=>TILES.some(t=>t.id===id));TILES.forEach(t=>{if(!o.includes(t.id)){
   const i=TILES.indexOf(t);let at=-1;for(let j=i-1;j>=0;j--){const k=o.indexOf(TILES[j].id);if(k>=0){at=k;break}}o.splice(at+1,0,t.id)}});return o}
 function today(){
@@ -1965,7 +1967,7 @@ function modal2(){
     el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Cartes affichées">
       <div class="lab" style="margin:0">Cartes de la page d’accueil</div>
       <div class="mini" style="font-weight:400;line-height:1.5">Pour déplacer une carte, attrape la poignée <b>•••</b> en haut et pose-la où tu veux, même à droite ou à gauche d’une autre. Pour changer sa largeur, glisse le coin en bas à droite. Ici, tu règles aussi la largeur et l’affichage de chaque carte. Masquer ne supprime rien.</div>
-      <div class="tcl">${tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${wlabel(tileLay(t.id).w)}</button><button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
+      <div class="tcl">${tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span><button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${wlabel(tileLay(t.id).w)}</button>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
       <div class="row"><button class="btn" data-a="treset">Ordre d’origine</button><button class="btn" data-a="tourgo">Visite</button><span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
   if(hrm){const h=hrm.sel&&S.habits.find(x=>x.id===hrm.sel);
     if(hrm.sel&&!h){hrm=null;el.innerHTML='';return true}
