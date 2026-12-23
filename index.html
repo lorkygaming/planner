@@ -133,6 +133,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .skev{position:absolute;top:7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.3)}.skev.on{background:#7be0a6}
 .hgreet{margin:0 0 10px;font:600 clamp(26px,4.2cqi,38px)/1.05 'Playfair Display',Georgia,serif;color:var(--text);letter-spacing:.005em}.hgreet small{display:block;font:500 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
 .hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
+@keyframes pfl2{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(24px,-80px);opacity:0}}
 #scene .pst{animation:hfk 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes zep{from{transform:translateX(-90px)}to{transform:translateX(150px)}}#scene .zep{animation:zep 45s linear infinite}
 #scene .pbl{animation:hbal 9s ease-in-out infinite}#scene .pfl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}#scene .pbm{animation:hbloom .9s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
 #scene .kfl{animation:sway 4.2s ease-in-out infinite}#scene .kst{transform-box:fill-box;transform-origin:50% 50%;animation:hfk 2.6s ease-in-out infinite}
@@ -2728,14 +2729,40 @@ function habLayer(k,ph,th){
     if(k!=='bar')b+=`<ellipse cx="${x+4}" cy="${base+1}" rx="${on?12:7}" ry="2.4" fill="#000" opacity=".16"/>`;
     b+=r[0];g+=r[1]});
   return [b,g]}
+function atmo(k,ph,w){
+  const night=ph==='nuit',warm=ph==='aube'||ph==='soir',co=w==='clair'?1:w==='nuageux'?.6:w==='brouillard'?.3:.15,R=rng(5+ph.length);
+  const P={aube:[150,175],jour:[610,62],soir:[650,175],nuit:[640,64]}[ph],sx=P[0]+OX,sy=P[1],fr=Math.max(.05,Math.min(.95,sx/SW));
+  const bar=k==='bar',neon=k==='neon';
+  const lc=neon?'#ff7ad8':night?'#b8c4ff':warm?'#ffb070':'#fff2b0';
+  const hz={aube:['#ffc0a0',.34],jour:['#ffffff',.28],soir:['#ff9a7a',.36],nuit:['#6a6aff',.16]}[ph];
+  const hzc=neon?['#ff4fd8',.3]:hz;
+  let o=`<defs><radialGradient id="ag"><stop offset="0" stop-color="${lc}" stop-opacity="${bar?0:.6*co}"/><stop offset=".45" stop-color="${lc}" stop-opacity="${.16*co}"/><stop offset="1" stop-color="${lc}" stop-opacity="0"/></radialGradient>`+
+   `<linearGradient id="ahz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hzc[0]}" stop-opacity="0"/><stop offset=".55" stop-color="${hzc[0]}" stop-opacity="${hzc[1]}"/><stop offset="1" stop-color="${hzc[0]}" stop-opacity="0"/></linearGradient>`+
+   `<linearGradient id="adr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05061e" stop-opacity="${night?.3:.22}"/><stop offset="${fr.toFixed(2)}" stop-color="#05061e" stop-opacity="0"/><stop offset="1" stop-color="#05061e" stop-opacity="${night?.34:.26}"/></linearGradient>`+
+   `<linearGradient id="agd" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#05061e" stop-opacity="0"/><stop offset="1" stop-color="#05061e" stop-opacity="${bar?.28:.42}"/></linearGradient>`+
+   `<filter id="abl" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>`;
+  if(!bar){
+    o+=`<rect y="${sy-150}" width="${SW}" height="300" fill="url(#adr)" opacity=".0"/>`;
+    o+=`<circle cx="${sx}" cy="${sy}" r="190" fill="url(#ag)" style="animation:hbr 7s ease-in-out infinite"/>`;
+    if(co>.3){let r='';for(let i=0;i<7;i++){const a=i*51.4+(i%2)*9,wd=5+(i%3)*3;r+=`<path d="M${sx} ${sy} L${sx+Math.round(520*Math.sin((a-wd)*Math.PI/180))} ${sy-Math.round(520*Math.cos((a-wd)*Math.PI/180))} L${sx+Math.round(520*Math.sin((a+wd)*Math.PI/180))} ${sy-Math.round(520*Math.cos((a+wd)*Math.PI/180))}Z"/>`}
+      o+=`<g fill="${lc}" opacity="${(night?.05:.085)*co}" style="transform-origin:${sx}px ${sy}px;animation:hspin 140s linear infinite">${r}</g>`}
+    o+=`<rect y="118" width="${SW}" height="90" fill="url(#ahz)"/>`;
+  }
+  o+=`<rect width="${SW}" height="270" fill="url(#adr)"/><rect width="${SW}" height="270" fill="url(#agd)"/>`;
+  if(w==='clair'||w==='nuageux'||w==='brouillard'){
+    const dc=neon?['#19e3ff','#ff4fd8']:bar?['#ffd9a0','#ffc870']:night?['#cfd8ff','#9fb0ff']:warm?['#ffd2a0','#fff0d0']:['#ffffff','#fff6c4'];
+    for(let i=0;i<Math.round(16*SK);i++){const x=Math.round(R()*SW),y=Math.round(60+R()*190),rr=(1+R()*3.2).toFixed(1),bl=rr>2.4;
+      o+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="${dc[i%2]}" opacity="${(.2+R()*.4).toFixed(2)}" ${bl?'filter="url(#abl)"':''} style="animation:pfl2 ${(11+R()*12).toFixed(1)}s ease-in-out ${(-R()*18).toFixed(1)}s infinite"/>`}
+  }
+  return o}
 function sceneSVG(u,th){
   const vw=document.documentElement.clientWidth||innerWidth||800,hh=innerWidth<=700?235:290;
   SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;
   const ph=u.phase==='auto'?phaseNow():u.phase,w=effW(u),k=th.key,R=rng(42+k.length*7),RP=rng(9),night=ph==='nuit';
   let o=`<svg viewBox="0 0 ${SW} 270" preserveAspectRatio="xMidYMax slice" style="--sw:${SW}px" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
   const HL=(!sceneKind&&tab==='today')?habLayer(k,ph,th):['',''];
-  if(k==='bar')o+=barScene(th,ph,w,R,RP)+HL[0]+HL[1];
-  else if(k==='neon')o+=neonScene(th,ph,w,R,RP)+HL[0]+HL[1];
+  if(k==='bar')o+=barScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
+  else if(k==='neon')o+=neonScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
   else{
     o+=skyLayer(th,ph,w,R,{});
     if(k==='nuit'){
@@ -2745,7 +2772,7 @@ function sceneSVG(u,th){
     else if(k==='foret')o+=foretScene(ph,w,R);
     else o+=seasonScene(th,k,ph,w,R);
     if(sceneKind)o+=kindLayer(sceneKind,k,th,ph);
-    o=o.replace(/$/,'')+'';const _hb=HL[0];o+=_hb;    o+=`<rect width="${SW}" height="270" fill="#0a0d2e" opacity="${NIGHTOV[ph]*(k==='nuit'?0:1)}"/>`;o+=HL[1];
+    o=o.replace(/$/,'')+'';const _hb=HL[0];o+=_hb;    o+=`<rect width="${SW}" height="270" fill="#0a0d2e" opacity="${NIGHTOV[ph]*(k==='nuit'?0:1)}"/>`;o+=atmo(k,ph,w);o+=HL[1];
     if(k==='pastel'&&(ph==='nuit'||ph==='soir'))o+=`<g class="cel" transform="translate(${OX} 0)"><rect x="306" y="160" width="12" height="12" rx="2" fill="#ffe08a"/><rect x="324" y="160" width="12" height="12" rx="2" fill="#ffe08a"/></g>`;
     const fx=precip(w,RP,night);
     if(fx)o+=`<g class="fx">${fx}</g>`;
