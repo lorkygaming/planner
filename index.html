@@ -117,7 +117,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .oidle{animation:hbr 6s ease-in-out infinite}
 @keyframes oprog{from{stroke-dashoffset:414.7}to{stroke-dashoffset:0}}.oprog{transition:none}
 .bal{position:relative;width:min(100%,210px);margin:4px auto 8px}.bal svg{display:block;width:100%;height:auto}
-.bal .bpet{transform-box:view-box;transform-origin:100px 100px;animation:bpop .8s cubic-bezier(.3,1.4,.5,1) both}@keyframes bpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+.bal .bpet{transform-box:view-box;transform-origin:100px 100px}.enter .bal .bpet{animation:bpop .8s cubic-bezier(.3,1.4,.5,1) both}@keyframes bpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 .bctr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 26px var(--display);pointer-events:none}.bctr small{font-size:12px;margin-left:1px;color:var(--mute)}
 .blg{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:center;font-size:12px;color:var(--mute)}.blg span{display:inline-flex;align-items:center;gap:5px}.blg i{width:8px;height:8px;border-radius:50%}.blg b{color:var(--text);font:700 11.5px var(--mono)}
 .sdial{position:relative;width:128px;height:128px;flex:none;filter:drop-shadow(0 8px 14px rgba(20,20,80,.45))}.sdial svg{width:100%;height:100%;display:block}
@@ -2278,6 +2278,9 @@ function countUp(){
   requestAnimationFrame(step)
 }
 let lastTab=null;
+function animSnap(){const els=document.querySelectorAll('#app *'),idx=new Map(),out=[];els.forEach((e,i)=>idx.set(e,i));
+  document.getAnimations().forEach(a=>{if(!(a instanceof CSSAnimation)||!a.effect)return;const t=a.effect.target;if(!t||a.effect.pseudoElement||!idx.has(t))return;if(a.effect.getComputedTiming().iterations!==Infinity)return;out.push([idx.get(t),t.tagName+'|'+(t.getAttribute('class')||''),a.animationName,a.currentTime])});return out}
+function animRestore(sn){const els=document.querySelectorAll('#app *');sn.forEach(([i,sig,name,ct])=>{const e=els[i];if(!e||e.tagName+'|'+(e.getAttribute('class')||'')!==sig)return;e.getAnimations().forEach(a=>{if(a instanceof CSSAnimation&&a.animationName===name)a.currentTime=ct})})}
 function render(){
   if(tdrag||trz)return;
   gameTick();
@@ -2286,13 +2289,15 @@ function render(){
   if(!skipCap)document.querySelectorAll('[data-draft]').forEach(e=>{if(e.id)drafts[e.id]=e.type==='checkbox'?e.checked:e.value});skipCap=false;
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${tab===k}" data-a="tab" data-k="${k}" title="${l}">${ticon(k)}<span>${l}</span></button>`).join('');
   $('#pop').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="menuitem" aria-selected="${tab===k}" data-a="tab" data-k="${k}">${ticon(k)}<span>${l}</span></button>`).join('')+`<div class="sep"></div><button class="tab" data-a="deco" role="menuitem"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Décor</span></button>`;
-  let body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();if(TILED.includes(tab))body=tabGrid(body);{const sk=TILED.includes(tab)?tab:'';const sg=(tab==='today')?S.habits.map(h=>getD(cur).h&&getD(cur).h[h.id]?1:0).join('')+S.habits.length+cur:'';if(sk!==sceneKind||sg!==sceneSig){sceneKind=sk;sceneSig=sg;applyTheme()}}
+  let body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();if(TILED.includes(tab))body=tabGrid(body);{const sk=TILED.includes(tab)?tab:'';const sg=(tab==='today')?S.habits.map(h=>getD(cur).h&&getD(cur).h[h.id]?1:0).join('')+S.habits.length+cur:'';if(sk!==sceneKind){sceneKind=sk;sceneSig=sg;applyTheme()}else if(sg!==sceneSig){sceneSig=sg;if(!sceneHab())applyTheme()}}
   const ap=$('#app');ap.classList.toggle('enter',animNext);clearTimeout(enT);if(animNext)enT=setTimeout(()=>ap.classList.remove('enter'),2600);
   const doCu=animNext&&!document.documentElement.classList.contains('calm');animNext=false;
   const keepY=(tab===lastTab)?scrollY:null;lastTab=tab;
+  const sn=(keepY!==null&&!ap.classList.contains('enter'))?animSnap():null;
   ap.innerHTML=`<div class="grid">${body}</div>`;
   if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
   if(tab==='today'||TILED.includes(tab))tileAttach();else if(tro)tro.disconnect();
+  if(sn)try{animRestore(sn)}catch(e){}
   if(keepY!==null&&Math.abs(scrollY-keepY)>1)window.scrollTo(0,keepY);
   modal();drawCharts();animLevels();if(doCu)countUp();gameFx();
   $('#status').textContent=status;
@@ -2546,6 +2551,7 @@ function themeOf(u){
 const lum=h=>{const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255)};
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 
+function sceneHab(){const B=document.getElementById('hlB'),G=document.getElementById('hlG');if(!B||!G||tab!=='today'||sceneKind)return false;const th=themeOf(ui()),r=habLayer(th.key,scenePh,th);B.innerHTML=r[0];G.innerHTML=r[1];return true}
 function sceneTick(first){
   const sc=document.getElementById('scene'),$=id=>document.getElementById(id);if(!sc||!$('sk0'))return;
   const u=ui(),th=themeOf(u),h=sceneHour(u);
@@ -2706,16 +2712,16 @@ function habItem(t,x,y,on,i,ph){
     const hh=on?42+(i%3)*6:16,w=on?9:5;b=`<path d="M${x-w} ${y} L${x-w*.8} ${y-hh*.7} L${x} ${y-hh} L${x+w*.8} ${y-hh*.7} L${x+w} ${y}Z" fill="${on?c[0]:'#4a4a8a'}" opacity="${on?.95:.75}"/><path d="M${x} ${y-hh} L${x+w*.8} ${y-hh*.7} L${x+w} ${y} L${x} ${y}Z" fill="#fff" opacity=".18"/>`;
     if(on)g=`<ellipse cx="${x}" cy="${y-hh*.5}" rx="${w*2.1}" ry="${hh*.62}" fill="${c[0]}" opacity=".2"/><path d="M${x+11} ${y-hh-2} l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6Z" fill="#fff" class="pst"/>`;
   }else if(t==='neon'){
-    const nc=['#ff4fd8','#19e3ff','#ffe36e','#a07bff','#5cf2c8','#ff8a5c','#ff4fd8','#19e3ff'][i%8],hh=on?48:22,r=on?10:6;
+    const nc=c[0],hh=on?48:22,r=on?10:6;
     b=`<path d="M${x} ${y} V${y-hh}" stroke="#33305a" stroke-width="3"/><circle cx="${x}" cy="${y-hh-r}" r="${r}" fill="none" stroke="${nc}" stroke-width="${on?3:2}" opacity="${on?1:.3}"/>`;
     if(on)g=`<circle cx="${x}" cy="${y-hh-r}" r="${r}" fill="none" stroke="${nc}" stroke-width="3" filter="url(#hgl2)"/><circle cx="${x}" cy="${y-hh-r}" r="${r*2.4}" fill="${nc}" opacity=".18"/><path d="M${x} ${y-hh-r-4} v8 M${x-4} ${y-hh-r} h8" stroke="#fff" stroke-width="1.2" opacity=".8"/>`;
   }else if(t==='mush'){
-    const hh=on?30+(i%3)*5:12,cr=on?13:7,mc=['#ff7a8a','#ffb04a','#b48cff','#6fd0ff','#7be0a6','#ffd36b','#ff8a5c','#ffa6e0'][i%8];
+    const hh=on?30+(i%3)*5:12,cr=on?13:7,mc=c[0];
     b=`<rect x="${x-3}" y="${y-hh}" width="6" height="${hh}" rx="3" fill="#f3e6cf"/><path d="M${x-cr} ${y-hh+2} Q${x} ${y-hh-cr*1.5} ${x+cr} ${y-hh+2}Z" fill="${on?mc:'#9a8a7a'}"/>`+(on?`<circle cx="${x-4}" cy="${y-hh-4}" r="1.8" fill="#fff" opacity=".9"/><circle cx="${x+4}" cy="${y-hh-7}" r="1.4" fill="#fff" opacity=".9"/>`:'');
     if(on)g=`<ellipse cx="${x}" cy="${y-hh-3}" rx="${cr*2}" ry="${cr*1.6}" fill="${mc}" opacity=".3"/>`;
   }else if(t==='glass'){
-    const hf=on?1:0;b=`<path d="M${x-7} ${y-22} L${x+7} ${y-22} L${x+5} ${y} L${x-5} ${y}Z" fill="#fff" opacity=".22"/>`+(on?`<path d="M${x-6} ${y-17} L${x+6} ${y-17} L${x+4.6} ${y-1} L${x-4.6} ${y-1}Z" fill="${['#e0903a','#c8402a','#e8c04a','#8a3a58','#d9742e','#a8541c','#e8a85a','#b23a3a'][i%8]}" opacity=".92"/>`:'')+`<path d="M${x-7} ${y-22} L${x-5} ${y} M${x+7} ${y-22} L${x+5} ${y}" stroke="#fff" stroke-width="1" opacity=".55"/>`;
-    if(on)g=`<ellipse cx="${x}" cy="${y-10}" rx="10" ry="12" fill="#ffc870" opacity=".22"/><circle cx="${x-2}" cy="${y-9}" r="1.1" fill="#fff" opacity=".8"/>`;
+    const hf=on?1:0;b=`<path d="M${x-7} ${y-22} L${x+7} ${y-22} L${x+5} ${y} L${x-5} ${y}Z" fill="#fff" opacity=".22"/>`+(on?`<path d="M${x-6} ${y-17} L${x+6} ${y-17} L${x+4.6} ${y-1} L${x-4.6} ${y-1}Z" fill="${c[0]}" opacity=".92"/>`:'')+`<path d="M${x-7} ${y-22} L${x-5} ${y} M${x+7} ${y-22} L${x+5} ${y}" stroke="#fff" stroke-width="1" opacity=".55"/>`;
+    if(on)g=`<ellipse cx="${x}" cy="${y-10}" rx="10" ry="12" fill="${c[0]}" opacity=".28"/><circle cx="${x-2}" cy="${y-9}" r="1.1" fill="#fff" opacity=".8"/>`;
   }
   const al=t==='glass'?'':`class="pfl" style="animation-delay:${(-i*.9).toFixed(1)}s"`;
   return [`<g ${al}><g${on&&t!=='glass'?' class="pbm"':''}>${b}</g></g>`,on?g:''];
@@ -2768,8 +2774,13 @@ function habLayer(k,ph,th){
   const rr=rng(123),zone=x=>k!=='bar'&&x>hx-34&&x<hx+92,mT=Math.ceil(SW/800),stT=(SW-mT*800)/2,barX=x=>{if(k!=='bar')return x;const t=Math.floor((x-stT)/800);let lx=x-stT-t*800;if(lx>=420&&lx<650)lx=655+(lx-420)/230*120;if(lx<30)lx=30;if(lx>785)lx=785;return Math.round(stT+t*800+lx)};
   const FK={pastel:['bush','tulip','tuft','tulip'],nuit:['tuft','rock','mcrys','tuft'],neon:['mast','box','mast','box'],foret:['fern','bush','mini','fern','bush'],bar:['candle'],saisons:['tuft','bush','rock','tuft']}[SE?'saisons':k]||['tuft'];
   const fc={pastel:['#9fdcb8','#bdecd0'],nuit:['#2c2a80','#3a3aa0'],neon:['#1a0b44','#2a1470'],foret:['#2c6a48','#1d4d34'],bar:['#000','#000'],saisons:SE?{printemps:['#ff9ec2','#6fc25e'],ete:['#4faa4a','#6fc25e'],automne:['#e8833a','#b5502a'],hiver:['#e3edf8','#c1d4ea']}[k]:0}[SE?'saisons':k]||['#4a4','#6a6'];
+  const pos=[];let fr=.17;
+  H.forEach((h,i)=>{fr=(fr+.618)%1;let x=Math.round(SW*(.09+.86*fr));
+    if(zone(x))x=x<hx+29?hx-44:hx+98;
+    pos.push({h,i,x,y:k==='bar'?167:176+Math.round(rr()*13)})});
+  pos.sort((p,q)=>p.x-q.x);for(let m=1;m<pos.length;m++)if(pos[m].x-pos[m-1].x<42)pos[m].x=pos[m-1].x+42;pos.forEach(o=>o.x=barX(o.x));
   const nf=k==='bar'?8:Math.round(SW/46);let fl=[];
-  for(let q=0;q<nf;q++){let x=Math.round(20+rr()*(SW-40));if(zone(x))continue;x=barX(x);fl.push([x,k==='bar'?167:174+Math.round(rr()*14),FK[q%FK.length],q,.7+rr()*.55])}
+  for(let q=0;q<nf;q++){let x=Math.round(20+rr()*(SW-40));if(zone(x))continue;x=barX(x);if(pos.some(o=>Math.abs(o.x-x)<(k==='bar'?46:34)))continue;fl.push([x,k==='bar'?167:174+Math.round(rr()*14),FK[q%FK.length],q,.7+rr()*.55])}
   fl.sort((p,q)=>p[1]-q[1]).forEach(([x,y,t,q,sc])=>{
     let e='';const c0=fc[0],c1=fc[1];
     if(t==='bush')e=`<ellipse cx="${x}" cy="${y-5}" rx="14" ry="8" fill="${c0}"/><ellipse cx="${x-8}" cy="${y-3}" rx="9" ry="6" fill="${c1}"/><ellipse cx="${x+9}" cy="${y-3}" rx="9" ry="6" fill="${c1}"/><ellipse cx="${x-3}" cy="${y-8}" rx="5" ry="2" fill="#fff" opacity=".18"/>`;
@@ -2783,11 +2794,6 @@ function habLayer(k,ph,th){
     else if(t==='mini')e=`<rect x="${x-1.5}" y="${y-8}" width="3" height="8" rx="1.5" fill="#e8d9c0"/><path d="M${x-6} ${y-7} Q${x} ${y-15} ${x+6} ${y-7}Z" fill="#c9604a"/><circle cx="${x-2}" cy="${y-10}" r="1" fill="#fff"/>`;
     else if(t==='candle'){const lit=dark||aube;e=`<rect x="${x-3}" y="${y-13}" width="6" height="13" rx="1" fill="#f3e6c8"/><rect x="${x-3}" y="${y-13}" width="6" height="2.4" fill="#fff" opacity=".6"/>`;g+=`<ellipse cx="${x}" cy="${y-19}" rx="${lit?3:2}" ry="${lit?6:4}" fill="#ffd36b" class="pst" style="animation-delay:${-q*.3}s"/>`+(lit?`<circle cx="${x}" cy="${y-18}" r="11" fill="#ffc870" opacity=".16"/>`:'')}
     b+=`<g transform="translate(${x} ${y}) scale(${sc.toFixed(2)}) translate(${-x} ${-y})">${e}</g>`});
-  const pos=[];let fr=.17;
-  H.forEach((h,i)=>{fr=(fr+.618)%1;let x=Math.round(SW*(.09+.86*fr));
-    if(zone(x))x=x<hx+29?hx-44:hx+98;
-    pos.push({h,i,x,y:k==='bar'?167:176+Math.round(rr()*13)})});
-  pos.sort((p,q)=>p.x-q.x);for(let m=1;m<pos.length;m++)if(pos[m].x-pos[m-1].x<42)pos[m].x=pos[m-1].x+42;pos.forEach(o=>o.x=barX(o.x));
   pos.sort((p,q)=>p.y-q.y).forEach(({h,i,x,y})=>{
     const on=!!(d.h&&d.h[h.id]),sc=k==='bar'?1:.9+(y-176)/13*.22,r=habItem(it,x,y,on,i,ph),tr=`transform="translate(${x} ${y}) scale(${sc.toFixed(2)}) translate(${-x} ${-y})"`;
     b+=`<g ${tr}><ellipse cx="${x+3}" cy="${y+1}" rx="${on?12:7}" ry="2.4" fill="#000" opacity=".18"/>${r[0]}</g>`;
@@ -2824,7 +2830,7 @@ function sceneSVG(u,th){
   SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;
   const ph=u.phase==='auto'?phaseNow():u.phase;scenePh=ph;const w=effW(u),k=th.key,R=rng(42+k.length*7),RP=rng(9),night=ph==='nuit';
   let o=`<svg viewBox="0 0 ${SW} 270" preserveAspectRatio="xMidYMax slice" style="--sw:${SW}px" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
-  const HL=(!sceneKind&&tab==='today')?habLayer(k,ph,th):['',''];
+  let HL=(!sceneKind&&tab==='today')?habLayer(k,ph,th):['',''];HL=[`<g id="hlB">${HL[0]}</g>`,`<g id="hlG">${HL[1]}</g>`];
   if(k==='bar')o+=barScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
   else if(k==='neon')o+=neonScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
   else{
