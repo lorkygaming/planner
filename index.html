@@ -135,9 +135,9 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .shelf .books{display:flex;align-items:flex-end;gap:3px;padding:0 6px;min-height:92px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .shelf .board{height:9px;border-radius:3px;background:linear-gradient(#b98a5a,#8a6240);box-shadow:0 6px 10px -4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
 .spine{position:relative;flex:none;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000) 0,var(--c) 22%,color-mix(in srgb,var(--c) 85%,#fff) 50%,var(--c) 78%,color-mix(in srgb,var(--c) 65%,#000) 100%);box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .2s}
-.spine i{position:absolute;left:15%;right:15%;top:12%;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}.spine b{position:absolute;left:15%;right:15%;top:22%;height:2px;border-radius:2px;background:rgba(255,255,255,.3)}
+.spine i{position:absolute;left:12%;right:12%;top:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.5)}.spine .stt{position:absolute;left:0;right:0;top:13px;bottom:7px;writing-mode:vertical-rl;text-align:left;padding:0 3px;font:700 10.5px/1.15 var(--body);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;justify-content:flex-start}
 .spine:hover{transform:translateY(-4px)}.spine.cur{transform:translateY(-9px) rotate(-3deg);box-shadow:0 8px 14px -4px color-mix(in srgb,var(--c) 70%,transparent),0 1px 0 rgba(0,0,0,.35)}
-.spine.done::after{content:'★';position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px;color:#ffe27a}
+.spine.done::after{content:'★';position:absolute;top:-1px;left:0;right:0;text-align:center;font-size:10px;color:#ffe27a}
 .spine.add{width:30px!important;height:62px!important;background:rgba(var(--fg),.06);border:1.5px dashed rgba(var(--fg),.3);color:var(--mute);font:600 18px var(--body);display:grid;place-items:center;box-shadow:none}.spine.add:hover{color:var(--text);border-color:var(--accent)}
 .bkcur{display:flex;gap:12px;align-items:center}.bkinfo{flex:1;min-width:0}.bktitle{text-align:left;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
 .obook{width:84px;height:58px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
@@ -1006,8 +1006,8 @@ function curBook(){const L=shelfOf().filter(b=>!b.done);return L.find(b=>b.id===
 function readCard(){
   const d=getD(cur),p=d.pages||0,g=S.book.goal;let wk=0;const m=monday(cur);for(let i=0;i<7;i++)wk+=getD(addDays(m,i)).pages||0;
   const L=shelfOf(),cb=curBook(),fl=justRead;justRead=false;
-  const spines=L.map((b,i)=>{const h=58+Math.round(Math.min(b.total,700)/700*30),w=17+Math.round(Math.min(b.total,700)/700*13),c=b.color||BKCOL[i%BKCOL.length];
-    return `<button class="spine ${cb&&cb.id===b.id?'cur':''} ${b.done?'done':''}" style="--c:${c};height:${h}px;width:${w}px" data-a="bksel" data-id="${b.id}" title="${esc(b.title)}${b.done?' · terminé':''}" aria-label="${esc(b.title)}"><i></i><b></b></button>`}).join('');
+  const spines=L.map((b,i)=>{const h=84+Math.round(Math.min(b.total,700)/700*34),w=22+Math.round(Math.min(b.total,700)/700*12),c=b.color||BKCOL[i%BKCOL.length];
+    return `<button class="spine ${cb&&cb.id===b.id?'cur':''} ${b.done?'done':''}" style="--c:${c};height:${h}px;width:${w}px" data-a="bksel" data-id="${b.id}" title="${esc(b.title)}${b.done?' · terminé':''}" aria-label="${esc(b.title)}"><i></i><span class="stt">${esc(b.title)}</span></button>`}).join('');
   const sh=`<div class="shelf"><div class="books">${spines}<button class="spine add" data-a="bknew" aria-label="Ajouter un livre" title="Ajouter un livre">+</button></div><div class="board"></div></div>`;
   let curH;
   if(cb){const pc=cb.total?Math.min(1,cb.page/cb.total):0,lw=3+Math.round(pc*10),rw=3+Math.round((1-pc)*10);
