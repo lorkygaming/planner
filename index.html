@@ -135,7 +135,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
 @keyframes pfl2{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(24px,-80px);opacity:0}}
 #sunG,#moonG{transition:transform 61s linear,opacity 61s linear}#sunG .sdisc{transition:fill 61s linear}#scene stop{transition:stop-color 61s linear,stop-opacity 61s linear}#scene.nt *{transition:none!important}
-#scene .pst{animation:hfk 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes zep{from{transform:translateX(150px)}to{transform:translateX(-110px)}}@keyframes flapd{0%,100%{d:path('M-9 0 Q-4 -8 0 0 Q4 -8 9 0')}50%{d:path('M-9 -4 Q-4 3 0 1 Q4 3 9 -4')}}@keyframes bdr{from{transform:translateX(-46px)}to{transform:translateX(46px)}}#scene .bdr{animation:bdr 16s ease-in-out infinite alternate}#scene .zep{animation:zep 45s linear infinite}
+#scene .pst{animation:hfk 2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes zep{0%{transform:translateX(150px)}30%{transform:translateX(-110px)}100%{transform:translateX(-110px)}}@keyframes flapd{0%,100%{d:path('M-9 0 Q-4 -8 0 0 Q4 -8 9 0')}50%{d:path('M-9 -4 Q-4 3 0 1 Q4 3 9 -4')}}@keyframes bdr{from{transform:translateX(-46px)}to{transform:translateX(46px)}}#scene .bdr{animation:bdr 16s ease-in-out infinite alternate}#scene .zep{animation:zep 75s linear infinite}
 #scene .pbl{animation:hbal 9s ease-in-out infinite}#scene .pfl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4.6s ease-in-out infinite}#scene .pbm{animation:hbloom .9s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
 #scene .kfl{animation:sway 4.2s ease-in-out infinite}#scene .kst{transform-box:fill-box;transform-origin:50% 50%;animation:hfk 2.6s ease-in-out infinite}
 .tbar{grid-column:1/-1;display:flex;justify-content:flex-end;margin:0 0 10px}
@@ -2766,7 +2766,6 @@ function habLayer(k,ph,th){
   }else if(k==='bar'){
     it='glass';
     const m=Math.ceil(SW/800),st=(SW-m*800)/2;
-    for(let t=0;t<m;t++)g+=`<g transform="translate(${st+t*800} 0)"><g clip-path="url(#wc)"><g class="zep" style="animation-delay:${-t*17}s"><ellipse cx="500" cy="84" rx="26" ry="10" fill="#c9b79a"/><ellipse cx="496" cy="81" rx="18" ry="4" fill="#fff" opacity=".35"/><rect x="494" y="93" width="10" height="4" rx="1" fill="#6b4423"/><path d="M522 84 l10 -8 v16Z" fill="#a8946e"/></g></g></g>`;
     for(let t=0;t<m;t++)g+=`<g transform="translate(${st+t*800} 0)"><rect x="684" y="64" width="54" height="22" rx="4" fill="#120a06" stroke="#6b4423" stroke-width="1.5"/><text x="711" y="80" font-size="12" font-weight="700" text-anchor="middle" fill="${dark?'#ff6a5a':'#8a4a3a'}" ${dark?'filter="url(#hgl2)"':''} font-family="monospace" letter-spacing="1">OPEN</text></g>`;
   }else if(SE){
     it={printemps:'flower',ete:'sun',automne:'pump',hiver:'ice'}[k];
@@ -2916,7 +2915,7 @@ function neonScene(th,ph,w,R,RP){
 }
 function barScene(th,ph,w,R,RP){
   let o=`<defs><radialGradient id="lg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc870" stop-opacity=".7"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient><clipPath id="wc"><rect x="438" y="40" width="190" height="136" rx="4"/></clipPath><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop id="sk0" offset="0" stop-color="${th.sky[ph][0]}"/><stop id="sk1" offset="1" stop-color="${th.sky[ph][1]}"/></linearGradient></defs>`;
-  const tile=()=>{let o='';
+  const tile=(ti)=>{let o='';
   o+=`<rect width="800" height="270" fill="#2b1a10"/>`;
   for(let x=0;x<800;x+=64)o+=`<rect x="${x}" width="2" height="270" fill="#000" opacity=".25"/>`;
   o+=`<rect y="168" width="800" height="102" fill="#1e1109"/><rect y="164" width="800" height="6" fill="#6b4423"/>`;
@@ -2925,6 +2924,7 @@ function barScene(th,ph,w,R,RP){
   const cn={clair:1,nuageux:3,pluie:3,orage:3,neige:3,brouillard:2}[w],cc=ph==='nuit'?'#3a4062':w==='orage'?'#4b5068':'#cfd6e2';
   for(let i=0;i<cn;i++)o+=`<g transform="translate(430 ${50+i*20}) scale(.8)" opacity=".85"><g style="animation:drift ${70+i*20}s linear ${-i*25}s infinite" fill="${cc}"><circle cx="22" cy="26" r="16"/><circle cx="44" cy="16" r="21"/><circle cx="68" cy="25" r="16"/></g></g>`;
   o+=barWin(sceneKind,ph);
+  if(!sceneKind&&tab==='today'){const mm=Math.ceil(SW/800);o+=`<g class="zep" style="animation-duration:75s;animation-delay:${(-ti*75/mm).toFixed(1)}s"><ellipse cx="500" cy="84" rx="26" ry="10" fill="#c9b79a"/><ellipse cx="496" cy="81" rx="18" ry="4" fill="#fff" opacity=".35"/><rect x="494" y="93" width="10" height="4" rx="1" fill="#6b4423"/><path d="M522 84 l10 -8 v16Z" fill="#a8946e"/></g>`}
   if(w!=='clair'&&w!=='nuageux'){const fx=precip(w,RP,ph==='nuit');o+=`<g class="fx" transform="translate(438 40) scale(.24 .5)">${fx}</g>`}
   o+=`</g><rect x="530" y="40" width="4" height="136" fill="#4a2c17"/><rect x="438" y="104" width="190" height="4" fill="#4a2c17"/>`;
   [[24,100],[24,156]].forEach(([x,y])=>{o+=`<rect x="${x}" y="${y}" width="390" height="7" rx="2" fill="#7a4e26"/>`});
@@ -2936,7 +2936,7 @@ function barScene(th,ph,w,R,RP){
   [[200],[380]].forEach(([x])=>{o+=`<path d="M${x} 196 H${x+30} L${x+26} 222 H${x+4}Z" fill="#fff" opacity=".18"/><path d="M${x+3} 208 H${x+27} L${x+25} 222 H${x+5}Z" fill="#c8802a" opacity=".85"/>`});
   return o};
   const m=Math.ceil(SW/800),st=(SW-m*800)/2;
-  for(let t=0;t<m;t++)o+=`<g transform="translate(${st+t*800} 0)">${tile()}</g>`;
+  for(let t=0;t<m;t++)o+=`<g transform="translate(${st+t*800} 0)">${tile(t)}</g>`;
   return o;
 }
 
