@@ -131,6 +131,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .skynow.sun{background:radial-gradient(#fff9c8 35%,#ffd23a 70%);box-shadow:0 0 0 4px rgba(255,226,120,.28),0 0 18px 6px rgba(255,220,100,.6);animation:hbr 3s ease-in-out infinite}
 .skynow.moon{background:radial-gradient(#fff 30%,#dfe6ff 75%);box-shadow:0 0 0 4px rgba(200,210,255,.2),0 0 16px 5px rgba(190,205,255,.5);animation:hbr 4s ease-in-out infinite}
 .skev{position:absolute;top:7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.3)}.skev.on{background:#7be0a6}
+.hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
+.tbar{grid-column:1/-1;display:flex;justify-content:flex-end;margin:0 0 10px}
 .shelf{margin:2px 0 10px;position:relative}
 .shelf .books{display:flex;align-items:flex-end;gap:3px;padding:0 6px;min-height:92px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .shelf .board{height:9px;border-radius:3px;background:linear-gradient(#b98a5a,#8a6240);box-shadow:0 6px 10px -4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
@@ -665,7 +667,7 @@ const ring=(pct,r=34,w=7)=>{const c=2*Math.PI*r;return `<svg viewBox="0 0 80 80"
 const lab=(ic,t,r='')=>`<div class="lab"><i>${ic}</i>${t}<span class="r">${r}</span></div>`;
 const chk=on=>`<span class="chk ${on?'on':''}">✓</span>`;
 
-function heroSvg(W){
+function heroSvg(W,kind){
   const ph=ui().phase==='auto'?phaseNow():ui().phase,d=getD(cur),H=S.habits,n=H.length;
   const SKY={aube:['#ff9f8a','#ffcf9e','#bcd0f0'],jour:['#2f93ec','#7fc6fa','#d4efff'],soir:['#2a2368','#c4558a','#ffa65e'],nuit:['#050824','#101650','#262c78']};
   const sky=SKY[ph]||SKY.jour,night=ph==='nuit',eve=ph==='soir',dawn=ph==='aube',R=rng(11);
@@ -694,19 +696,27 @@ function heroSvg(W){
   // faisceaux de lumière
   if(!night)o+=`<g class="sh" style="mix-blend-mode:screen">${[-.5,0,.55].map((v,i)=>`<path d="M${sx+v*14} ${sy} L${sx+v*150-26} 150 L${sx+v*150+34} 150Z" fill="${lc}" opacity="${[.13,.1,.12][i]}" style="animation-delay:${-i*2.3}s"/>`).join('')}</g>`;
   // montgolfière avec volume et flamme
-  o+=`<g class="bl"><g transform="translate(${W-95} 40)"><circle cx="0" cy="-2" r="34" fill="url(#hgl)" opacity="${night?.35:.18}"/><path d="M0 -24 C-19 -24 -21 4 -6 17 L6 17 C21 4 19 -24 0 -24Z" fill="url(#hbn)"/><path d="M0 -24 C-7 -19 -8 2 -3 17 L3 17 C8 2 7 -19 0 -24Z" fill="#ffd36b" opacity=".95"/><path d="M-13 -5 C-6 0 6 0 13 -5" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><ellipse cx="-8" cy="-10" rx="3" ry="9" fill="#fff" opacity=".28" transform="rotate(12 -8 -10)"/><path d="M-6 17 L-4 26 M6 17 L4 26" stroke="#6b4a2e" stroke-width="1.2"/><rect x="-6" y="26" width="12" height="7" rx="2" fill="#a0723c"/><ellipse class="fk" cx="0" cy="21" rx="2.6" ry="5" fill="url(#hfi)"/></g></g>`;
+  if(!kind)o+=`<g class="bl"><g transform="translate(${W-95} 40)"><circle cx="0" cy="-2" r="34" fill="url(#hgl)" opacity="${night?.35:.18}"/><path d="M0 -24 C-19 -24 -21 4 -6 17 L6 17 C21 4 19 -24 0 -24Z" fill="url(#hbn)"/><path d="M0 -24 C-7 -19 -8 2 -3 17 L3 17 C8 2 7 -19 0 -24Z" fill="#ffd36b" opacity=".95"/><path d="M-13 -5 C-6 0 6 0 13 -5" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><ellipse cx="-8" cy="-10" rx="3" ry="9" fill="#fff" opacity=".28" transform="rotate(12 -8 -10)"/><path d="M-6 17 L-4 26 M6 17 L4 26" stroke="#6b4a2e" stroke-width="1.2"/><rect x="-6" y="26" width="12" height="7" rx="2" fill="#a0723c"/><ellipse class="fk" cx="0" cy="21" rx="2.6" ry="5" fill="url(#hfi)"/></g></g>`;
   // collines
   o+=`<g transform="scale(${W/600} 1)"><path d="M0 108 Q120 80 250 100 T460 96 T600 104 V150 H0Z" fill="url(#hh1)"/><path d="M0 108 Q120 80 250 100 T460 96 T600 104" fill="none" stroke="${lc}" stroke-width="1.4" opacity="${night?.18:.5}"/><path d="M0 122 Q150 104 300 120 T600 114 V150 H0Z" fill="url(#hh2)"/></g>`;
   o+=`<rect y="84" width="${W}" height="44" fill="url(#hhz)" class="hz"/>`;
+  const FGK={
+   sport:()=>{let q='';const pk=[[.12,52],[.27,74],[.42,48],[.58,66],[.74,86],[.9,56]];pk.forEach(([f,h],k)=>{const x=Math.round(W*f),w=h*.95,y=132;q+=`<path d="M${x-w} ${y} L${x} ${y-h} L${x+w} ${y}Z" fill="${night?'#2a3566':eve?'#6a5a8a':'#6f86b8'}"/><path d="M${x} ${y-h} L${x+w} ${y} L${x+w*.2} ${y}Z" fill="#000" opacity=".2"/><path d="M${x} ${y-h} L${x-w*.28} ${y-h*.66} L${x-w*.1} ${y-h*.72} L${x} ${y-h*.6} L${x+w*.12} ${y-h*.72} L${x+w*.28} ${y-h*.66}Z" fill="#fff" opacity=".92"/>`;if(k===4)q+=`<path d="M${x} ${y-h} V${y-h-17}" stroke="#4a3a2a" stroke-width="1.4"/><path d="M${x} ${y-h-17} l11 4 -11 4Z" fill="#ff5a6e" class="fl" style="transform-origin:${x}px ${y-h}px"/>`});return q},
+   money:()=>{let q='';const n=Math.max(8,Math.round(W/46));for(let k=0;k<n;k++){const x=Math.round(W*.3+k*(W*.62)/n),h=18+Math.round((k/n)**1.4*68+R()*10),w=17;q+=`<rect x="${x}" y="${132-h}" width="${w}" height="${h}" rx="2" fill="${night?'#202a58':eve?'#54467f':'#5878b0'}"/><rect x="${x+w*.6}" y="${132-h}" width="${w*.4}" height="${h}" fill="#000" opacity=".18"/>`;for(let y=132-h+5;y<126;y+=9)for(let c=0;c<2;c++)if(R()>.35)q+=`<rect x="${x+3+c*7}" y="${y}" width="4" height="4" rx=".8" fill="${night||eve?'#ffd36b':'#cfe6ff'}" opacity="${night||eve?.95:.7}"/>`}
+     [0,1,2].forEach(i=>{q+=`<g class="pz" style="animation-duration:${6+i*2}s;animation-delay:${-i*2}s"><circle cx="${Math.round(W*.45+i*W*.15)}" cy="${70+i*10}" r="5.5" fill="#ffd23a" stroke="#e0a21a" stroke-width="1.2"/><text x="${Math.round(W*.45+i*W*.15)}" y="${73+i*10}" font-size="7" text-anchor="middle" fill="#a8700f" font-weight="700">€</text></g>`});return q},
+   year:()=>{const gx=Math.round(W*.74),gy=76;return `<path d="M${Math.round(W*.38)} 150 C${Math.round(W*.5)} 128 ${Math.round(W*.45)} 112 ${Math.round(W*.6)} 106 S${gx-8} 96 ${gx} ${gy+10}" fill="none" stroke="${night?'#4a5a9a':'#f3e3b8'}" stroke-width="7" stroke-linecap="round" opacity=".9"/><path d="M${Math.round(W*.38)} 150 C${Math.round(W*.5)} 128 ${Math.round(W*.45)} 112 ${Math.round(W*.6)} 106 S${gx-8} 96 ${gx} ${gy+10}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="4 7" opacity=".7"/><circle cx="${gx}" cy="${gy}" r="26" fill="url(#hgl)" class="brt"/><path d="M${gx} ${gy-11} l3.2 7 7.6 .9 -5.6 5.2 1.5 7.5 -6.7 -3.8 -6.7 3.8 1.5 -7.5 -5.6 -5.2 7.6 -.9Z" fill="#ffd84a" stroke="#fff3a8" stroke-width="1" class="fk"/>`},
+   week:()=>{let q=`<path d="M0 34 Q${W/2} 78 ${W} 34" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/>`;const C=['#ff7aa8','#ffc34d','#b48cff','#ff8a5c','#6fd0ff','#7be0a6','#ffa6e0'];for(let i=0;i<7;i++){const t=(i+1)/8,x=W*t,y=(1-t)*(1-t)*34+2*t*(1-t)*56+t*t*34;q+=`<g class="fl" style="transform-origin:${x.toFixed(0)}px ${y.toFixed(0)}px;animation-delay:${-i*.5}s"><path d="M${(x-9).toFixed(1)} ${y.toFixed(1)} L${(x+9).toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${(y+20).toFixed(1)}Z" fill="${C[i]}"/><path d="M${(x-9).toFixed(1)} ${y.toFixed(1)} L${(x+9).toFixed(1)} ${y.toFixed(1)} L${(x+4).toFixed(1)} ${(y+7).toFixed(1)} L${(x-9).toFixed(1)} ${(y+3).toFixed(1)}Z" fill="#fff" opacity=".22"/></g>`}return q}};
+  if(kind&&FGK[kind])o+=FGK[kind]();else{
   // maison
   const lit=night||eve,wf=lit?'#ffd36b':'#b9dcf7';
   o+=`<g transform="translate(58 96)"><ellipse cx="6" cy="15" rx="34" ry="4" fill="#000" opacity=".25"/>${lit?`<circle cx="-13" cy="-5" r="20" fill="url(#hwn)" class="wn"/><circle cx="13" cy="-5" r="20" fill="url(#hwn)" class="wn" style="animation-delay:-1.4s"/>`:''}<rect x="-22" y="-16" width="44" height="30" fill="#f4e4c8"/><rect x="6" y="-16" width="16" height="30" fill="#000" opacity="${night?.28:eve?.16:.08}"/><path d="M-28 -14 L0 -36 L28 -14Z" fill="#c9604a"/><path d="M0 -36 L28 -14 L8 -14Z" fill="#000" opacity=".16"/><rect x="-6" y="-2" width="12" height="16" rx="2" fill="#8a5a3a"/><rect x="-18" y="-10" width="9" height="9" rx="1.5" fill="${wf}"/><rect x="9" y="-10" width="9" height="9" rx="1.5" fill="${wf}"/><rect x="12" y="-34" width="7" height="14" fill="#a0523f"/>${lit?'':`<path d="M-17 -9 L-11 -9 L-17 -3Z" fill="#fff" opacity=".5"/>`}</g>`;
   if(lit)o+=`<g class="smk"><circle cx="${58+16}" cy="58" r="3" fill="#fff" opacity=".22"/><circle cx="${58+19}" cy="52" r="4" fill="#fff" opacity=".14"/></g>`;
+  }
   // fleurs
   const COL=[['#ff7aa8','#ffd1e0'],['#ffc34d','#fff0b8'],['#b48cff','#e4d6ff'],['#ff8a5c','#ffd2bd'],['#6fd0ff','#d3f2ff'],['#ff6b6b','#ffc5c5'],['#7be0a6','#d1f7e2'],['#ffa6e0','#ffe0f4']];
   COL.forEach((c,i)=>{o=o.replace('</defs>',`<radialGradient id="hp${i}" cx=".5" cy=".75"><stop offset="0" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></radialGradient></defs>`)});
   const x0=140,x1=W-25,gap=n>1?Math.min(60,(x1-x0)/(n-1)):0,sx0=n>1?x0+((x1-x0)-gap*(n-1))/2:(x0+x1)/2;
-  H.forEach((h,i)=>{const on=d.h&&d.h[h.id],x=Math.round(sx0+gap*i),ci=i%COL.length,c=COL[ci],hh=on?58+(i%3)*9:28,y=134,dur=(3.8+(i%4)*.7).toFixed(1);
+  if(!kind)H.forEach((h,i)=>{const on=d.h&&d.h[h.id],x=Math.round(sx0+gap*i),ci=i%COL.length,c=COL[ci],hh=on?58+(i%3)*9:28,y=134,dur=(3.8+(i%4)*.7).toFixed(1);
     o+=`<ellipse cx="${x+5}" cy="${y+1}" rx="${on?13:8}" ry="2.6" fill="#000" opacity=".28"/>`;
     o+=`<g class="fl" style="animation-delay:${(-i*.9).toFixed(1)}s;animation-duration:${dur}s"><g${on?' class="bloom"':''}><path d="M${x} ${y} Q${x+3} ${y-hh/2} ${x} ${y-hh}" stroke="#2f8a48" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M${x+1} ${y} Q${x+4} ${y-hh/2} ${x+1} ${y-hh}" stroke="#7bd58a" stroke-width=".8" fill="none" opacity=".6"/><path d="M${x} ${y-hh*.35} q-9 -2 -12 -9 q9 0 12 9Z" fill="#4fb062"/><path d="M${x} ${y-hh*.55} q9 -2 12 -9 q-9 0 -12 9Z" fill="#5cc070"/>`;
     if(on){const cy=y-hh;o+=`<circle cx="${x}" cy="${cy}" r="22" fill="url(#hgl)" class="brt" style="animation-delay:${(-i*.6).toFixed(1)}s" opacity=".55"/>`;
@@ -725,9 +735,10 @@ function heroSvg(W){
   o+=`<rect width="${W}" height="150" fill="url(#hvg)"/>`;
   return o+'</svg>';
 }
+function tabBanner(t){const T={week:['Agenda','Ta semaine, jour par jour'],sport:['Sport','Bouge, progresse, recommence'],money:['Finances','Ton argent, en clair'],year:['2027','Là où tu vas']}[t];return `<div class="hscene tabb ${ui().anim?'':'calm'}" data-k="${t}">${heroSvg(600,t)}<div class="hsg"><small>${T[1]}</small>${T[0]}</div></div>`}
 function heroScene(hello,sub0){return `<div class="hscene ${ui().anim?'':'calm'}">${heroSvg(600)}<div class="hsg"><small>${sub0}</small>${hello}</div></div>`}
 function heroFit(){document.querySelectorAll('.hscene').forEach(el=>{
-  const red=()=>{const cw=el.clientWidth,ch=el.clientHeight;if(!cw||!ch)return;const W=Math.max(360,Math.round(cw/ch*150/20)*20);if(el._w===W)return;el._w=W;const sv=el.querySelector('svg');if(sv)sv.outerHTML=heroSvg(W)};
+  const red=()=>{const cw=el.clientWidth,ch=el.clientHeight;if(!cw||!ch)return;const W=Math.max(360,Math.round(cw/ch*150/20)*20);if(el._w===W)return;el._w=W;const sv=el.querySelector('svg');if(sv)sv.outerHTML=heroSvg(W,el.dataset.k)};
   if(!el._ro&&window.ResizeObserver){el._ro=new ResizeObserver(red);el._ro.observe(el)}red()})}
 function hero(){
   const dt=parseKey(cur),isT=cur===TODAY(),d=getD(cur),pct=score(cur);
@@ -1403,6 +1414,22 @@ function fxFete(id,R){
 }
 const GAME=()=>ui().mode==='jeu';
 function modeBar(){const m=GAME()?'jeu':'simple';return `<div class="modebar"><div class="chips"><button class="chip ${m==='simple'?'on':''}" data-a="uimode" data-k="simple">Essentiel</button><button class="chip ${m==='jeu'?'on':''}" data-a="uimode" data-k="jeu">Avec le jeu</button><button class="chip" data-a="tcfg" aria-label="Choisir les cartes affichées">⚙ Cartes</button></div>${GAME()?'':'<span class="mini" style="font-weight:400">Défis, étoiles, arbre et succès sont masqués, ils continuent de compter en coulisses.</span>'}</div>`}
+let TABT=[];
+const TILED=['week','sport','money','year'];
+const TT=()=>tab==='today'?TILES:TABT;
+const cfg=()=>tab==='today'?ui():((ui().tabs||{})[tab]||{});
+const setCfg=p=>{if(tab==='today')setUi(p);else{const t=Object.assign({},ui().tabs||{});t[tab]=Object.assign({},t[tab]||{},p);setUi({tabs:t})}};
+const TABNAME={week:'Agenda',sport:'Sport',money:'Finances',year:'2027',today:'Aujourd’hui'};
+function tabGrid(html){
+  const parts=html.split(/(?=<section class="card)/),pre=/^\s*<section/.test(parts[0])?'':parts.shift();
+  const used=new Set();TABT=parts.map((h,i)=>{
+    const m=h.match(/<div class="lab"[^>]*><i>[^<]*<\/i>([^<]*)/),title=m?m[1].trim():'';
+    const sw=(h.match(/^<section class="card s(\d+)"/)||[])[1];
+    let id=title&&!/\d/.test(title)?'t-'+title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'c'+i;
+    if(used.has(id)||!id)id='c'+i;used.add(id);
+    return{id,n:(i===0&&tab==='week')?'Semaine':(title||'Carte '+(i+1)),f:()=>h,w0:sw?+sw:12}});
+  const hid=cfg().hidden||[];
+  return pre+tabBanner(tab)+'<div class="tbar"><button class="chip" data-a="tcfg" aria-label="Choisir les cartes affichées">⚙ Cartes</button></div><div class="tgrid">'+tileOrder().map(id=>TT().find(t=>t.id===id)).filter(t=>!hid.includes(t.id)).map(t=>tagTile(t.f(),t.id)).join('')+'</div>'}
 const TILES=[
  {id:'hero',n:'Bonjour et score du jour',f:()=>hero(),keep:1},
  {id:'wx',n:'Météo',f:()=>wxCard()+wxAsk()},
@@ -1425,16 +1452,16 @@ const TILES=[
  {id:'balance',n:'Équilibre de vie',f:()=>balanceCard()},
  {id:'line',n:'Une ligne par jour',f:()=>lineCard()}];
 const HALF0=['quests','weekly'];
-const halfList=()=>ui().half||HALF0;
-const tileLay=id=>{const t=TILES.find(x=>x.id===id);if(!t)return{x:0,w:12};const L=(ui().lay||{})[id];if(L)return{x:L.x||0,w:L.w||12};return{x:0,w:halfList().includes(id)?6:12}};
+const halfList=()=>tab==='today'?(ui().half||HALF0):[];
+const tileLay=id=>{const t=TT().find(x=>x.id===id);if(!t)return{x:0,w:12};const L=(cfg().lay||{})[id];if(L)return{x:L.x||0,w:L.w||12};return{x:0,w:(tab!=='today'&&innerWidth<=700)?12:(t.w0||(halfList().includes(id)?6:12))}};
 const wlabel=w=>({12:'Large',8:'2/3',6:'Demi',4:'1/3',3:'1/4'}[w]||w+'/12');
 const tagTile=(html,id)=>{if(!html)return '';const m=html.match(/^\s*<\w+[^>]*>/);if(!m)return html;
   let open=m[0].replace(/^(\s*<\w+)/,'$1 data-tile="'+id+'"');
-  const L=tileLay(id),tk=TILES.find(x=>x.id===id);
+  const L=tileLay(id),tk=TT().find(x=>x.id===id);
   open=open.replace(/>$/,' data-w="'+L.w+'" data-x="'+L.x+'">');
   return open+'<button class="tgrip" aria-label="Déplacer cette carte" title="Glisse pour déplacer">•••</button>'+('<button class="tgrow" aria-label="Changer la largeur de la carte (flèches gauche et droite)" title="Glisse pour changer la largeur"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M11 4L4 11M11 8L8 11"/></svg></button>')+html.slice(m[0].length)};
-function tileOrder(){const o=(ui().order||[]).filter(id=>TILES.some(t=>t.id===id));TILES.forEach(t=>{if(!o.includes(t.id)){
-  const i=TILES.indexOf(t);let at=-1;for(let j=i-1;j>=0;j--){const k=o.indexOf(TILES[j].id);if(k>=0){at=k;break}}o.splice(at+1,0,t.id)}});return o}
+function tileOrder(){const T=TT(),o=(cfg().order||[]).filter(id=>T.some(t=>t.id===id));T.forEach(t=>{if(!o.includes(t.id)){
+  const i=T.indexOf(t);let at=-1;for(let j=i-1;j>=0;j--){const k=o.indexOf(T[j].id);if(k>=0){at=k;break}}o.splice(at+1,0,t.id)}});return o}
 function today(){
   const g=GAME(),hid=ui().hidden||[];let out=modeBar()+'<div class="tgrid">';
   tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).forEach(t=>{
@@ -2033,7 +2060,7 @@ function tileAttach(){
 function tileCommitOrder(els,lay){
   const ids=[];els.forEach(x=>{if(!ids.includes(x.dataset.tile))ids.push(x.dataset.tile)});
   const o=tileOrder(),slots=[];o.forEach((id,i)=>{if(ids.includes(id))slots.push(i)});
-  slots.forEach((pos,k)=>{o[pos]=ids[k]});setUi(lay?{order:o,lay}:{order:o})}
+  slots.forEach((pos,k)=>{o[pos]=ids[k]});setCfg(lay?{order:o,lay}:{order:o})}
 function tileFrame(){const d=tdrag;if(!d)return;const c=d.card,g=c.parentNode;
   if(d.py<80)scrollBy(0,-16);else if(d.py>innerHeight-80)scrollBy(0,16);
   const gr=g.getBoundingClientRect(),geo=tileGeom(g),w=tileEff(c);
@@ -2075,16 +2102,16 @@ document.addEventListener('pointermove',e=>{
     if(String(w)!==c.dataset.w){c.dataset.w=String(w);let x=+c.dataset.x||0;if(w===12)x=0;else if(x>0&&x+w>13)x=13-w;c.dataset.x=String(x);tileLayout()}}},{passive:false});
 const tileEnd=e=>{
   if(trz&&e.pointerId===trz.id){const c=trz.card;c.classList.remove('trz');document.body.classList.remove('dragging');tileGuides(false);trz=null;
-    const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};setUi({lay});return}
+    const lay=Object.assign({},cfg().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};setCfg({lay});return}
   if(!tdrag||e.pointerId!==tdrag.id)return;cancelAnimationFrame(tdrag.raf);const c=tdrag.card,order=tdrag.order;c.classList.remove('tdrag');c.style.transform='';document.body.classList.remove('dragging');tileGuides(false);tdrag=null;
-  const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};
+  const lay=Object.assign({},cfg().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};
   tileCommitOrder(order,lay);const g=c.parentNode;order.forEach(e=>g.appendChild(e));tileLayout()};
 document.addEventListener('pointerup',tileEnd);document.addEventListener('pointercancel',tileEnd);
 window.addEventListener('resize',tileSched);
 let scW=0,scT=0;window.addEventListener('resize',()=>{clearTimeout(scT);scT=setTimeout(()=>{const v=document.documentElement.clientWidth;if(Math.abs(v-scW)>80){scW=v;applyTheme()}},250)});
 document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('.tgrow');if(!r||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
   e.preventDefault();const t=r.closest('[data-tile]').dataset.tile,L=tileLay(t);let w=Math.max(3,Math.min(12,L.w+(e.key==='ArrowRight'?1:-1)));
-  const lay=Object.assign({},ui().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setUi({lay});render();const n=document.querySelector('[data-tile="'+t+'"] .tgrow');if(n)n.focus()});
+  const lay=Object.assign({},cfg().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setCfg({lay});render();const n=document.querySelector('[data-tile="'+t+'"] .tgrow');if(n)n.focus()});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.tgrip');if(!g)return;
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const t=g.closest('[data-tile]').dataset.tile;act.tmove({dataset:{t,d:e.key==='ArrowUp'?'-1':'1'}});const n=document.querySelector('[data-tile="'+t+'"] .tgrip');if(n){n.focus();n.scrollIntoView({block:'center'})}}});
 
@@ -2174,12 +2201,12 @@ function modal2(){
       <div class="tcl">${days.map((k,i)=>{const v=getD(k).steps;return `<div class="tcr"><span>${i===0?'Aujourd’hui':i===1?'Hier':dfr(k)}</span><span class="sp"></span><input type="text" inputmode="numeric" data-stk="${k}" value="${v?v:''}" placeholder="0" style="width:110px;text-align:right"></div>`}).join('')}</div>
       <div class="fld"><span class="mini">Objectif quotidien (pas)</span><input type="text" inputmode="numeric" id="stp-goal" value="${SG()}"></div>
       <div class="row"><button class="btn" data-a="closemodal">Annuler</button><span class="sp"></span><button class="btn pri" data-a="stpsave">Enregistrer</button></div></div></div>`;return true}
-  if(tcfg){const g=GAME(),hid=ui().hidden||[];
+  if(tcfg){const g=GAME(),hid=cfg().hidden||[];
     el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Cartes affichées">
-      <div class="lab" style="margin:0">Cartes de la page d’accueil</div>
+      <div class="lab" style="margin:0">Cartes : ${tab==='today'?'page d’accueil':TABNAME[tab]}</div>
       <div class="mini" style="font-weight:400;line-height:1.5">Pour déplacer une carte, attrape la poignée <b>•••</b> en haut et pose-la où tu veux, même à droite ou à gauche d’une autre. Pour changer sa largeur, glisse le coin en bas à droite. Ici, tu règles aussi la largeur et l’affichage de chaque carte. Masquer ne supprime rien.</div>
-      <div class="tcl">${tileOrder().map(id=>TILES.find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span><button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${wlabel(tileLay(t.id).w)}</button>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
-      <div class="row"><button class="btn" data-a="treset">Ordre d’origine</button><button class="btn" data-a="tourgo">Visite</button><span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
+      <div class="tcl">${tileOrder().map(id=>TT().find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span><button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${wlabel(tileLay(t.id).w)}</button>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
+      <div class="row"><button class="btn" data-a="treset">Ordre d’origine</button>${tab==='today'?'<button class="btn" data-a="tourgo">Visite</button>':''}<span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
   if(hrm){const h=hrm.sel&&S.habits.find(x=>x.id===hrm.sel);
     if(hrm.sel&&!h){hrm=null;el.innerHTML='';return true}
     el.innerHTML=h?`<div class="veil" data-a="closemodal"><div class="modal" role="alertdialog" aria-modal="true" aria-label="Confirmer">
@@ -2253,13 +2280,13 @@ function render(){
   if(!skipCap)document.querySelectorAll('[data-draft]').forEach(e=>{if(e.id)drafts[e.id]=e.type==='checkbox'?e.checked:e.value});skipCap=false;
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${tab===k}" data-a="tab" data-k="${k}" title="${l}">${ticon(k)}<span>${l}</span></button>`).join('');
   $('#pop').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="menuitem" aria-selected="${tab===k}" data-a="tab" data-k="${k}">${ticon(k)}<span>${l}</span></button>`).join('')+`<div class="sep"></div><button class="tab" data-a="deco" role="menuitem"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Décor</span></button>`;
-  const body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();
+  let body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();if(TILED.includes(tab))body=tabGrid(body);
   const ap=$('#app');ap.classList.toggle('enter',animNext);clearTimeout(enT);if(animNext)enT=setTimeout(()=>ap.classList.remove('enter'),2600);
   const doCu=animNext&&!document.documentElement.classList.contains('calm');animNext=false;
   const keepY=(tab===lastTab)?scrollY:null;lastTab=tab;
   ap.innerHTML=`<div class="grid">${body}</div>`;
   if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
-  if(tab==='today')tileAttach();else if(tro)tro.disconnect();
+  if(tab==='today'||TILED.includes(tab))tileAttach();else if(tro)tro.disconnect();
   if(keepY!==null&&Math.abs(scrollY-keepY)>1)window.scrollTo(0,keepY);
   modal();drawCharts();animLevels();if(doCu)countUp();gameFx();
   $('#status').textContent=status;
@@ -2776,13 +2803,13 @@ Object.assign(act,{
   uiacc(b){setUi({accent:b.dataset.k||null})},
   uianim(b){setUi({anim:b.dataset.k==='1'})},
   tcfg(){tcfg=true;modal()},
-  treset(){setUi({order:null,hidden:[],half:null,lay:null});render();modal()},
-  tsize(b){const t=b.dataset.t,L=tileLay(t),w=[12,8,6,4,3].find(v=>v<L.w)||12;const lay=Object.assign({},ui().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setUi({lay});render();modal()},
+  treset(){setCfg({order:null,hidden:[],half:null,lay:null});render();modal()},
+  tsize(b){const t=b.dataset.t,L=tileLay(t),w=[12,8,6,4,3].find(v=>v<L.w)||12;const lay=Object.assign({},cfg().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setCfg({lay});render();modal()},
   uiwide(b){setUi({wide:b.dataset.k});render()},
-  thide(b){const h=(ui().hidden||[]).slice(),t=b.dataset.t,i=h.indexOf(t);if(i>=0)h.splice(i,1);else h.push(t);setUi({hidden:h});render();modal()},
-  tmove(b){const g=GAME(),o=tileOrder(),vis=o.filter(id=>{const t=TILES.find(x=>x.id===id);return g||!t.g});
+  thide(b){const h=(cfg().hidden||[]).slice(),t=b.dataset.t,i=h.indexOf(t);if(i>=0)h.splice(i,1);else h.push(t);setCfg({hidden:h});render();modal()},
+  tmove(b){const g=GAME(),o=tileOrder(),vis=o.filter(id=>{const t=TT().find(x=>x.id===id);return g||!t.g});
     const t=b.dataset.t,d=+b.dataset.d,vi=vis.indexOf(t),vj=vi+d;if(vi<0||vj<0||vj>=vis.length)return;
-    const a=o.indexOf(t),c=o.indexOf(vis[vj]);o.splice(a,1);o.splice(c,0,t);setUi({order:o});render()},
+    const a=o.indexOf(t),c=o.indexOf(vis[vj]);o.splice(a,1);o.splice(c,0,t);setCfg({order:o});render()},
   steps(){const e=$('#stepsin'),n=parseInt(String(e&&e.value||'').replace(/[\s\u202f.,]/g,''),10);if(isFinite(n)&&n>=0&&n<=200000){stepsSet(cur,n);commit()}},
   stepsedit(){stp={g:SG()};modal()},
   stpsave(){if(!stp)return;const goal=parseInt(String(($('#stp-goal')||{}).value||'').replace(/[\s\u202f.,]/g,''),10);if(isFinite(goal)&&goal>=1000&&goal<=100000)S.stepGoal=goal;
