@@ -2278,9 +2278,9 @@ function countUp(){
   requestAnimationFrame(step)
 }
 let lastTab=null;
-function animSnap(){const els=document.querySelectorAll('#app *'),idx=new Map(),out=[];els.forEach((e,i)=>idx.set(e,i));
+function animSnap(){if(!document.getAnimations||typeof CSSAnimation==='undefined')return null;const els=document.querySelectorAll('#app *'),idx=new Map(),out=[];els.forEach((e,i)=>idx.set(e,i));
   document.getAnimations().forEach(a=>{if(!(a instanceof CSSAnimation)||!a.effect)return;const t=a.effect.target;if(!t||a.effect.pseudoElement||!idx.has(t))return;if(a.effect.getComputedTiming().iterations!==Infinity)return;out.push([idx.get(t),t.tagName+'|'+(t.getAttribute('class')||''),a.animationName,a.currentTime])});return out}
-function animRestore(sn){const els=document.querySelectorAll('#app *');sn.forEach(([i,sig,name,ct])=>{const e=els[i];if(!e||e.tagName+'|'+(e.getAttribute('class')||'')!==sig)return;e.getAnimations().forEach(a=>{if(a instanceof CSSAnimation&&a.animationName===name)a.currentTime=ct})})}
+function animRestore(sn){if(!sn||typeof CSSAnimation==='undefined')return;const els=document.querySelectorAll('#app *');sn.forEach(([i,sig,name,ct])=>{const e=els[i];if(!e||e.tagName+'|'+(e.getAttribute('class')||'')!==sig)return;e.getAnimations().forEach(a=>{if(a instanceof CSSAnimation&&a.animationName===name)a.currentTime=ct})})}
 function render(){
   if(tdrag||trz)return;
   gameTick();
