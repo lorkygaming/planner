@@ -132,6 +132,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .skynow.moon{background:radial-gradient(#fff 30%,#dfe6ff 75%);box-shadow:0 0 0 4px rgba(200,210,255,.2),0 0 16px 5px rgba(190,205,255,.5);animation:hbr 4s ease-in-out infinite}
 .skev{position:absolute;top:7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.3)}.skev.on{background:#7be0a6}
 .hscene.tabb{grid-column:1/-1;margin:0 0 12px;height:124px;border-radius:var(--radius)}@container (max-width:370px){.hscene.tabb{height:100px}}
+#scene .kfl{animation:sway 4.2s ease-in-out infinite}#scene .kst{transform-box:fill-box;transform-origin:50% 50%;animation:hfk 2.6s ease-in-out infinite}
 .tbar{grid-column:1/-1;display:flex;justify-content:flex-end;margin:0 0 10px}
 .shelf{margin:2px 0 10px;position:relative}
 .shelf .books{display:flex;align-items:flex-end;gap:3px;padding:0 6px;min-height:92px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -1429,7 +1430,7 @@ function tabGrid(html){
     if(used.has(id)||!id)id='c'+i;used.add(id);
     return{id,n:(i===0&&tab==='week')?'Semaine':(title||'Carte '+(i+1)),f:()=>h,w0:sw?+sw:12}});
   const hid=cfg().hidden||[];
-  return pre+tabBanner(tab)+'<div class="tbar"><button class="chip" data-a="tcfg" aria-label="Choisir les cartes affichées">⚙ Cartes</button></div><div class="tgrid">'+tileOrder().map(id=>TT().find(t=>t.id===id)).filter(t=>!hid.includes(t.id)).map(t=>tagTile(t.f(),t.id)).join('')+'</div>'}
+  return pre+'<div class="tbar"><button class="chip" data-a="tcfg" aria-label="Choisir les cartes affichées">⚙ Cartes</button></div><div class="tgrid">'+tileOrder().map(id=>TT().find(t=>t.id===id)).filter(t=>!hid.includes(t.id)).map(t=>tagTile(t.f(),t.id)).join('')+'</div>'}
 const TILES=[
  {id:'hero',n:'Bonjour et score du jour',f:()=>hero(),keep:1},
  {id:'wx',n:'Météo',f:()=>wxCard()+wxAsk()},
@@ -2280,7 +2281,7 @@ function render(){
   if(!skipCap)document.querySelectorAll('[data-draft]').forEach(e=>{if(e.id)drafts[e.id]=e.type==='checkbox'?e.checked:e.value});skipCap=false;
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${tab===k}" data-a="tab" data-k="${k}" title="${l}">${ticon(k)}<span>${l}</span></button>`).join('');
   $('#pop').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="menuitem" aria-selected="${tab===k}" data-a="tab" data-k="${k}">${ticon(k)}<span>${l}</span></button>`).join('')+`<div class="sep"></div><button class="tab" data-a="deco" role="menuitem"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span>Décor</span></button>`;
-  let body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();if(TILED.includes(tab))body=tabGrid(body);
+  let body={today,week:weekView,sport:sportView,money:moneyView,year:yearView,maps:mapsView,notes:notesView}[tab]();if(TILED.includes(tab))body=tabGrid(body);{const sk=TILED.includes(tab)?tab:'';if(sk!==sceneKind){sceneKind=sk;applyTheme()}}
   const ap=$('#app');ap.classList.toggle('enter',animNext);clearTimeout(enT);if(animNext)enT=setTimeout(()=>ap.classList.remove('enter'),2600);
   const doCu=animNext&&!document.documentElement.classList.contains('calm');animNext=false;
   const keepY=(tab===lastTab)?scrollY:null;lastTab=tab;
@@ -2596,6 +2597,50 @@ const hillPath=(R,y,amp)=>{let p=`M0 ${y}`;for(let x=0;x<=SW;x+=100)p+=` Q${x+50
 const pine=(x,y,h,c)=>`<path d="M${x} ${y-h} l${h*.22} ${h*.45} h-${h*.1} l${h*.2} ${h*.4} h-${h*.1} l${h*.18} ${h*.35} h-${h*.96} l${h*.18} -${h*.35} h-${h*.1} l${h*.2} -${h*.4} h-${h*.1}z" fill="${c}"/>`;
 const NIGHTOV={aube:.06,jour:0,soir:.14,nuit:.5};
 
+let sceneKind='';
+function kPal(k,th){
+  if(k==='neon')return{far:'#1d0a4a',near:'#0f0630',snow:'#bff6ff',lit:'#ff4fd8',flag:'#19e3ff',path:'#19e3ff',glow:1,c:['#ff4fd8','#19e3ff','#ffe36e','#a07bff','#5cf2c8','#ff8a5c','#ff4fd8']};
+  if(k==='nuit')return{far:'#3a3aa0',near:'#26226a',snow:'#e8ecff',lit:'#ffd36b',flag:'#ff5a6e',path:'#5a6aaa',c:['#ff7aa8','#ffc34d','#b48cff','#ff8a5c','#6fd0ff','#7be0a6','#ffa6e0']};
+  if(k==='pastel')return{far:'#d9bdf3',near:'#c2a4ea',snow:'#fff',lit:'#fff2b8',flag:'#ff7aa8',path:'#fff3d0',c:['#ff7aa8','#ffc34d','#b48cff','#ff9a6c','#6fd0ff','#7be0a6','#ffa6e0']};
+  if(k==='foret')return{far:'#2c6a48',near:'#1d4d34',snow:'#dff5e6',lit:'#f6e58a',flag:'#ffb04a',path:'#c9b27a',c:['#ffb04a','#f6e58a','#9be0b8','#ff8a6c','#c6e86a','#ffd38a','#e8a0c0']};
+  const h=th.hills||['#9bd','#7ac','#5ab'];
+  return{far:h[1],near:h[2],snow:'#fff',lit:'#ffe08a',flag:'#ff6b6b',path:'#efe0b8',c:['#ff7aa8','#ffc34d','#b48cff','#ff8a5c','#6fd0ff','#7be0a6','#ffa6e0']};
+}
+function kindLayer(kind,k,th,ph){
+  const p=kPal(k,th),R=rng(77),night=ph==='nuit',eve=ph==='soir',lit=night||eve||k==='neon',B=238;let o='';
+  const gl=p.glow?`filter="url(#kgl)"`:'';
+  o+=`<defs><filter id="kgl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  if(kind==='sport'){
+    const n=Math.max(6,Math.round(SW/140));let top=null;
+    for(let i=0;i<n;i++){const x=Math.round((i+.5)*SW/n+(R()-.5)*60),h=60+Math.round(R()*50),w=h*.95;if(!top||h>top[2])top=[x,B-h,h];
+      o+=`<path d="M${x-w} ${B} L${x} ${B-h} L${x+w} ${B}Z" fill="${p.far}" ${p.glow?`stroke="#19e3ff" stroke-width="1.4"`:''} ${gl}/><path d="M${x} ${B-h} L${x+w} ${B} L${x+w*.2} ${B}Z" fill="#000" opacity=".22"/>`;
+      if(!p.glow)o+=`<path d="M${x} ${B-h} L${x-w*.3} ${B-h*.64} L${x-w*.1} ${B-h*.7} L${x} ${B-h*.58} L${x+w*.12} ${B-h*.7} L${x+w*.3} ${B-h*.64}Z" fill="${p.snow}" opacity=".95"/>`}
+    o+=`<g class="kfl" style="transform-origin:${top[0]}px ${top[1]}px"><path d="M${top[0]} ${top[1]} V${top[1]-22}" stroke="${p.glow?'#fff':'#5a4a3a'}" stroke-width="1.6"/><path d="M${top[0]} ${top[1]-22} l14 5 -14 5Z" fill="${p.flag}"/></g>`;
+  }else if(kind==='money'){
+    const n=Math.max(10,Math.round(SW/36));
+    for(let i=0;i<n;i++){const x=Math.round(SW*.12+i*(SW*.8)/n),h=24+Math.round((i/n)**1.3*100+R()*14),w=24;
+      o+=`<rect x="${x}" y="${B-h}" width="${w}" height="${h}" rx="2" fill="${p.far}" ${p.glow?`stroke="${p.c[1]}" stroke-width="1.2"`:''} ${gl}/><rect x="${x+w*.62}" y="${B-h}" width="${w*.38}" height="${h}" fill="#000" opacity=".2"/>`;
+      for(let y=B-h+6;y<B-6;y+=10)for(let c=0;c<3;c++)if(R()>.4)o+=`<rect x="${x+3+c*7}" y="${y}" width="4" height="5" rx=".8" fill="${lit?p.lit:'#fff'}" opacity="${lit?.9:.55}"/>`}
+    [0,1,2].forEach(i=>{const x=Math.round(SW*(.3+i*.2));o+=`<g class="kst" style="animation-delay:${-i*1.1}s"><circle cx="${x}" cy="${96+i*12}" r="7" fill="#ffd23a" stroke="#e0a21a" stroke-width="1.4"/><text x="${x}" y="${99+i*12}" font-size="9" text-anchor="middle" fill="#a8700f" font-weight="700">€</text></g>`});
+  }else if(kind==='year'){
+    const gx=Math.round(SW*.74),gy=96,pa=`M${Math.round(SW*.3)} 270 C${Math.round(SW*.45)} 236 ${Math.round(SW*.4)} 214 ${Math.round(SW*.58)} 206 S${gx-10} 196 ${gx} ${gy+14}`;
+    o+=`<path d="${pa}" fill="none" stroke="${p.path}" stroke-width="12" stroke-linecap="round" opacity=".9" ${gl}/><path d="${pa}" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="6 10" opacity=".75"/>`;
+    o+=`<circle cx="${gx}" cy="${gy}" r="46" fill="#ffe27a" opacity=".22" class="kst"/><path class="kst" d="M${gx} ${gy-17} l4.6 10 10.8 1.3 -8 7.4 2.1 10.7 -9.5 -5.4 -9.5 5.4 2.1 -10.7 -8 -7.4 10.8 -1.3Z" fill="#ffd84a" stroke="#fff3a8" stroke-width="1.2"/>`;
+  }else if(kind==='week'){
+    const pa=`M-10 40 Q${SW/2} 100 ${SW+10} 40`;o+=`<path d="${pa}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>`;
+    for(let i=0;i<7;i++){const t=(i+1)/8,x=SW*t,y=(1-t)*(1-t)*40+2*t*(1-t)*70+t*t*40;
+      o+=`<g class="kfl" style="transform-origin:${x.toFixed(0)}px ${y.toFixed(0)}px;animation-delay:${-i*.5}s"><path d="M${(x-11).toFixed(1)} ${y.toFixed(1)} L${(x+11).toFixed(1)} ${y.toFixed(1)} L${x.toFixed(1)} ${(y+26).toFixed(1)}Z" fill="${p.c[i]}"/><path d="M${(x-11).toFixed(1)} ${y.toFixed(1)} L${(x+11).toFixed(1)} ${y.toFixed(1)} L${(x+5).toFixed(1)} ${(y+9).toFixed(1)} L${(x-11).toFixed(1)} ${(y+4).toFixed(1)}Z" fill="#fff" opacity=".25"/></g>`}
+  }
+  return o;
+}
+function barWin(kind,ph){
+  const lit=ph==='nuit'||ph==='soir',c='#0b0f20';
+  if(kind==='sport')return `<path d="M438 176 L470 126 L486 148 L520 100 L556 150 L578 128 L628 176Z" fill="${c}" opacity=".85"/><path d="M520 100 l-10 16 8 -4 6 6 4 -6 8 4Z" fill="#dfe6ff" opacity=".9"/><path d="M520 100 V84" stroke="#dfe6ff" stroke-width="1.2"/><path d="M520 84 l9 3.5 -9 3.5Z" fill="#ff5a6e" class="kfl" style="transform-origin:520px 84px"/>`;
+  if(kind==='year')return `<path d="M438 176 Q500 150 560 158 T628 150 V176Z" fill="${c}" opacity=".85"/><path d="M470 176 Q520 150 580 120" stroke="#e9d9b0" stroke-width="4" fill="none" opacity=".6"/><path class="kst" d="M586 104 l3 6.5 7 .8 -5.2 4.8 1.4 7 -6.2 -3.5 -6.2 3.5 1.4 -7 -5.2 -4.8 7 -.8Z" fill="#ffd84a"/>`;
+  if(kind==='week')return `<path d="M438 176 V150 H470 V132 H500 V150 H540 V138 H580 V150 H628 V176Z" fill="${c}" opacity=".8"/><path d="M438 56 Q533 92 628 56" stroke="#fff" stroke-opacity=".6" fill="none"/>`+['#ff7aa8','#ffc34d','#6fd0ff','#7be0a6','#b48cff'].map((cl,i)=>{const t=(i+1)/6,x=438+190*t,y=(1-t)*(1-t)*56+2*t*(1-t)*74+t*t*56;return `<path class="kfl" style="transform-origin:${x}px ${y}px;animation-delay:${-i*.5}s" d="M${x-6} ${y} L${x+6} ${y} L${x} ${y+15}Z" fill="${cl}"/>`}).join('');
+  let h=`<path d="M438 176 V150 H460 V132 H482 V150 H500 V120 H526 V150 H550 V138 H580 V150 H628 V176Z" fill="${c}" opacity=".8"/>`;
+  if(kind==='money'){h=`<path d="M438 176 V140 H456 V116 H478 V146 H498 V100 H524 V130 H548 V84 H576 V120 H600 V96 H628 V176Z" fill="${c}" opacity=".85"/>`;for(let i=0;i<14;i++)h+=`<rect x="${444+i*13}" y="${100+(i*37)%60}" width="3" height="3" fill="${lit?'#ffd36b':'#cfe6ff'}" opacity=".85"/>`}
+  return h}
 function sceneSVG(u,th){
   const vw=document.documentElement.clientWidth||innerWidth||800,hh=innerWidth<=700?235:290;
   SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;
@@ -2611,6 +2656,7 @@ function sceneSVG(u,th){
     }else if(k==='pastel')o+=pastelScene(ph,w,R);
     else if(k==='foret')o+=foretScene(ph,w,R);
     else o+=seasonScene(th,k,ph,w,R);
+    if(sceneKind)o+=kindLayer(sceneKind,k,th,ph);
     o+=`<rect width="${SW}" height="270" fill="#0a0d2e" opacity="${NIGHTOV[ph]*(k==='nuit'?0:1)}"/>`;
     if(k==='pastel'&&(ph==='nuit'||ph==='soir'))o+=`<g class="cel" transform="translate(${OX} 0)"><rect x="306" y="160" width="12" height="12" rx="2" fill="#ffe08a"/><rect x="324" y="160" width="12" height="12" rx="2" fill="#ffe08a"/></g>`;
     const fx=precip(w,RP,night);
@@ -2667,6 +2713,7 @@ function neonScene(th,ph,w,R,RP){
   let x=0;o+=`<path d="M0 270 V196 `;while(x<SW){const h=Math.round(150+R()*38),wd=30+Math.round(R()*36);o+=`H${x} V${h} H${x+wd} V196 `;x+=wd}
   o+=`H${SW} V270Z" fill="#0b0620"/>`;
   for(let i=0;i<Math.round(46*SK);i++)o+=`<rect x="${Math.round(R()*(SW-10))}" y="${Math.round(160+R()*30)}" width="3" height="3" fill="${R()>.5?'#19e3ff':'#ff4fd8'}" opacity=".8"/>`;
+  if(sceneKind)o+=kindLayer(sceneKind,'neon',th,ph);
   o+=`<rect y="196" width="${SW}" height="74" fill="#0d0526"/><g stroke="#19e3ff" stroke-opacity=".55" stroke-width="1">`;
   {const hn=Math.ceil(SW/190)+3;for(let i=-hn;i<=hn;i++)o+=`<line x1="${SW/2+i*14}" y1="196" x2="${SW/2+i*95}" y2="270"/>`}
   o+=`</g><g stroke="#ff4fd8" stroke-opacity=".6" stroke-width="1">`;[200,206,216,230,250,268].forEach(y=>{o+=`<line x1="0" y1="${y}" x2="${SW}" y2="${y}"/>`});
@@ -2684,7 +2731,7 @@ function barScene(th,ph,w,R,RP){
   if(ph==='nuit'&&(w==='clair'||w==='nuageux')){for(let i=0;i<14;i++)o+=`<circle cx="${438+Math.round(R()*190)}" cy="${40+Math.round(R()*70)}" r="1" fill="#fff" opacity=".8"/>`}
   const cn={clair:1,nuageux:3,pluie:3,orage:3,neige:3,brouillard:2}[w],cc=ph==='nuit'?'#3a4062':w==='orage'?'#4b5068':'#cfd6e2';
   for(let i=0;i<cn;i++)o+=`<g transform="translate(430 ${50+i*20}) scale(.8)" opacity=".85"><g style="animation:drift ${70+i*20}s linear ${-i*25}s infinite" fill="${cc}"><circle cx="22" cy="26" r="16"/><circle cx="44" cy="16" r="21"/><circle cx="68" cy="25" r="16"/></g></g>`;
-  o+=`<path d="M438 176 V150 H460 V132 H482 V150 H500 V120 H526 V150 H550 V138 H580 V150 H628 V176Z" fill="#0b0f20" opacity=".8"/>`;
+  o+=barWin(sceneKind,ph);
   if(w!=='clair'&&w!=='nuageux'){const fx=precip(w,RP,ph==='nuit');o+=`<g class="fx" transform="translate(438 40) scale(.24 .5)">${fx}</g>`}
   o+=`</g><rect x="530" y="40" width="4" height="136" fill="#4a2c17"/><rect x="438" y="104" width="190" height="4" fill="#4a2c17"/>`;
   [[24,100],[24,156]].forEach(([x,y])=>{o+=`<rect x="${x}" y="${y}" width="390" height="7" rx="2" fill="#7a4e26"/>`});
