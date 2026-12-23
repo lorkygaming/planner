@@ -209,6 +209,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .tgrip{position:absolute;top:0;left:50%;transform:translateX(-50%);width:76px;height:30px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--mute);font:700 13px/1 var(--mono,monospace);letter-spacing:3px;opacity:.4;touch-action:none;cursor:grab;z-index:6;padding:0;-webkit-tap-highlight-color:transparent}.tgrip:hover,.tgrip:focus-visible{opacity:.95}.tgrip:focus-visible{outline:2px solid var(--accent,#8c96ff);border-radius:10px}[data-tile]{position:relative}.tdrag{z-index:60;box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:.97;transition:none!important;outline:2px solid var(--accent,#8c96ff);outline-offset:-2px;border-radius:24px}.tdrag .tgrip{cursor:grabbing;opacity:1}body.dragging{touch-action:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
 .tgrid{grid-column:1/-1;position:relative;min-height:40px}
 .tgrid>[data-tile]{position:absolute;top:0;left:0;min-width:0;container-type:inline-size;box-sizing:border-box}
+.tgrid.guides{background-image:repeating-linear-gradient(90deg,rgba(140,150,255,.13) 0 var(--cw),transparent var(--cw) var(--pitch));background-size:calc(var(--pitch)*12) 100%;background-repeat:no-repeat;border-radius:8px}
 .tgrid.rdy>[data-tile]{transition:left .22s ease,top .22s ease,width .22s ease}
 .tgrid>[data-tile].tdrag,.tgrid>[data-tile].trz{transition:none!important}
 .tgrow{position:absolute;right:3px;bottom:3px;width:28px;height:28px;border:0;background:none;color:var(--mute);opacity:.35;cursor:nwse-resize;touch-action:none;z-index:6;padding:0;display:flex;align-items:flex-end;justify-content:flex-end}
@@ -1807,6 +1808,7 @@ function tilePack(items,geo){
     for(let k=s-1;k<s-1+w;k++)top[k]=r+it.h+TGAP;
     H=Math.max(H,r+it.h)});
   return{out,H}}
+function tileGuides(on){const g=document.querySelector('.tgrid');if(!g)return;if(on&&innerWidth>940){const geo=tileGeom(g);g.style.setProperty('--cw',geo.cw+'px');g.style.setProperty('--pitch',geo.pitch+'px');g.classList.add('guides')}else g.classList.remove('guides')}
 const tileEls=()=>[...document.querySelectorAll('.tgrid>[data-tile]')];
 function tileLayout(order){
   const g=document.querySelector('.tgrid');if(!g)return;const geo=tileGeom(g);if(geo.W<=0)return;
@@ -1838,7 +1840,10 @@ function tileFrame(){const d=tdrag;if(!d)return;const c=d.card,g=c.parentNode;
   for(let i=0;i<=others.length;i++){const seq=others.slice();seq.splice(i,0,c);
     for(const x of xs){
       const items=seq.map(e=>({w:tileEff(e),x:e===c?x:(+e.dataset.x||0),h:d.hs.get(e)}));
-      const t=tilePack(items,geo).out[i].top,dd=Math.abs(t-wantTop)+(fixed?34*Math.abs(x-xw):0);
+      const pk=tilePack(items,geo),t=pk.out[i].top;let dd=Math.abs(t-wantTop)+(fixed?34*Math.abs(x-xw):0);
+      if(fixed){let bo=0;if(x===1||x+w===13)bo=-25;
+        let nm=0;for(let k=0;k<items.length;k++){if(k===i)continue;const o=pk.out[k],al=(o.s===x||o.s+items[k].w===x+w);if(Math.abs(o.top-t)<500&&al)nm++;if(al&&Math.abs(o.top+items[k].h+TGAP-t)<3)nm+=3}
+        dd+=Math.min(bo,-35*Math.min(nm,4))}
       if(dd<bd-.5){bd=dd;best=i;bx=x}}}
   const x=bx;
   const seq=others.slice();seq.splice(best,0,c);
@@ -1851,21 +1856,21 @@ function tileFrame(){const d=tdrag;if(!d)return;const c=d.card,g=c.parentNode;
 document.addEventListener('pointerdown',e=>{
   const rz=e.target.closest&&e.target.closest('.tgrow');
   if(rz){const card=rz.closest('[data-tile]');if(!card)return;e.preventDefault();try{rz.setPointerCapture(e.pointerId)}catch(x){}
-    trz={card,id:e.pointerId};card.classList.add('trz');document.body.classList.add('dragging');return}
+    trz={card,id:e.pointerId};card.classList.add('trz');document.body.classList.add('dragging');tileGuides(true);return}
   const g=e.target.closest&&e.target.closest('.tgrip');if(!g)return;
   const card=g.closest('[data-tile]');if(!card)return;e.preventDefault();try{g.setPointerCapture(e.pointerId)}catch(x){}
   const r=card.getBoundingClientRect(),order=tileEls();
   tdrag={card,g,id:e.pointerId,px:e.clientX,py:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,raf:0,order,hs:new Map(order.map(x=>[x,x.offsetHeight]))};
-  card.classList.add('tdrag');document.body.classList.add('dragging');tdrag.raf=requestAnimationFrame(tileFrame)});
+  card.classList.add('tdrag');document.body.classList.add('dragging');tileGuides(true);tdrag.raf=requestAnimationFrame(tileFrame)});
 document.addEventListener('pointermove',e=>{
   if(tdrag&&e.pointerId===tdrag.id){tdrag.px=e.clientX;tdrag.py=e.clientY;e.preventDefault();return}
   if(trz&&e.pointerId===trz.id){e.preventDefault();const c=trz.card,g=c.parentNode,geo=tileGeom(g),left=g.getBoundingClientRect().left+(parseFloat(c.style.left)||0);
     let w=Math.round((e.clientX-left+TGAP)/geo.pitch);w=Math.max(3,Math.min(12,w));
     if(String(w)!==c.dataset.w){c.dataset.w=String(w);let x=+c.dataset.x||0;if(w===12)x=0;else if(x>0&&x+w>13)x=13-w;c.dataset.x=String(x);tileLayout()}}},{passive:false});
 const tileEnd=e=>{
-  if(trz&&e.pointerId===trz.id){const c=trz.card;c.classList.remove('trz');document.body.classList.remove('dragging');trz=null;
+  if(trz&&e.pointerId===trz.id){const c=trz.card;c.classList.remove('trz');document.body.classList.remove('dragging');tileGuides(false);trz=null;
     const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};setUi({lay});return}
-  if(!tdrag||e.pointerId!==tdrag.id)return;cancelAnimationFrame(tdrag.raf);const c=tdrag.card,order=tdrag.order;c.classList.remove('tdrag');c.style.transform='';document.body.classList.remove('dragging');tdrag=null;
+  if(!tdrag||e.pointerId!==tdrag.id)return;cancelAnimationFrame(tdrag.raf);const c=tdrag.card,order=tdrag.order;c.classList.remove('tdrag');c.style.transform='';document.body.classList.remove('dragging');tileGuides(false);tdrag=null;
   const lay=Object.assign({},ui().lay||{});lay[c.dataset.tile]={x:+c.dataset.x||0,w:+c.dataset.w||12};
   tileCommitOrder(order,lay);const g=c.parentNode;order.forEach(e=>g.appendChild(e));tileLayout()};
 document.addEventListener('pointerup',tileEnd);document.addEventListener('pointercancel',tileEnd);
