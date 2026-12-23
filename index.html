@@ -2294,7 +2294,7 @@ function sceneSVG(u,th){
     else if(k==='foret')o+=foretScene(ph,w,R);
     else o+=seasonScene(th,k,ph,w,R);
     o+=`<rect width="800" height="270" fill="#0a0d2e" opacity="${NIGHTOV[ph]*(k==='nuit'?0:1)}"/>`;
-    if(k==='pastel'&&(ph==='nuit'||ph==='soir'))o+=`<rect x="306" y="160" width="12" height="12" rx="2" fill="#ffe08a"/><rect x="324" y="160" width="12" height="12" rx="2" fill="#ffe08a"/>`;
+    if(k==='pastel'&&(ph==='nuit'||ph==='soir'))o+=`<g class="cel"><rect x="306" y="160" width="12" height="12" rx="2" fill="#ffe08a"/><rect x="324" y="160" width="12" height="12" rx="2" fill="#ffe08a"/></g>`;
     const fx=precip(w,RP,night);
     if(fx)o+=`<g class="fx">${fx}</g>`;
     if(SEAS[k]&&(w==='clair'||w==='nuageux')){
@@ -2314,11 +2314,11 @@ function sceneSVG(u,th){
 }
 function pastelScene(ph,w,R){
   let o='';
-  if(w==='clair'&&ph==='jour')o+=`<g fill="none" stroke-width="7" opacity=".5"><path d="M400 200 A120 120 0 0 1 640 200" stroke="#ff9ec2"/><path d="M407 200 A113 113 0 0 1 633 200" stroke="#ffd08a"/><path d="M414 200 A106 106 0 0 1 626 200" stroke="#a7e3c0"/><path d="M421 200 A99 99 0 0 1 619 200" stroke="#a9d6ff"/></g>`;
-  if(w==='clair'||w==='nuageux')o+=`<g transform="translate(236 40)"><g fill="#fff" opacity=".95"><circle cx="22" cy="28" r="18"/><circle cx="46" cy="18" r="24"/><circle cx="72" cy="28" r="18"/><rect x="6" y="28" width="82" height="18" rx="9"/></g><circle cx="38" cy="34" r="2.4" fill="#5a3d5a"/><circle cx="58" cy="34" r="2.4" fill="#5a3d5a"/><ellipse cx="31" cy="40" rx="4" ry="2.4" fill="#ff9ec2" opacity=".7"/><ellipse cx="65" cy="40" rx="4" ry="2.4" fill="#ff9ec2" opacity=".7"/><path d="M43 38 q5 5 10 0" stroke="#5a3d5a" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
+  if(w==='clair'&&ph==='jour')o+=`<g class="cel" fill="none" stroke-width="7" opacity=".5"><path d="M400 200 A120 120 0 0 1 640 200" stroke="#ff9ec2"/><path d="M407 200 A113 113 0 0 1 633 200" stroke="#ffd08a"/><path d="M414 200 A106 106 0 0 1 626 200" stroke="#a7e3c0"/><path d="M421 200 A99 99 0 0 1 619 200" stroke="#a9d6ff"/></g>`;
+  if(w==='clair'||w==='nuageux')o+=`<g class="cel" transform="translate(236 40)"><g fill="#fff" opacity=".95"><circle cx="22" cy="28" r="18"/><circle cx="46" cy="18" r="24"/><circle cx="72" cy="28" r="18"/><rect x="6" y="28" width="82" height="18" rx="9"/></g><circle cx="38" cy="34" r="2.4" fill="#5a3d5a"/><circle cx="58" cy="34" r="2.4" fill="#5a3d5a"/><ellipse cx="31" cy="40" rx="4" ry="2.4" fill="#ff9ec2" opacity=".7"/><ellipse cx="65" cy="40" rx="4" ry="2.4" fill="#ff9ec2" opacity=".7"/><path d="M43 38 q5 5 10 0" stroke="#5a3d5a" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
   o+=`<path d="${hillPath(R,176,34)}" fill="#dccbf6"/><path d="${hillPath(R,204,28)}" fill="#ffc9de"/><path d="${hillPath(R,232,20)}" fill="#bdecd0"/>`;
   [[215,216],[360,226],[560,212],[640,224],[90,214],[730,206]].forEach(([x,y],i)=>{o+=`<rect x="${x-2}" y="${y}" width="4" height="22" fill="#b98a7a"/><circle cx="${x}" cy="${y}" r="${15+i*2}" fill="${['#ff9ec2','#ffd08a','#c6a8ff'][i%3]}"/><circle cx="${x-5}" cy="${y-5}" r="3" fill="#fff" opacity=".5"/>`});
-  o+=`<g transform="translate(290 154)"><rect width="56" height="40" rx="6" fill="#fff4e0"/><path d="M-6 6 L28 -22 L62 6Z" fill="#ff8fae"/><rect x="22" y="20" width="12" height="20" rx="6" fill="#c98fb0"/><rect x="16" y="6" width="12" height="12" rx="2" fill="#bfe3ff"/><rect x="34" y="6" width="12" height="12" rx="2" fill="#bfe3ff"/></g>`;
+  o+=`<g class="cel" transform="translate(290 154)"><rect width="56" height="40" rx="6" fill="#fff4e0"/><path d="M-6 6 L28 -22 L62 6Z" fill="#ff8fae"/><rect x="22" y="20" width="12" height="20" rx="6" fill="#c98fb0"/><rect x="16" y="6" width="12" height="12" rx="2" fill="#bfe3ff"/><rect x="34" y="6" width="12" height="12" rx="2" fill="#bfe3ff"/></g>`;
   for(let i=0;i<18;i++){const x=Math.round(R()*800),y=Math.round(238+R()*26);o+=`<circle cx="${x}" cy="${y}" r="3" fill="${['#fff','#ff9ec2','#ffe08a'][i%3]}"/>`}
   return o;
 }
@@ -2330,7 +2330,7 @@ function foretScene(ph,w,R){
 }
 function seasonScene(th,k,ph,w,R){
   let o='';const hc=th.hills;
-  if(k==='ete'&&w==='clair'&&ph==='jour')o+=`<circle cx="610" cy="62" r="90" fill="#fff6b0" opacity=".25"/>`;
+  if(k==='ete'&&w==='clair'&&ph==='jour')o+=`<circle class="cel" cx="610" cy="62" r="90" fill="#fff6b0" opacity=".25"/>`;
   [[184,34],[208,26],[234,20]].forEach(([y,a],l)=>{o+=`<path d="${hillPath(R,y,a)}" fill="${hc[l]}"/>`});
   const trees=[[70,208],[240,222],[430,212],[610,224],[740,206]];
   trees.forEach(([x,y],i)=>{
@@ -2344,8 +2344,8 @@ function seasonScene(th,k,ph,w,R){
 }
 function neonScene(th,ph,w,R,RP){
   let o=skyLayer(th,ph,w,R,{noCel:1});
-  o+=`<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36e"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient></defs><circle cx="400" cy="150" r="72" fill="url(#ns)" opacity="${w==='clair'||w==='nuageux'?1:.5}"/>`;
-  for(let i=0;i<6;i++)o+=`<rect x="320" y="${150+i*11+6}" width="160" height="${2+i*1.3}" fill="${th.sky[ph][1]}"/>`;
+  o+=`<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36e"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient></defs><g class="cel"><circle cx="400" cy="150" r="72" fill="url(#ns)" opacity="${w==='clair'||w==='nuageux'?1:.5}"/>`;
+  for(let i=0;i<6;i++)o+=`<rect x="320" y="${150+i*11+6}" width="160" height="${2+i*1.3}" fill="${th.sky[ph][1]}"/>`;o+=`</g>`;
   let x=0;o+=`<path d="M0 270 V196 `;while(x<800){const h=Math.round(150+R()*38),wd=30+Math.round(R()*36);o+=`H${x} V${h} H${x+wd} V196 `;x+=wd}
   o+=`H800 V270Z" fill="#0b0620"/>`;
   for(let i=0;i<46;i++)o+=`<rect x="${Math.round(R()*790)}" y="${Math.round(160+R()*30)}" width="3" height="3" fill="${R()>.5?'#19e3ff':'#ff4fd8'}" opacity=".8"/>`;
