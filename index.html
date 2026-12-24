@@ -3296,7 +3296,7 @@ function atmo(k,ph,w){
   return o}
 let scenePh='';
 function hudScene(){
-  const cx=Math.round(SW*.8),cy=116,C='#4de1ff';
+  const nr=VW<700,cx=nr?Math.round(VX0+VW-104):Math.round(SW*.8),cy=nr?106:116,C='#4de1ff';
   const ring=(r,da,w,op,cls)=>`<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C}" stroke-width="${w}" stroke-dasharray="${da}" opacity="${op}"/>`;
   let ticks='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?86:82,r2=92;ticks+=`<line x1="${(cx+Math.cos(a)*r1).toFixed(1)}" y1="${(cy+Math.sin(a)*r1).toFixed(1)}" x2="${(cx+Math.cos(a)*r2).toFixed(1)}" y2="${(cy+Math.sin(a)*r2).toFixed(1)}" stroke="${C}" stroke-width="${i%5?.8:1.6}" opacity="${i%5?.35:.7}"/>`}
   let hex='';{const s=16,hh=s*Math.sqrt(3);for(let r=0;r<9;r++)for(let c=0;c<Math.ceil(SW/(s*3))+1;c++){const x=c*s*3+(r%2?s*1.5:0),y=r*hh/2;hex+=`M${x} ${y} l${s/2} ${-hh/2} h${s} l${s/2} ${hh/2} l${-s/2} ${hh/2} h${-s} Z `}}
