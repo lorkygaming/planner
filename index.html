@@ -653,8 +653,45 @@ async function initDb(){
 }
 
 /* ---------- événements et analyse de texte ---------- */
-const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>e.date?e.date===k:(e.days&&e.days.includes(dow)&&(!e.from||k>=e.from)))
+const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>e.date?e.date===k:(e.days&&e.days.includes(dow)&&(!e.from||k>=e.from))).concat(GC.ev.filter(e=>e.date===k))
   .sort((a,b)=>(a.time||'').localeCompare(b.time||''))};
+/* ---------- Google Agenda : lecture seule, jeton gardé dans le navigateur, rien n'est envoyé à nos serveurs ---------- */
+const GC={ev:[],t:0,on:false,busy:false,msg:'',tok:null};
+try{const g=JSON.parse(localStorage.getItem('p27.gcal')||'null');if(g){GC.ev=g.ev||[];GC.t=g.t||0;GC.on=!!g.on}}catch(e){}
+const gcSave=()=>{try{localStorage.setItem('p27.gcal',JSON.stringify({on:GC.on,t:GC.t,ev:GC.ev}))}catch(e){}};
+const gcId=()=>(window.PLANNER_CFG&&window.PLANNER_CFG.gcalClientId)||'';
+function gcGsi(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('Impossible de joindre Google.'));document.head.appendChild(s)})}
+function gcAuth(prompt){return new Promise((res,rej)=>{try{google.accounts.oauth2.initTokenClient({client_id:gcId(),scope:'https://www.googleapis.com/auth/calendar.readonly',prompt,
+  callback:r=>r&&r.access_token?res(r.access_token):rej(new Error(r&&r.error||'Connexion refusée.')),error_callback:e=>rej(new Error((e&&e.type)==='popup_closed'?'Fenêtre fermée avant la fin.':'Connexion annulée.'))}).requestAccessToken()}catch(e){rej(e)}})}
+async function gcPull(tok){
+  const H={Authorization:'Bearer '+tok},B='https://www.googleapis.com/calendar/v3/';
+  const cl=await(await fetch(B+'users/me/calendarList?minAccessRole=reader&maxResults=25',{headers:H})).json();
+  if(cl.error)throw new Error(cl.error.code===403?'L’API Google Agenda n’est pas activée sur ce projet.':(cl.error.message||'Erreur Google.'));
+  const cals=(cl.items||[]).filter(c=>c.selected!==false).slice(0,8),t0=addDays(TODAY(),-7),t1=addDays(TODAY(),150),out=[];
+  const tmin=encodeURIComponent(new Date(t0+'T00:00:00').toISOString()),tmax=encodeURIComponent(new Date(t1+'T00:00:00').toISOString());
+  for(const c of cals){let pt='';
+    for(let p=0;p<4;p++){
+      const r=await(await fetch(B+'calendars/'+encodeURIComponent(c.id)+'/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+tmin+'&timeMax='+tmax+(pt?'&pageToken='+pt:''),{headers:H})).json();
+      if(r.error)break;
+      (r.items||[]).forEach(e=>{if(e.status==='cancelled'||!e.start)return;if((e.attendees||[]).some(a=>a.self&&a.responseStatus==='declined'))return;
+        const ti=e.summary||'Sans titre';
+        if(e.start.dateTime){const d=new Date(e.start.dateTime);out.push({id:'g:'+e.id+'|'+key(d),title:ti,time:pad(d.getHours())+':'+pad(d.getMinutes()),date:key(d),g:1})}
+        else if(e.start.date){let k=e.start.date;const en=(e.end&&e.end.date)||addDays(k,1);let n=0;while(k<en&&n<14){out.push({id:'g:'+e.id+'|'+k,title:ti,time:'',date:k,g:1});k=addDays(k,1);n++}}});
+      pt=r.nextPageToken;if(!pt)break}}
+  return out}
+async function gcSync(first){
+  if(GC.busy)return;if(!gcId()){GC.msg='Pas encore activé sur cette version.';render();return}
+  GC.busy=true;GC.msg='';render();
+  try{await gcGsi();GC.tok=await gcAuth(first?'consent':'');GC.ev=await gcPull(GC.tok);GC.on=true;GC.t=Date.now();gcSave();GC.msg=GC.ev.length+' rendez-vous importés.'}
+  catch(e){GC.msg=(e&&e.message)||'Connexion impossible.'}
+  GC.busy=false;render()}
+function gcOff(){try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}GC.on=false;GC.ev=[];GC.t=0;GC.tok=null;GC.msg='Google Agenda déconnecté.';gcSave();render()}
+function gcBar(){
+  const hm=GC.t?new Date(GC.t):null,when=hm?pad(hm.getDate())+'/'+pad(hm.getMonth()+1)+' '+pad(hm.getHours())+':'+pad(hm.getMinutes()):'';
+  if(!gcId())return '';
+  return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="mute" style="font-size:12px">Google Agenda${GC.on?' · '+GC.ev.length+' rendez-vous · synchro '+when:' (lecture seule)'}</span><span class="sp"></span>
+   ${GC.on?`<button class="btn sm" data-a="gcrefresh" ${GC.busy?'disabled':''}>${GC.busy?'…':'Actualiser'}</button><button class="btn sm" data-a="gcoff">Déconnecter</button>`:`<button class="btn sm" data-a="gcon" ${GC.busy?'disabled':''}>${GC.busy?'…':'Connecter mon Google Agenda'}</button>`}</div>
+   ${GC.msg?`<div class="mute" style="font-size:12px;margin-top:4px" role="status">${esc(GC.msg)}</div>`:''}`}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const DAYW={lundi:1,lun:1,mardi:2,mar:2,mercredi:3,mer:3,jeudi:4,jeu:4,vendredi:5,ven:5,samedi:6,sam:6,dimanche:0,dim:0};
 function parseLine(raw){
@@ -816,7 +853,7 @@ function plan(){
   const grp=[['Dans la journée',e=>!e.time],['Matin',e=>e.time&&e.time<'12:00'],['Après-midi',e=>e.time>='12:00'&&e.time<'18:00'],['Soir',e=>e.time>='18:00']];
   let h='';
   grp.forEach(([n,f])=>{const l=ev.filter(f);if(!l.length)return;h+=`<div class="sec">${n}</div>`;
-    l.forEach(e=>{const on=d.done&&d.done[e.id];h+=`<div class="item ${on?'done':''}"><span class="when">${e.time||''}</span><button class="t" style="text-align:left" data-a="editev" data-id="${e.id}">${esc(e.title)}${e.days?' <span class="mute" style="font-size:11px">↻</span>':''}</button><button data-a="done" data-id="${e.id}" aria-label="Terminer">${chk(on)}</button></div>`})});
+    l.forEach(e=>{const on=d.done&&d.done[e.id];h+=`<div class="item ${on?'done':''}"><span class="when">${e.time||''}</span><button class="t" style="text-align:left" data-a="editev" data-id="${e.id}">${esc(e.title)}${e.days?' <span class="mute" style="font-size:11px">↻</span>':''}${e.g?' <span class="mute" style="font-size:11px" title="Google Agenda">G</span>':''}</button><button data-a="done" data-id="${e.id}" aria-label="Terminer">${chk(on)}</button></div>`})});
   if(!ev.length)h='<div class="empty">Rien de prévu. Ajoute une chose ci-dessous.</div>';
   const nd=ev.filter(e=>d.done&&d.done[e.id]).length;
   return `<section class="card s6">${lab('◷','Plan du jour',nd+' sur '+ev.length)}${skyBar(ev,d)}${h}
@@ -1607,14 +1644,14 @@ function weekView(){
   for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k);
     tot.h+=S.habits.filter(h=>d.h&&d.h[h.id]).length;tot.w+=d.water||0;if(d.sleep)tot.s.push(d.sleep);tot.mv+=d.move||0;tot.p+=d.pages||0;tot.ev+=ev.filter(e=>d.done&&d.done[e.id]).length;tot.evt+=ev.length;
     cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4><span>${J3[parseKey(k).getDay()]}</span><span>${parseKey(k).getDate()}</span></h4>
-      ${ev.map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''}" ${e.date?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${e.time||'journée'}${e.days?' ↻':''}</b>${esc(e.title)}</button>`).join('')}
+      ${ev.map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${e.time||'journée'}${e.days?' ↻':''}${e.g?' G':''}</b>${esc(e.title)}</button>`).join('')}
       <button class="btn sm" style="margin-top:auto" data-a="newev" data-day="${k}">+ Ajouter</button></div>`}
   const a=tot.s.length?tot.s.reduce((x,y)=>x+y,0)/tot.s.length:0;
   const a1=parseKey(m),a2=parseKey(addDays(m,6));
   return `<section class="card"><div class="row" style="margin-bottom:12px">${lab('▦','Semaine du '+a1.getDate()+' '+MOIS[a1.getMonth()]+' au '+a2.getDate()+' '+MOIS[a2.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>
     <button class="btn ic" data-a="day" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="7" aria-label="Semaine suivante">›</button></div>
     <div class="week" id="weekgrid">${cols}</div>
-    <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier.</div></section>
+    <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google sont en lecture seule.</div>${gcBar()}</section>
    <section class="card" style="margin-top:14px">${lab('Σ','La semaine en chiffres')}<div class="numbers">
     <div class="num"><div class="big">${tot.h}</div><div class="mini">habitudes cochées</div></div>
     <div class="num"><div class="big">${tot.ev}<small>/${tot.evt}</small></div><div class="mini">plans terminés</div></div>
@@ -2428,6 +2465,7 @@ const act={
   mood(b){const v=+b.dataset.n,on=getD(cur).mood!==v;justMood=on?v:null;setD(cur,{mood:on?v:0})},
   energy(b){const v=+b.dataset.n;setD(cur,{energy:getD(cur).energy===v?0:v})},
   newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
+  gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
   tournext(){if(!tour)return;if(tour.i>=tour.steps.length-1)tourEnd();else tourShow(tour.i+1)},
@@ -3487,7 +3525,7 @@ function sheet(){
      <p style="margin:0">Application personnelle d’organisation (agenda, habitudes, finances, sport, lecture…). C’est un projet amateur, gratuit, sans publicité ni but commercial. Il est fourni « en l’état », sans garantie de disponibilité ni d’absence d’erreurs.</p>
      <p style="margin:0"><b>Éditeur.</b> Projet conçu et publié par Lorky (pseudonyme), à titre personnel.</p>
      <p style="margin:0"><b>Tes données.</b> Elles sont enregistrées sur cet appareil, dans le stockage du navigateur. Si tu crées un compte, elles sont synchronisées via Firebase (Google), après avoir été chiffrées sur ton appareil avec ton mot de passe de chiffrement : sans lui, elles ne sont pas lisibles. Elles ne sont ni revendues, ni utilisées pour de la publicité. L’appli n’utilise pas de cookies publicitaires ni de suivi.</p>
-     <p style="margin:0"><b>Services utilisés.</b> GitHub Pages (hébergement du site), Firebase Authentication et Firestore (compte et synchronisation), Open-Meteo (météo : seule la ville ou la position choisie lui est envoyée, si tu actives la météo réelle), et Google si tu te connectes avec ton compte Google.</p>
+     <p style="margin:0"><b>Services utilisés.</b> GitHub Pages (hébergement du site), Firebase Authentication et Firestore (compte et synchronisation), Open-Meteo (météo : seule la ville ou la position choisie lui est envoyée, si tu actives la météo réelle), Google Agenda (si tu le connectes, en lecture seule : tes rendez-vous restent dans ton navigateur et ne passent pas par mes serveurs ; le script de connexion Google n’est chargé qu’à ce moment-là), et Google si tu te connectes avec ton compte Google.</p>
      <p style="margin:0"><b>Hébergeur.</b> Le site est hébergé par GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. Les polices d’écriture sont hébergées avec l’appli : aucune requête n’est envoyée à Google Fonts. Firebase (Google) peut traiter des données hors de l’Union européenne, dans le cadre de clauses contractuelles types.</p>
      <p style="margin:0"><b>Accessibilité.</b> L’appli respecte ton réglage système « réduire les animations » et se règle aussi dans Décor, Animations, Calme. Un défaut d’accessibilité ? Écris-moi, je corrige.</p>
      <p style="margin:0"><b>Tes droits.</b> Tu peux consulter, exporter (« Sauvegarder en fichier ») et corriger tes données à tout moment depuis l’appli. Pour demander la suppression de ton compte et des données synchronisées, ou pour toute question sur tes données, écris à l’adresse ci-dessous.</p>
