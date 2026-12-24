@@ -336,11 +336,21 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .mon .add{position:absolute;right:5px;top:4px;opacity:0;width:22px;height:22px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;line-height:1;font-size:15px;font-weight:600}
 .mon .col:hover .add,.mon .col:focus-within .add{opacity:.9}
 .agh{flex-wrap:wrap;gap:8px}.agh .btn,.agh .agseg{flex:none}.agh .btn:not(.ic),.agh .agseg{width:auto}
-@media(max-width:700px){.agh>.lab{flex:1 1 100%}.agh>.sp{display:none}.agh{gap:6px}.agh .btn.ic{width:34px;min-width:0;padding:0}.agh .btn.sm{padding-left:10px;padding-right:10px}.agh .agseg button{padding:5px 9px}.agh .agseg{margin-right:auto}}
+@media(max-width:700px){.agh>.agseg{flex:1 1 100%!important;margin-right:0!important}.agh>.agseg button{flex:1}.agh>.btn.ic:first-of-type,.agh>.agseg+.btn.ic{margin-left:auto}.agh>.lab{flex:1 1 100%}.agh>.sp{display:none}.agh{gap:6px}.agh .btn.ic{width:34px;min-width:0;padding:0}.agh .btn.sm{padding-left:10px;padding-right:10px}.agh .agseg button{padding:5px 9px}.agh .agseg{margin-right:auto}}
 .agseg{display:inline-flex;flex:none;width:auto;gap:2px;padding:2px;border-radius:999px;background:rgba(var(--fg),.06)}
 .agseg button{flex:none;padding:5px 12px;border-radius:999px;font-size:12px;background:transparent;border:0}
 .agseg button.on{background:var(--accent);color:#111}
 @media(max-width:700px){.mon{gap:3px}.mon .col{min-height:62px;padding:4px 3px}.mon .blk{font-size:0;padding:0;height:6px;width:6px;border-radius:50%;display:inline-block;margin:1px;background:var(--accent);border:0}.mon .blk b{display:none}.mon .blk.done{opacity:.35}.mon .col{flex-direction:row;flex-wrap:wrap;align-content:flex-start}.mon .col h4{width:100%}.mon .more,.mon .add{display:none}}
+.ec{box-shadow:inset 3px 0 0 var(--ec)}.item.ec{padding-left:8px;border-radius:6px}
+.modal .row>.sp{min-width:0}.modal input[type=date],.modal input[type=time]{min-width:0;width:100%;box-sizing:border-box}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.blk small{display:block;font-size:11px;opacity:.7;margin-top:2px;white-space:normal}
+.mon .mx{display:inline-flex;align-items:center;gap:4px}.mon .hs{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}.mon .wxg{font-style:normal;font-size:11px;opacity:.85}
+.llist{display:flex;flex-direction:column;gap:12px}.lday{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(var(--fg),.03)}.lday.today{border-color:var(--accent);background:var(--accent-soft)}
+.lh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lh b{font-size:13.5px}.lh .tag{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--warm)}
+.lrow{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:8px 10px;margin-top:4px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}.lrow.done{opacity:.5;text-decoration:line-through}
+.lrow .lt{font:600 11.5px var(--mono);min-width:44px;opacity:.8;line-height:1.35}.lrow .ll{display:flex;flex-direction:column;min-width:0}.lrow .ll b{font-weight:600;overflow-wrap:anywhere}.lrow small{font-size:12px;opacity:.7}
+@media(max-width:700px){.mon .wxg{display:none}.mon .blk.ec{background:var(--ec);box-shadow:none}}
 .blk.gg{box-shadow:inset 3px 0 0 var(--accent)}.item.gg{box-shadow:inset 3px 0 0 var(--accent);padding-left:8px;border-radius:6px}
 html[data-wide=lg] .wrap{max-width:1560px}html[data-wide=full] .wrap{max-width:none}
 @media(max-width:620px){[data-tile].half{padding:26px 12px 14px}[data-tile].half .lab{font-size:9px;letter-spacing:.08em;gap:6px}[data-tile].half .lab .ic{display:none}}
@@ -675,7 +685,18 @@ async function initDb(){
 }
 
 /* ---------- événements et analyse de texte ---------- */
-const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>e.date?e.date===k:(e.days&&e.days.includes(dow)&&(!e.from||k>=e.from))).concat(gcEv().filter(e=>e.date===k))
+const ECATS=[['work','Travail','#6fa8ff'],['perso','Perso','#ff8fb1'],['sport','Sport','#5fd39a'],['fam','Famille','#ffc34d'],['autre','Autre','#b48cff']];
+const catC=k=>{const c=ECATS.find(x=>x[0]===k);return c?c[2]:''};
+const evRec=e=>!!(e.days||e.rep);
+const evPlain=e=>!!(e.date&&!e.rep&&!e.to&&!e.g);
+function evHit(e,k,dow){
+  if(e.days)return e.days.includes(dow)&&(!e.from||k>=e.from);
+  if(!e.date)return false;
+  if(e.rep==='month'){if(k<e.date)return false;const a=+e.date.slice(8),b=+k.slice(8);if(a===b)return true;const last=new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();return a>last&&b===last}
+  if(e.rep==='year')return k>=e.date&&k.slice(5)===e.date.slice(5);
+  if(e.to&&e.to>e.date)return k>=e.date&&k<=e.to;
+  return e.date===k}
+const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>evHit(e,k,dow)).concat(gcEv().filter(e=>e.date===k))
   .sort((a,b)=>(a.time||'').localeCompare(b.time||''))};
 /* ---------- Google Agenda : lecture seule, jeton gardé dans le navigateur, rien n'est envoyé à nos serveurs ---------- */
 const GC={ev:[],t:0,on:false,busy:false,msg:'',tok:null,exp:0,tried:0};
@@ -897,7 +918,7 @@ function plan(){
   const grp=[['Dans la journée',e=>!e.time],['Matin',e=>e.time&&e.time<'12:00'],['Après-midi',e=>e.time>='12:00'&&e.time<'18:00'],['Soir',e=>e.time>='18:00']];
   let h='';
   grp.forEach(([n,f])=>{const l=ev.filter(f);if(!l.length)return;h+=`<div class="sec">${n}</div>`;
-    l.forEach(e=>{const on=d.done&&d.done[e.id];h+=`<div class="item ${on?'done':''} ${e.g?'gg':''}" ${e.g?'title="Google Agenda"':''}><span class="when">${e.time||''}</span><button class="t" style="text-align:left" data-a="editev" data-id="${e.id}">${esc(e.title)}${e.days?' <span class="mute" style="font-size:11px">↻</span>':''}</button><button data-a="done" data-id="${e.id}" aria-label="Terminer">${chk(on)}</button></div>`})});
+    l.forEach(e=>{const on=d.done&&d.done[e.id];h+=`<div class="item ${on?'done':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:e.g?'title="Google Agenda"':''}><span class="when">${e.time||''}</span><button class="t" style="text-align:left" data-a="editev" data-id="${e.id}">${esc(e.title)}${evRec(e)?' <span class="mute" style="font-size:11px">↻</span>':''}${e.place?` <span class="mute" style="font-size:11px">· ${esc(e.place)}</span>`:''}</button><button data-a="done" data-id="${e.id}" aria-label="Terminer">${chk(on)}</button></div>`})});
   if(!ev.length)h='<div class="empty">Rien de prévu. Ajoute une chose ci-dessous.</div>';
   const nd=ev.filter(e=>d.done&&d.done[e.id]).length;
   return `<section class="card s6">${lab('◷','Plan du jour',nd+' sur '+ev.length)}${skyBar(ev,d)}${h}
@@ -1611,25 +1632,32 @@ const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g
 const ymd=k=>k.replace(/-/g,'');
 const DOWC=['SU','MO','TU','WE','TH','FR','SA'],DOWI={SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
 function evFirst(e,fromToday){
+  if(e.rep){const t=TODAY();if(!fromToday||e.date>=t)return e.date;for(let i=0;i<800;i++){const c=addDays(t,i);if(evHit(e,c,parseKey(c).getDay()))return c}return e.date}
   if(e.date)return e.date;const t=TODAY();let k=e.from||t;if(fromToday&&k<t)k=t;
   for(let i=0;i<7;i++){if((e.days||[]).includes(parseKey(k).getDay()))return k;k=addDays(k,1)}return e.from||t
 }
 const fl=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
-function evTimes(k,time){
-  if(!time)return{allDay:true,s:ymd(k),e:ymd(addDays(k,1))};
-  const[h,m]=time.split(':').map(Number),a=parseKey(k);a.setHours(h,m,0,0);return{allDay:false,s:fl(a),e:fl(new Date(a.getTime()+3600e3))}
+function evTimes(k,time,end,to){
+  const last=to&&to>k?to:k;
+  if(!time)return{allDay:true,s:ymd(k),e:ymd(addDays(last,1))};
+  const[h,m]=time.split(':').map(Number),a=parseKey(k);a.setHours(h,m,0,0);
+  let b=new Date(a.getTime()+3600e3);if(end){const[h2,m2]=end.split(':').map(Number),c=parseKey(last);c.setHours(h2,m2,0,0);if(c>a)b=c}
+  return{allDay:false,s:fl(a),e:fl(b)}
 }
 function gcalLink(e){
-  const x=evTimes(evFirst(e,true),e.time);
-  let u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.title)+'&dates='+x.s+'/'+x.e;
+  const x=evTimes(evFirst(e,true),e.time,e.end,e.rep?'':e.to);
+  let u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.title)+'&dates='+x.s+'/'+x.e+(e.place?'&location='+encodeURIComponent(e.place):'');
+  if(e.rep)u+='&recur='+encodeURIComponent('RRULE:FREQ='+(e.rep==='year'?'YEARLY':'MONTHLY'));
   if(e.days&&e.days.length)u+='&recur='+encodeURIComponent('RRULE:FREQ=WEEKLY;BYDAY='+e.days.map(d=>DOWC[d]).join(','));
   return u
 }
 const icsFold=l=>{const o=[];while(l.length>73){o.push(l.slice(0,73));l=' '+l.slice(73)}o.push(l);return o.join('\r\n')};
 function buildICS(){
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Planner 2027//FR','CALSCALE:GREGORIAN'],st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  S.events.forEach(e=>{const x=evTimes(evFirst(e,false),e.time);
+  S.events.forEach(e=>{const x=evTimes(evFirst(e,false),e.time,e.end,e.rep?'':e.to);
     L.push('BEGIN:VEVENT','UID:'+e.id+'@planner2027','DTSTAMP:'+st,x.allDay?'DTSTART;VALUE=DATE:'+x.s:'DTSTART:'+x.s,x.allDay?'DTEND;VALUE=DATE:'+x.e:'DTEND:'+x.e,'SUMMARY:'+icsEsc(e.title));
+    if(e.place)L.push('LOCATION:'+icsEsc(e.place));
+    if(e.rep)L.push('RRULE:FREQ='+(e.rep==='year'?'YEARLY':'MONTHLY'));
     if(e.days&&e.days.length)L.push('RRULE:FREQ=WEEKLY;BYDAY='+e.days.map(d=>DOWC[d]).join(','));
     L.push('END:VEVENT')});
   L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')+'\r\n'
@@ -1683,33 +1711,54 @@ function icsCard(){
    ${icsText?`<textarea readonly id="icsout" rows="5" style="margin-top:10px;font:11px var(--mono)">${esc(icsText)}</textarea><div class="mini" style="margin-top:4px">Copie ce texte dans un fichier nommé planner.ics.</div>`:''}
    <div class="mute" style="font-size:12.5px;margin-top:12px;line-height:1.5"><b>Vers Google Agenda :</b> exporte ici, puis dans Google Agenda sur ordinateur : Paramètres, Importer/exporter, Importer. Une seule validation pour tous les rendez-vous. Pour un seul, ouvre-le ici et touche « Google Agenda ».<br><b>Depuis Google Agenda :</b> Paramètres, Importer/exporter, Exporter, puis charge ici le fichier .ics (dézippe-le avant).<br>Rien n’est synchronisé automatiquement : à refaire pour mettre à jour.</div></section>`
 }
-function agSeg(){return `<span class="agseg" role="group" aria-label="Affichage"><button class="${agMode==='week'?'on':''}" data-a="agmode" data-k="week">Semaine</button><button class="${agMode==='month'?'on':''}" data-a="agmode" data-k="month">Mois</button></span>`}
+let agCat='';
+const evAg=k=>evOn(k).filter(e=>!agCat||(agCat==='g'?e.g:e.cat===agCat));
+const wxg=k=>{const d=wxData&&wxData.days&&wxData.days.find(x=>x.date===k);return d?WXG[wxMap(d.code)]||'':''};
+const evLab=e=>(e.time?e.time+(e.end?'–'+e.end:''):'journée')+(evRec(e)?' ↻':'');
+const evBlk=(e,d)=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${evRec(e)?'rec':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:''} ${evPlain(e)?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${evLab(e)}</b>${esc(e.title)}${e.place?`<small>${esc(e.place)}</small>`:''}</button>`;
+function agFilter(){
+  const has=S.events.some(e=>e.cat),g=gcEv().length>0;if(!has&&!g)return '';
+  const used=ECATS.filter(c=>S.events.some(e=>e.cat===c[0]));
+  const ch=(k,n,c)=>`<button class="chip ${agCat===k?'on':''}" data-a="agcat" data-k="${k}">${c?`<span class="cdot" style="background:${c}"></span>`:''}${n}</button>`;
+  return `<div class="chips" style="margin:-2px 0 10px">${ch('','Tout')}${used.map(c=>ch(c[0],c[1],c[2])).join('')}${g?ch('g','Google'):''}</div>`}
+function agSeg(){return `<span class="agseg" role="group" aria-label="Affichage"><button class="${agMode==='week'?'on':''}" data-a="agmode" data-k="week">Semaine</button><button class="${agMode==='month'?'on':''}" data-a="agmode" data-k="month">Mois</button><button class="${agMode==='list'?'on':''}" data-a="agmode" data-k="list">Liste</button></span>`}
 function monthView(){
   const t0=TODAY(),f=cur.slice(0,8)+'01',fd=parseKey(f),m0=fd.getMonth(),st=monday(f),last=key(new Date(fd.getFullYear(),m0+1,0)),n=Math.ceil((diffDays(st,last)+1)/7)*7,lim=window.innerWidth<=700?99:3;
   let cells=['lun','mar','mer','jeu','ven','sam','dim'].map(x=>`<div class="dh">${x}</div>`).join('');
-  for(let i=0;i<n;i++){const k=addDays(st,i),d=getD(k),ev=evOn(k),oth=parseKey(k).getMonth()!==m0;
-    cells+=`<div class="col ${k===t0?'today':''} ${oth?'oth':''}" data-day="${k}"><h4><button data-a="agday" data-day="${k}" aria-label="Voir la semaine du ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">${parseKey(k).getDate()}</button></h4>
-      ${ev.slice(0,lim).map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''} ${e.g?'gg':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}" title="${esc((e.time?e.time+' ':'')+e.title)}">${e.time?`<b>${e.time}</b>`:''}${esc(e.title)}</button>`).join('')}
+  for(let i=0;i<n;i++){const k=addDays(st,i),d=getD(k),ev=evAg(k),sc=k<=t0?score(k):0,wg=wxg(k),oth=parseKey(k).getMonth()!==m0;
+    cells+=`<div class="col ${k===t0?'today':''} ${oth?'oth':''}" data-day="${k}"><h4><button data-a="agday" data-day="${k}" aria-label="Voir la semaine du ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">${parseKey(k).getDate()}</button><span class="mx">${wg?`<i class="wxg">${wg}</i>`:''}${sc>.05?`<i class="hs" style="opacity:${(.3+sc*.7).toFixed(2)}" title="Habitudes : ${Math.round(sc*100)} %"></i>`:''}</span></h4>
+      ${ev.slice(0,lim).map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${evRec(e)?'rec':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:''} ${evPlain(e)?'draggable="true"':''} data-a="editev" data-id="${e.id}" title="${esc((e.time?e.time+' ':'')+e.title+(e.place?' · '+e.place:''))}">${e.time?`<b>${e.time}</b>`:''}${esc(e.title)}</button>`).join('')}
       ${ev.length>lim?`<button class="more" data-a="agday" data-day="${k}">+${ev.length-lim}</button>`:''}
       <button class="btn add" data-a="newev" data-day="${k}" aria-label="Ajouter un rendez-vous le ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">+</button></div>`}
   return `<section class="card"><div class="row agh" style="margin-bottom:12px">${lab('▦',MOIS[m0][0].toUpperCase()+MOIS[m0].slice(1)+' '+fd.getFullYear()).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>${agSeg()}
     <button class="btn ic" data-a="agm" data-n="-1" aria-label="Mois précédent">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="agm" data-n="1" aria-label="Mois suivant">›</button></div>
-    <div class="mon" id="weekgrid">${cells}</div>
-    <div class="mute" style="font-size:12px;margin-top:8px">Touche un numéro pour voir la semaine. Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>${icsCard()}`;
+    ${agFilter()}<div class="mon" id="weekgrid">${cells}</div>
+    <div class="mute" style="font-size:12px;margin-top:8px">Touche un numéro pour voir la semaine. Le point à droite du numéro montre tes habitudes du jour. Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>${icsCard()}`;
 }
+function listView(){
+  const t0=TODAY(),FD=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],a=parseKey(cur),b=parseKey(addDays(cur,20));let rows='';
+  for(let i=0;i<21;i++){const k=addDays(cur,i),ev=evAg(k);if(!ev.length&&k!==t0)continue;const p=parseKey(k),d=getD(k),wg=wxg(k);
+    rows+=`<div class="lday ${k===t0?'today':''}"><div class="lh"><b>${FD[p.getDay()]} ${p.getDate()} ${MOIS[p.getMonth()]}</b>${k===t0?'<span class="tag">aujourd’hui</span>':''}${wg?`<span class="mute">${wg}</span>`:''}<span class="sp"></span><button class="btn sm" data-a="newev" data-day="${k}" aria-label="Ajouter le ${p.getDate()} ${MOIS[p.getMonth()]}">+</button></div>
+     ${ev.length?ev.map(e=>`<button class="lrow ${d.done&&d.done[e.id]?'done':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:''} data-a="editev" data-id="${e.id}"><span class="lt">${e.time?e.time+(e.end?'<br>'+e.end:''):'journée'}</span><span class="ll"><b>${esc(e.title)}${evRec(e)?' ↻':''}</b>${e.place?`<small>${esc(e.place)}</small>`:''}</span></button>`).join(''):'<div class="mute" style="font-size:12.5px">Rien de prévu.</div>'}</div>`}
+  if(!rows)rows='<div class="empty">Aucun rendez-vous sur ces trois semaines.</div>';
+  return `<section class="card"><div class="row agh" style="margin-bottom:12px">${lab('☰','Du '+a.getDate()+' '+MOIS[a.getMonth()]+' au '+b.getDate()+' '+MOIS[b.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>${agSeg()}
+    <button class="btn ic" data-a="day" data-n="-21" aria-label="Trois semaines avant">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="21" aria-label="Trois semaines après">›</button></div>
+    ${agFilter()}<div class="llist">${rows}</div>
+    <div class="mute" style="font-size:12px;margin-top:8px">Touche un rendez-vous pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>${icsCard()}`}
 function weekView(){
   if(agMode==='month')return monthView();
+  if(agMode==='list')return listView();
   const m=wkFrom||monday(cur),t0=TODAY();let cols='',tot={h:0,w:0,s:[],mv:0,p:0,ev:0,evt:0};
-  for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k);
+  for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k),evv=ev.filter(e=>!agCat||(agCat==='g'?e.g:e.cat===agCat));
     tot.h+=S.habits.filter(h=>d.h&&d.h[h.id]).length;tot.w+=d.water||0;if(d.sleep)tot.s.push(d.sleep);tot.mv+=d.move||0;tot.p+=d.pages||0;tot.ev+=ev.filter(e=>d.done&&d.done[e.id]).length;tot.evt+=ev.length;
-    cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4><span>${J3[parseKey(k).getDay()]}</span><span>${parseKey(k).getDate()}</span></h4>
-      ${ev.map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''} ${e.g?'gg':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${e.time||'journée'}${e.days?' ↻':''}</b>${esc(e.title)}</button>`).join('')}
+    cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4><span>${J3[parseKey(k).getDay()]}${wxg(k)?' '+wxg(k):''}</span><span>${parseKey(k).getDate()}</span></h4>
+      ${evv.map(e=>evBlk(e,d)).join('')}
       <button class="btn sm" style="margin-top:auto" data-a="newev" data-day="${k}">+ Ajouter</button></div>`}
   const a=tot.s.length?tot.s.reduce((x,y)=>x+y,0)/tot.s.length:0;
   const a1=parseKey(m),a2=parseKey(addDays(m,6));
   return `<section class="card"><div class="row agh" style="margin-bottom:12px">${lab('▦','Semaine du '+a1.getDate()+' '+MOIS[a1.getMonth()]+' au '+a2.getDate()+' '+MOIS[a2.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>
     ${agSeg()}<button class="btn ic" data-a="day" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="7" aria-label="Semaine suivante">›</button></div>
-    <div class="week" id="weekgrid">${cols}</div>
+    ${agFilter()}<div class="week" id="weekgrid">${cols}</div>
     <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>
    <section class="card" style="margin-top:14px">${lab('Σ','La semaine en chiffres')}<div class="numbers">
     <div class="num"><div class="big">${tot.h}</div><div class="mini">habitudes cochées</div></div>
@@ -1812,13 +1861,16 @@ function modal(){
   el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Plan">
     <div class="lab" style="margin:0">${edit.id?'Modifier le plan':'Nouveau plan'}</div>
     <input type="text" id="ev-title" value="${esc(d.title)}" placeholder="Titre" aria-label="Titre">
-    <div class="row"><div class="sp"><div class="mini" style="margin-bottom:4px">Heure</div><input type="time" id="ev-time" value="${esc(d.time)}"></div>
-    <div class="sp"><div class="mini" style="margin-bottom:4px">Répétition</div><div class="chips"><button class="chip ${d.kind==='once'?'on':''}" data-a="kind" data-k="once">Une fois</button><button class="chip ${d.kind==='week'?'on':''}" data-a="kind" data-k="week">Chaque semaine</button></div></div></div>
-    ${d.kind==='once'?`<div><div class="mini" style="margin-bottom:4px">Date</div><input type="date" id="ev-date" value="${esc(d.date)}"></div>`:
+    <div class="row"><div class="sp"><div class="mini" style="margin-bottom:4px">Début</div><input type="time" id="ev-time" value="${esc(d.time)}"></div>
+    <div class="sp"><div class="mini" style="margin-bottom:4px">Fin</div><input type="time" id="ev-end" value="${esc(d.end||'')}"></div></div>
+    <div><div class="mini" style="margin-bottom:4px">Répétition</div><div class="chips">${[['once','Une fois'],['week','Chaque semaine'],['month','Chaque mois'],['year','Chaque année']].map(([k,n])=>`<button class="chip ${d.kind===k?'on':''}" data-a="kind" data-k="${k}">${n}</button>`).join('')}</div></div>
+    ${d.kind!=='week'?`<div class="row"><div class="sp"><div class="mini" style="margin-bottom:4px">${d.kind==='once'?'Date':'À partir du'}</div><input type="date" id="ev-date" value="${esc(d.date)}"></div>${d.kind==='once'?`<div class="sp"><div class="mini" style="margin-bottom:4px">Jusqu’au (facultatif)</div><input type="date" id="ev-to" value="${esc(d.to||'')}"></div>`:''}</div>`:
      `<div><div class="mini" style="margin-bottom:6px">Jours</div><div class="chips">${[1,2,3,4,5,6,0].map(j=>`<button class="chip ${d.days.includes(j)?'on':''}" data-a="evday" data-j="${j}">${J3[j]}</button>`).join('')}</div></div>`}
-    <div class="row">${edit.id?'<button class="btn danger" data-a="evdel">Supprimer</button>':''}<button class="btn" data-a="gcaladd">Ajouter à Google Agenda</button><span class="sp"></span><button class="btn" data-a="closemodal">Annuler</button><button class="btn pri" data-a="evsave">Enregistrer</button></div></div></div>`;
+    <input type="text" id="ev-place" value="${esc(d.place||'')}" placeholder="Lieu ou note (facultatif)" aria-label="Lieu ou note">
+    <div><div class="mini" style="margin-bottom:6px">Catégorie</div><div class="chips">${ECATS.map(c=>`<button class="chip ${d.cat===c[0]?'on':''}" data-a="evcat" data-k="${c[0]}"><span class="cdot" style="background:${c[2]}"></span>${c[1]}</button>`).join('')}</div></div>
+    <div class="row" style="flex-wrap:wrap">${edit.id?'<button class="btn danger" data-a="evdel">Supprimer</button>':''}<button class="btn" data-a="gcaladd">Ajouter à Google Agenda</button><span class="sp"></span><button class="btn" data-a="closemodal">Annuler</button><button class="btn pri" data-a="evsave">Enregistrer</button></div></div></div>`;
 }
-function syncEditDraft(){if(!edit)return;const t=$('#ev-title'),ti=$('#ev-time'),da=$('#ev-date');if(t)edit.d.title=t.value;if(ti)edit.d.time=ti.value;if(da)edit.d.date=da.value}
+function syncEditDraft(){if(!edit)return;const t=$('#ev-title'),ti=$('#ev-time'),da=$('#ev-date'),en=$('#ev-end'),to=$('#ev-to'),pl=$('#ev-place');if(t)edit.d.title=t.value;if(ti)edit.d.time=ti.value;if(da)edit.d.date=da.value;if(en)edit.d.end=en.value;if(to)edit.d.to=to.value;if(pl)edit.d.place=pl.value}
 
 /* =====================  OUTILS COMMUNS  ===================== */
 const num=v=>{const n=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:null};
@@ -2532,15 +2584,16 @@ const act={
   bkdel(){S.shelf=shelfOf().filter(x=>x.id!==bkedit.id);bkedit=null;commit()},
   mood(b){const v=+b.dataset.n,on=getD(cur).mood!==v;justMood=on?v:null;setD(cur,{mood:on?v:0})},
   energy(b){const v=+b.dataset.n;setD(cur,{energy:getD(cur).energy===v?0:v})},
-  newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
+  newev(b){edit={id:null,d:{title:'',time:'',end:'',place:'',to:'',cat:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
   gcaladd(){syncEditDraft();const d=edit.d,t=(d.title||'').trim();if(!t)return;
-    const e={title:t,time:d.time||''};if(d.kind==='week'){e.days=(d.days||[]).slice();if(!e.days.length)return}else e.date=d.date||TODAY();
+    const e={title:t,time:d.time||'',end:d.end||'',place:(d.place||'').trim()};if(d.kind==='week'){e.days=(d.days||[]).slice();if(!e.days.length)return}else{e.date=d.date||TODAY();if(d.kind==='once')e.to=d.to||'';else e.rep=d.kind}
     window.open(gcalLink(e),'_blank','noopener,noreferrer')},
-  agmode(b){wkFrom=null;agMode=b.dataset.k==='month'?'month':'week';skipCap=true;render()},
+  agcat(b){agCat=b.dataset.k;skipCap=true;render()},
+  agmode(b){wkFrom=null;agMode=['month','list'].includes(b.dataset.k)?b.dataset.k:'week';skipCap=true;render()},
   agm(b){wkFrom=null;const d=parseKey(cur.slice(0,8)+'01');cur=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.n),1));skipCap=true;render()},
   agday(b){cur=b.dataset.day;wkFrom=b.dataset.day;agMode='week';skipCap=true;render()},
   gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
-  editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
+  editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',end:e.end||'',place:e.place||'',to:e.to||'',cat:e.cat||'',kind:e.days?'week':(e.rep||'once'),date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
   tournext(){if(!tour)return;if(tour.i>=tour.steps.length-1)tourEnd();else tourShow(tour.i+1)},
   tourprev(){if(tour&&tour.i>0)tourShow(tour.i-1)},
@@ -2548,12 +2601,18 @@ const act={
   tourgo(){decoOpen=false;stp=null;tcfg=false;hrm=null;modal();sheet();document.documentElement.classList.remove('fab-open');setTimeout(tourStart,150)},
   closemodal(){stp=null;tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;bkedit=null;modal()},
   kind(b){syncEditDraft();edit.d.kind=b.dataset.k;if(edit.d.kind==='week'&&!edit.d.days.length)edit.d.days=[parseKey(edit.d.date||cur).getDay()];modal()},
+  evcat(b){syncEditDraft();edit.d.cat=edit.d.cat===b.dataset.k?'':b.dataset.k;modal()},
   evday(b){syncEditDraft();const j=+b.dataset.j,a=edit.d.days;a.includes(j)?a.splice(a.indexOf(j),1):a.push(j);modal()},
   evsave(){syncEditDraft();const d=edit.d;if(!d.title.trim()){$('#ev-title').focus();return}
     if(d.kind==='week'&&!d.days.length)return;
     const e=edit.id?S.events.find(x=>x.id===edit.id):{id:uid()};
     e.title=d.title.trim();e.time=d.time;
-    if(d.kind==='once'){e.date=d.date||cur;delete e.days;delete e.from}else{e.days=d.days.slice();e.from=e.from||TODAY();delete e.date}
+    e.end=d.time&&d.end?d.end:'';if(!e.end)delete e.end;
+    if(d.place&&d.place.trim())e.place=d.place.trim();else delete e.place;
+    if(d.cat)e.cat=d.cat;else delete e.cat;
+    delete e.rep;delete e.to;
+    if(d.kind==='week'){e.days=d.days.slice();e.from=e.from||TODAY();delete e.date}
+    else{e.date=d.date||cur;delete e.days;delete e.from;if(d.kind==='once'){if(d.to&&d.to>e.date)e.to=d.to}else e.rep=d.kind}
     if(!edit.id)S.events.push(e);edit=null;commit()},
   evdel(){S.events=S.events.filter(x=>x.id!==edit.id);edit=null;commit()},
   zoom(b){applyZoom(mapZoom+ +b.dataset.n)},
@@ -3545,7 +3604,7 @@ async function wxRefresh(force){
   if(!force&&wxData&&wxData.lat===c.lat&&wxData.lon===c.lon&&Date.now()-wxData.t<30*6e4)return;
   wxBusy=true;
   try{
-    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+'&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=4');
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+'&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=14');
     if(!r.ok)throw 0;const j=await r.json();
     const dl=j.daily||{};
     wxData={t:Date.now(),lat:c.lat,lon:c.lon,name:c.name,cur:{temp:Math.round(j.current.temperature_2m),code:j.current.weather_code},
