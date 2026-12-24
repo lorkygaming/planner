@@ -2258,7 +2258,7 @@ function modal2(){
       <div class="lab" style="margin:0">Cartes : ${tab==='today'?'page d’accueil':TABNAME[tab]}</div>
       <div class="mini" style="font-weight:400;line-height:1.5">Pour déplacer une carte, attrape la poignée <b>•••</b> en haut et pose-la où tu veux, même à droite ou à gauche d’une autre. Pour changer sa largeur, glisse le coin en bas à droite. Ici, tu règles aussi la largeur et l’affichage de chaque carte. Masquer ne supprime rien.</div>
       <div class="tcl">${tileOrder().map(id=>TT().find(t=>t.id===id)).filter(t=>g||!t.g).map(t=>{const off=hid.includes(t.id)&&!t.keep;return `<div class="tcr ${off?'off':''}"><span>${t.n}</span><span class="sp"></span><button class="chip" data-a="tsize" data-t="${t.id}" aria-label="Largeur de ${t.n}">${wlabel(tileLay(t.id).w)}</button>${t.keep?'<span class="mini">toujours affichée</span>':`<button class="chip ${off?'':'on'}" data-a="thide" data-t="${t.id}">${off?'Masquée':'Affichée'}</button>`}</div>`}).join('')}</div>
-      <div class="row"><button class="btn" data-a="tbal" title="Place en haut les cartes les plus utilisées, en bas les moins utilisées, et équilibre les colonnes">Équilibrer</button><button class="btn" data-a="treset">Ordre d’origine</button>${tab==='today'?'<button class="btn" data-a="tourgo">Visite</button>':''}<span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
+      <div class="row"><button class="btn" data-a="tbal" title="Regroupe les cartes par thème (défis ensemble, habitudes ensemble…), les plus utilisées en haut, et équilibre les colonnes">Équilibrer</button><button class="btn" data-a="treset">Ordre d’origine</button>${tab==='today'?'<button class="btn" data-a="tourgo">Visite</button>':''}<span class="sp"></span><button class="btn pri" data-a="closemodal">Terminé</button></div></div></div>`;return true}
   if(hrm){const h=hrm.sel&&S.habits.find(x=>x.id===hrm.sel);
     if(hrm.sel&&!h){hrm=null;el.innerHTML='';return true}
     el.innerHTML=h?`<div class="veil" data-a="closemodal"><div class="modal" role="alertdialog" aria-modal="true" aria-label="Confirmer">
@@ -3526,10 +3526,20 @@ Object.assign(act,{
   uianim(b){setUi({anim:b.dataset.k==='1'})},
   tcfg(){tcfg=true;modal()},
   treset(){setCfg({order:null,hidden:[],half:null,lay:null});render();modal()},
-  tbal(){const lay=Object.assign({},cfg().lay||{});TT().forEach(t=>{const L=tileLay(t.id);lay[t.id]={x:0,w:L.w}});
-    const p={lay};if(tab==='today'){const PR=['hero','plan','habits','quests','wx','list','water','check','move','dump','weekly','sleep','breathe','read','streaks','period','tree','balance','review','line'];
-      const cur=tileOrder();p.order=[...cur].sort((a,b)=>{const x=PR.indexOf(a),y=PR.indexOf(b);return(x<0?99:x)-(y<0?99:y)})}
-    setCfg(p);render();modal()},
+  tbal(){
+    if(tab!=='today'){const lay=Object.assign({},cfg().lay||{});TT().forEach(t=>{const L=tileLay(t.id);lay[t.id]={x:0,w:L.w}});setCfg({lay});render();modal();return}
+    const GR=[['hero','plan','list'],['habits','streaks'],['quests','weekly','period'],['wx','dump','check'],['water'],['move'],['sleep'],['breathe'],['read'],['tree'],['balance']],WIDE=['review','line'];
+    const g=document.querySelector('.tgrid'),W=g?g.clientWidth:1200,cols=Math.max(2,Math.min(4,Math.floor(W/380))),w=12/cols;
+    const mk=(xs)=>{const lay={};TT().forEach(t=>{lay[t.id]=WIDE.includes(t.id)?{x:0,w:12}:{x:xs&&xs[t.id]||0,w}});return lay};
+    setCfg({lay:mk(null)});render();tileLayout();
+    const H={};tileEls().forEach(e=>{H[e.dataset.tile]=e.offsetHeight+TGAP});
+    const colH=new Array(cols).fill(0),xs={},order=[];
+    GR.forEach(gr=>{const ids=gr.filter(id=>H[id]);if(!ids.length)return;
+      let c=0;for(let q=1;q<cols;q++)if(colH[q]<colH[c]-1)c=q;
+      ids.forEach(id=>{xs[id]=c*w+1;colH[c]+=H[id];order.push(id)})});
+    WIDE.forEach(id=>order.push(id));
+    const rest=tileOrder().filter(id=>!order.includes(id));
+    setCfg({lay:mk(xs),order:[...order.filter(id=>TT().some(t=>t.id===id)),...rest]});render();modal()},
   tsize(b){const t=b.dataset.t,L=tileLay(t),w=[12,8,6,4,3].find(v=>v<L.w)||12;const lay=Object.assign({},cfg().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setCfg({lay});render();modal()},
   uiwide(b){setUi({wide:b.dataset.k});render()},
   thide(b){const h=(cfg().hidden||[]).slice(),t=b.dataset.t,i=h.indexOf(t);if(i>=0)h.splice(i,1);else h.push(t);setCfg({hidden:h});render();modal()},
