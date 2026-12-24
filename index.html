@@ -334,6 +334,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .mon .more{font:600 11px var(--mono);color:var(--mute);text-align:left;padding:1px 4px}
 .mon .add{position:absolute;right:5px;top:4px;opacity:0;width:22px;height:22px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;line-height:1;font-size:15px;font-weight:600}
 .mon .col:hover .add,.mon .col:focus-within .add{opacity:.9}
+.agh{flex-wrap:wrap;gap:8px}.agh .btn,.agh .agseg{flex:none;width:auto}
+@media(max-width:700px){.agh>.lab{flex:1 1 100%}.agh>.sp{display:none}.agh{gap:6px}.agh .btn.ic{width:34px;min-width:0;padding:0}.agh .btn.sm{padding-left:10px;padding-right:10px}.agh .agseg button{padding:5px 9px}.agh .agseg{margin-right:auto}}
 .agseg{display:inline-flex;flex:none;width:auto;gap:2px;padding:2px;border-radius:999px;background:rgba(var(--fg),.06)}
 .agseg button{flex:none;padding:5px 12px;border-radius:999px;font-size:12px;background:transparent;border:0}
 .agseg button.on{background:var(--accent);color:#111}
@@ -1666,7 +1668,7 @@ function monthView(){
       ${ev.slice(0,lim).map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''} ${e.g?'gg':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}" title="${esc((e.time?e.time+' ':'')+e.title)}">${e.time?`<b>${e.time}</b>`:''}${esc(e.title)}</button>`).join('')}
       ${ev.length>lim?`<button class="more" data-a="agday" data-day="${k}">+${ev.length-lim}</button>`:''}
       <button class="btn add" data-a="newev" data-day="${k}" aria-label="Ajouter un rendez-vous le ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">+</button></div>`}
-  return `<section class="card"><div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">${lab('▦',MOIS[m0][0].toUpperCase()+MOIS[m0].slice(1)+' '+fd.getFullYear()).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>${agSeg()}
+  return `<section class="card"><div class="row agh" style="margin-bottom:12px">${lab('▦',MOIS[m0][0].toUpperCase()+MOIS[m0].slice(1)+' '+fd.getFullYear()).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>${agSeg()}
     <button class="btn ic" data-a="agm" data-n="-1" aria-label="Mois précédent">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="agm" data-n="1" aria-label="Mois suivant">›</button></div>
     <div class="mon" id="weekgrid">${cells}</div>
     <div class="mute" style="font-size:12px;margin-top:8px">Touche un numéro pour voir la semaine. Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>${icsCard()}`;
@@ -1681,7 +1683,7 @@ function weekView(){
       <button class="btn sm" style="margin-top:auto" data-a="newev" data-day="${k}">+ Ajouter</button></div>`}
   const a=tot.s.length?tot.s.reduce((x,y)=>x+y,0)/tot.s.length:0;
   const a1=parseKey(m),a2=parseKey(addDays(m,6));
-  return `<section class="card"><div class="row" style="margin-bottom:12px">${lab('▦','Semaine du '+a1.getDate()+' '+MOIS[a1.getMonth()]+' au '+a2.getDate()+' '+MOIS[a2.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>
+  return `<section class="card"><div class="row agh" style="margin-bottom:12px">${lab('▦','Semaine du '+a1.getDate()+' '+MOIS[a1.getMonth()]+' au '+a2.getDate()+' '+MOIS[a2.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>
     ${agSeg()}<button class="btn ic" data-a="day" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="7" aria-label="Semaine suivante">›</button></div>
     <div class="week" id="weekgrid">${cols}</div>
     <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>
