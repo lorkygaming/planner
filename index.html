@@ -3528,7 +3528,7 @@ Object.assign(act,{
   treset(){setCfg({order:null,hidden:[],half:null,lay:null});render();modal()},
   tbal(){
     if(tab!=='today'){const lay=Object.assign({},cfg().lay||{});TT().forEach(t=>{const L=tileLay(t.id);lay[t.id]={x:0,w:L.w}});setCfg({lay});render();modal();return}
-    const GR=[['hero','plan','list'],['habits','streaks'],['quests','weekly','period'],['wx','dump','check'],['water'],['move'],['sleep'],['breathe'],['read'],['tree'],['balance']],WIDE=['review','line'];
+    const GR=[['hero','wx','list'],['habits','streaks'],['quests','weekly','period'],['plan','dump','check'],['water'],['move'],['sleep'],['breathe'],['read'],['tree'],['balance']],WIDE=['review','line'];
     const g=document.querySelector('.tgrid'),W=g?g.clientWidth:1200,cols=Math.max(2,Math.min(4,Math.floor(W/380))),w=12/cols;
     const mk=(xs)=>{const lay={};TT().forEach(t=>{lay[t.id]=WIDE.includes(t.id)?{x:0,w:12}:{x:xs&&xs[t.id]||0,w}});return lay};
     setCfg({lay:mk(null)});render();tileLayout();
