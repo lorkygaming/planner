@@ -322,6 +322,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .tgrow svg{display:block;margin:0 5px 5px 0}.tgrow:hover,.tgrow:focus-visible{opacity:.95}.tgrow:focus-visible{outline:2px solid var(--accent,#8c96ff);border-radius:10px}
 .trz{z-index:55;outline:2px solid var(--accent,#8c96ff);outline-offset:-2px}
 @media(max-width:700px){.tgrow{display:none}}
+.blk.gg{box-shadow:inset 3px 0 0 var(--accent)}.item.gg{box-shadow:inset 3px 0 0 var(--accent);padding-left:8px;border-radius:6px}
 html[data-wide=lg] .wrap{max-width:1560px}html[data-wide=full] .wrap{max-width:none}
 @media(max-width:620px){[data-tile].half{padding:26px 12px 14px}[data-tile].half .lab{font-size:9px;letter-spacing:.08em;gap:6px}[data-tile].half .lab .ic{display:none}}
 @container (max-width:330px){[data-tile] .qwrap{display:block}[data-tile] .qside{display:none}[data-tile] .q .t{font-size:13px;line-height:1.25}[data-tile] .q{gap:8px}[data-tile] .wkfoot,[data-tile] .pfoot{font-size:10px;line-height:1.4}[data-tile] .q .mini{font-size:10px}[data-tile] .lab{flex-wrap:wrap;row-gap:2px}}
@@ -667,7 +668,7 @@ async function gcPull(tok){
   const H={Authorization:'Bearer '+tok},B='https://www.googleapis.com/calendar/v3/';
   const cl=await(await fetch(B+'users/me/calendarList?minAccessRole=reader&maxResults=25',{headers:H})).json();
   if(cl.error)throw new Error(cl.error.code===403?'L’API Google Agenda n’est pas activée sur ce projet.':(cl.error.message||'Erreur Google.'));
-  const cals=(cl.items||[]).filter(c=>c.selected!==false&&!/weeknum/i.test(c.id||'')).slice(0,8),t0=addDays(TODAY(),-7),t1=addDays(TODAY(),150),out=[];
+  const cals=(cl.items||[]).filter(c=>c.selected!==false).slice(0,8),t0=addDays(TODAY(),-7),t1=addDays(TODAY(),150),out=[];
   const tmin=encodeURIComponent(new Date(t0+'T00:00:00').toISOString()),tmax=encodeURIComponent(new Date(t1+'T00:00:00').toISOString());
   for(const c of cals){let pt='';
     for(let p=0;p<4;p++){
@@ -853,7 +854,7 @@ function plan(){
   const grp=[['Dans la journée',e=>!e.time],['Matin',e=>e.time&&e.time<'12:00'],['Après-midi',e=>e.time>='12:00'&&e.time<'18:00'],['Soir',e=>e.time>='18:00']];
   let h='';
   grp.forEach(([n,f])=>{const l=ev.filter(f);if(!l.length)return;h+=`<div class="sec">${n}</div>`;
-    l.forEach(e=>{const on=d.done&&d.done[e.id];h+=`<div class="item ${on?'done':''}"><span class="when">${e.time||''}</span><button class="t" style="text-align:left" data-a="editev" data-id="${e.id}">${esc(e.title)}${e.days?' <span class="mute" style="font-size:11px">↻</span>':''}${e.g?' <span class="mute" style="font-size:11px" title="Google Agenda">G</span>':''}</button><button data-a="done" data-id="${e.id}" aria-label="Terminer">${chk(on)}</button></div>`})});
+    l.forEach(e=>{const on=d.done&&d.done[e.id];h+=`<div class="item ${on?'done':''} ${e.g?'gg':''}" ${e.g?'title="Google Agenda"':''}><span class="when">${e.time||''}</span><button class="t" style="text-align:left" data-a="editev" data-id="${e.id}">${esc(e.title)}${e.days?' <span class="mute" style="font-size:11px">↻</span>':''}</button><button data-a="done" data-id="${e.id}" aria-label="Terminer">${chk(on)}</button></div>`})});
   if(!ev.length)h='<div class="empty">Rien de prévu. Ajoute une chose ci-dessous.</div>';
   const nd=ev.filter(e=>d.done&&d.done[e.id]).length;
   return `<section class="card s6">${lab('◷','Plan du jour',nd+' sur '+ev.length)}${skyBar(ev,d)}${h}
@@ -1644,14 +1645,14 @@ function weekView(){
   for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k);
     tot.h+=S.habits.filter(h=>d.h&&d.h[h.id]).length;tot.w+=d.water||0;if(d.sleep)tot.s.push(d.sleep);tot.mv+=d.move||0;tot.p+=d.pages||0;tot.ev+=ev.filter(e=>d.done&&d.done[e.id]).length;tot.evt+=ev.length;
     cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4><span>${J3[parseKey(k).getDay()]}</span><span>${parseKey(k).getDate()}</span></h4>
-      ${ev.map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${e.time||'journée'}${e.days?' ↻':''}${e.g?' G':''}</b>${esc(e.title)}</button>`).join('')}
+      ${ev.map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''} ${e.g?'gg':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${e.time||'journée'}${e.days?' ↻':''}</b>${esc(e.title)}</button>`).join('')}
       <button class="btn sm" style="margin-top:auto" data-a="newev" data-day="${k}">+ Ajouter</button></div>`}
   const a=tot.s.length?tot.s.reduce((x,y)=>x+y,0)/tot.s.length:0;
   const a1=parseKey(m),a2=parseKey(addDays(m,6));
   return `<section class="card"><div class="row" style="margin-bottom:12px">${lab('▦','Semaine du '+a1.getDate()+' '+MOIS[a1.getMonth()]+' au '+a2.getDate()+' '+MOIS[a2.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>
     <button class="btn ic" data-a="day" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="7" aria-label="Semaine suivante">›</button></div>
     <div class="week" id="weekgrid">${cols}</div>
-    <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google sont en lecture seule.</div>${gcBar()}</section>
+    <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>
    <section class="card" style="margin-top:14px">${lab('Σ','La semaine en chiffres')}<div class="numbers">
     <div class="num"><div class="big">${tot.h}</div><div class="mini">habitudes cochées</div></div>
     <div class="num"><div class="big">${tot.ev}<small>/${tot.evt}</small></div><div class="mini">plans terminés</div></div>
