@@ -793,12 +793,13 @@ function parseLine(raw){
 }
 
 /* ---------- calculs ---------- */
+const tHid=id=>((S.ui&&S.ui.hidden)||[]).includes(id);
 function score(k){
   const d=getD(k),p=[];
-  if(S.habits.length)p.push(S.habits.filter(h=>d.h&&d.h[h.id]).length/S.habits.length);
-  const ev=evOn(k);if(ev.length)p.push(ev.filter(e=>d.done&&d.done[e.id]).length/ev.length);
-  p.push(Math.min(1,(d.water||0)/S.waterGoal));p.push(Math.min(1,(d.move||0)/S.moveGoal));
-  return p.reduce((a,b)=>a+b,0)/p.length;
+  if(S.habits.length&&!tHid('habits'))p.push(S.habits.filter(h=>d.h&&d.h[h.id]).length/S.habits.length);
+  const ev=tHid('plan')?[]:evOn(k);if(ev.length)p.push(ev.filter(e=>d.done&&d.done[e.id]).length/ev.length);
+  if(!tHid('water'))p.push(Math.min(1,(d.water||0)/S.waterGoal));if(!tHid('move'))p.push(Math.min(1,(d.move||0)/S.moveGoal));
+  return p.length?p.reduce((a,b)=>a+b,0)/p.length:0;
 }
 function sleepAvg(k){const v=[];for(let i=0;i<7;i++){const s=getD(addDays(k,-i)).sleep;if(s)v.push(s)}return v.length?v.reduce((a,b)=>a+b,0)/v.length:0}
 function nextUp(){
@@ -888,7 +889,7 @@ function heroFit(){document.querySelectorAll('.hscene').forEach(el=>{
 function hero(){
   const dt=parseKey(cur),isT=cur===TODAY(),d=getD(cur),pct=score(cur);
   const h=new Date().getHours();
-  const hello=!isT?JOURS[dt.getDay()][0].toUpperCase()+JOURS[dt.getDay()].slice(1)+' '+dt.getDate()+' '+MOIS[dt.getMonth()]:(h<5?'Bonne nuit.':h<12?'Bonjour.':h<18?'Bon après-midi.':'Bonsoir.');
+  const hello=!isT?JOURS[dt.getDay()][0].toUpperCase()+JOURS[dt.getDay()].slice(1)+' '+dt.getDate()+' '+MOIS[dt.getMonth()]:(h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+(ui().name?' '+esc(ui().name):'')+'.';
   const nu=isT?nextUp():null;
   const sub=isT?(nu?`Prochain : ${esc(nu.title)}${nu.time?' à '+nu.time.replace(':','h').replace(/h00$/,'h'):''}.`:'Rien d’autre de prévu aujourd’hui.'):'Tu consultes un autre jour.';
   const y=dt.getFullYear();let line,pr,right;
@@ -1233,7 +1234,8 @@ function rvData(r){
   const sc=ks.map(k=>({k,s:score(k)})),act=sc.filter(x=>x.s>0);
   const avg=n?sc.reduce((a,x)=>a+x.s,0)/n:0;
   const best=act.length?act.reduce((a,x)=>x.s>a.s?x:a):null;
-  const hab=S.habits.map(h=>({name:h.name,days:ks.filter(k=>{const d=getD(k);return d.h&&d.h[h.id]}).length})).sort((a,b)=>b.days-a.days);
+  const sh={hab:tHid('habits'),wat:tHid('water'),mov:tHid('move'),slp:tHid('sleep'),mood:tHid('check'),br:tHid('breathe')};
+  const hab=sh.hab?[]:S.habits.map(h=>({name:h.name,days:ks.filter(k=>{const d=getD(k);return d.h&&d.h[h.id]}).length})).sort((a,b)=>b.days-a.days);
   const wd=ks.filter(k=>(getD(k).water||0)>=S.waterGoal).length,mv=ks.filter(k=>(getD(k).move||0)>=S.moveGoal).length;
   const sl=ks.map(k=>getD(k).sleep).filter(Boolean),mo=ks.map(k=>getD(k).mood).filter(Boolean),en=ks.map(k=>getD(k).energy).filter(Boolean);
   const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
@@ -1244,7 +1246,7 @@ function rvData(r){
   tx.filter(t=>t.amount<0).forEach(t=>{cats[t.cat||'Autres']=(cats[t.cat||'Autres']||0)-t.amount});
   const topc=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,v])=>({cat:c,eur:Math.round(v)}));
   const over=[];if(r==='month'){const B=S.fin.budgets||{};Object.keys(B).forEach(c=>{if((cats[c]||0)>B[c])over.push({cat:c,spent:Math.round(cats[c]),budget:B[c]})})}
-  return{r,label,pl,n,actDays:act.length,avg,best,hab,wd,mv,sleep:mean(sl),sleepN:sl.length,mood:mean(mo),moodN:mo.length,energy:mean(en),breath,xp,ses,sgoal,out,inc,pout,hasPrev:ptx.length>0,topc,over,hasTx:tx.length>0}
+  return{sh,r,label,pl,n,actDays:act.length,avg,best,hab,wd,mv,sleep:mean(sl),sleepN:sl.length,mood:mean(mo),moodN:mo.length,energy:mean(en),breath,xp,ses,sgoal,out,inc,pout,hasPrev:ptx.length>0,topc,over,hasTx:tx.length>0}
 }
 const rvDay=k=>JOURS[parseKey(k).getDay()];
 function rvAuto(D){
@@ -1255,10 +1257,10 @@ function rvAuto(D){
   if(D.hab.length){const b=D.hab[0],w=D.hab[D.hab.length-1];
     if(b.days>0)L.push(`Habitude la plus solide : « ${b.name} », ${b.days} jour${b.days>1?'s':''} sur ${D.n}.`);
     if(D.hab.length>1&&w.days<b.days)L.push(`À reprendre : « ${w.name} » (${w.days} jour${w.days>1?'s':''} sur ${D.n}).`)}
-  L.push(`Eau : objectif atteint ${D.wd} jour${D.wd>1?'s':''} sur ${D.n}. Mouvement : ${D.mv} jour${D.mv>1?'s':''}.`);
-  if(D.sleepN)L.push(`Sommeil moyen : ${fmt(D.sleep)} h${D.sleep<7?', un peu juste, vise 7 h si tu peux':D.sleep>=8?', bien récupéré':''}.`);
-  if(D.moodN){const m=D.mood;L.push(`Humeur moyenne : ${m>=4?'au beau fixe':m>=3?'plutôt bien':m>=2?'en demi-teinte':'difficile'} (${fmt(m)} sur 5).`)}
-  if(D.breath)L.push(`${D.breath} minute${D.breath>1?'s':''} de respiration, ça compte.`);
+  {const pc=[];if(!D.sh.wat)pc.push(`Eau : objectif atteint ${D.wd} jour${D.wd>1?'s':''} sur ${D.n}.`);if(!D.sh.mov)pc.push(`Mouvement : ${D.mv} jour${D.mv>1?'s':''}.`);if(pc.length)L.push(pc.join(' '))}
+  if(D.sleepN&&!D.sh.slp)L.push(`Sommeil moyen : ${fmt(D.sleep)} h${D.sleep<7?', un peu juste, vise 7 h si tu peux':D.sleep>=8?', bien récupéré':''}.`);
+  if(D.moodN&&!D.sh.mood){const m=D.mood;L.push(`Humeur moyenne : ${m>=4?'au beau fixe':m>=3?'plutôt bien':m>=2?'en demi-teinte':'difficile'} (${fmt(m)} sur 5).`)}
+  if(D.breath&&!D.sh.br)L.push(`${D.breath} minute${D.breath>1?'s':''} de respiration, ça compte.`);
   if(D.ses||D.sgoal)L.push(`Sport : ${D.ses} séance${D.ses>1?'s':''} pour un objectif de ${D.sgoal}${D.ses>=D.sgoal?', objectif atteint !':'.'}`);
   if(D.hasTx){
     let t=`Dépenses : ${fmtEur0(D.out)}`;
@@ -1270,8 +1272,8 @@ function rvAuto(D){
 }
 function rvStats(D){
   const c=(b,l,v,f)=>`<div class="rvs"><b${f?` data-cu="${v}" data-f="${f}"`:''}>${b}</b><span>${l}</span></div>`;
-  let h=c(Math.round(D.avg*100)+' %','journée type',Math.round(D.avg*100),'pct')+c(D.wd+'/'+D.n,'eau')+c(D.mv+'/'+D.n,'mouvement');
-  if(D.sleepN)h+=c(fmt(D.sleep)+' h','sommeil');
+  let h=c(Math.round(D.avg*100)+' %','journée type',Math.round(D.avg*100),'pct')+(D.sh.wat?'':c(D.wd+'/'+D.n,'eau'))+(D.sh.mov?'':c(D.mv+'/'+D.n,'mouvement'));
+  if(D.sleepN&&!D.sh.slp)h+=c(fmt(D.sleep)+' h','sommeil');
   if(D.ses||D.sgoal)h+=c(D.ses+'/'+D.sgoal,'séances');
   if(D.hasTx)h+=c(fmtEur0(D.out),'dépensé',D.out,'eur0');
   return `<div class="rvstats">${h}</div>`
@@ -1279,8 +1281,8 @@ function rvStats(D){
 function rvPrompt(D){
   const o={periode:D.r==='week'?'les 7 derniers jours':'le mois en cours ('+D.label+')',jours_ecoules:D.n,jours_actifs:D.actDays,journee_remplie_moyenne_pct:Math.round(D.avg*100),
     meilleur_jour:D.best?rvDay(D.best.k)+' '+parseKey(D.best.k).getDate():null,habitudes:D.hab.map(h=>({nom:h.name,jours:h.days})),
-    eau_objectif_atteint_jours:D.wd,mouvement_objectif_atteint_jours:D.mv,sommeil_moyen_h:D.sleepN?Math.round(D.sleep*10)/10:null,
-    humeur_moyenne_sur_5:D.moodN?Math.round(D.mood*10)/10:null,energie_moyenne_sur_5:D.moodN||D.energy?Math.round(D.energy*10)/10:null,respiration_minutes:D.breath,
+    eau_objectif_atteint_jours:D.sh.wat?null:D.wd,mouvement_objectif_atteint_jours:D.sh.mov?null:D.mv,sommeil_moyen_h:D.sleepN&&!D.sh.slp?Math.round(D.sleep*10)/10:null,
+    humeur_moyenne_sur_5:D.moodN&&!D.sh.mood?Math.round(D.mood*10)/10:null,energie_moyenne_sur_5:D.moodN||D.energy?Math.round(D.energy*10)/10:null,respiration_minutes:D.sh.br?0:D.breath,
     seances_sport:D.ses,objectif_seances:D.sgoal,depenses_eur:Math.round(D.out),entrees_eur:Math.round(D.inc),depenses_periode_precedente_eur:D.hasPrev?Math.round(D.pout):null,
     plus_gros_postes:D.topc,budgets_depasses:D.over};
   return `Tu écris le bilan personnel d'une personne à partir des chiffres de son planner. Écris en français, en la tutoyant, avec chaleur et sincérité, sans flatterie creuse ni jargon. Appuie-toi uniquement sur les données ci-dessous, sans rien inventer ; si une donnée manque, ne la commente pas. Format : trois courts paragraphes sans titre, sans liste et sans markdown : 1) ce qui a bien marché, 2) un point à surveiller, dit avec bienveillance, 3) un seul mini-défi concret pour la période suivante. Environ 110 mots au total.\n\nDonnées :\n${JSON.stringify(o)}`
@@ -2971,6 +2973,7 @@ Object.assign(act,{
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.change;
   if(c==='bkfile'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(String(r.result));if(o&&o.v&&o.days){bkPending=o;bkMsg=''}else bkMsg='Ce fichier n’est pas une sauvegarde du planner.'}catch(e){bkMsg='Ce fichier n’a pas pu être lu.'}sheet()};r.readAsText(t.files[0]);t.value=''}
   if(c==='icsfile'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>{try{icsMsg=icsImport(String(r.result))}catch(e){icsMsg='Ce fichier n’a pas pu être lu.'}icsText='';commit()};r.onerror=()=>{icsMsg='Ce fichier n’a pas pu être lu.';render()};r.readAsText(t.files[0]);t.value=''}
+  if(c==='uname'){S.ui=Object.assign(ui(),{name:t.value.trim().slice(0,24)});save();render();sheet();return}
   if(c==='savem'){S.fin.saveM=Math.max(0,num(t.value)||0);commit()}
   if(c==='buffer'){S.fin.buffer=num(t.value)||0;commit()}
   if(c==='spex'){sportEx=t.value;render()}
@@ -3066,7 +3069,7 @@ const phaseNow=()=>{const n=new Date(),h=n.getHours(),d=wxData&&wxData.days&&wxD
 const effW=u=>u.weather==='auto'?(wxData&&wxData.cur?wxMap(wxData.cur.code):'clair'):u.weather;
 const WX=[['clair','Dégagé'],['nuageux','Nuageux'],['pluie','Pluie'],['orage','Orage'],['neige','Neige'],['brouillard','Brouillard']];
 const ACC=['#8c96ff','#c58cff','#ff8fa3','#ff9f6e','#f2c14e','#72d8a4','#4fd1e5','#6fa8ff'];
-const UIDEF={wide:'lg',mode:'simple',theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null,wxno:false};
+const UIDEF={wide:'lg',mode:'simple',theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null,wxno:false,name:''};
 const RMQ=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
 const ui=()=>{const u=Object.assign({},UIDEF,S.ui);if(RMQ.matches&&!(S.ui&&S.ui.anim!==undefined))u.anim=false;return u};
 try{RMQ.addEventListener&&RMQ.addEventListener('change',()=>{if(!(S.ui&&S.ui.anim!==undefined))applyTheme()})}catch(e){}
@@ -3933,6 +3936,7 @@ function sheet(){
     <div><div class="mini" style="margin-bottom:6px">Heure du ciel</div>${chips(PHASES,u.phase,'uiphase')}</div>`}
     <div><div class="mini" style="margin-bottom:8px">Couleur d’accent</div><div class="sws">${sw}</div></div>
     <div><div class="mini" style="margin-bottom:6px">Mode</div>${chips([['simple','Essentiel'],['jeu','Avec le jeu']],u.mode,'uimode')}<div class="chips" style="margin-top:8px"><button class="chip" data-a="tourgo">Revoir la visite guidée</button></div></div>
+    <div><div class="mini" style="margin-bottom:6px">Ton prénom ou pseudo</div><input type="text" data-change="uname" maxlength="24" value="${esc(u.name||'')}" placeholder="Pour l’accueil : « Bonjour … »" aria-label="Prénom ou pseudo"></div>
     <div><div class="mini" style="margin-bottom:6px">Largeur de la page</div>${chips([['std','Standard'],['lg','Large'],['full','Pleine']],u.wide||'lg','uiwide')}</div>
     <div><div class="mini" style="margin-bottom:6px">Animations</div>${chips([['1','Oui'],['0','Calme']],u.anim?'1':'0','uianim')}</div>
     <div><div class="mini" style="margin-bottom:6px">Données</div><div class="chips"><button class="chip" data-a="bkexp">Sauvegarder en fichier</button><button class="chip" data-a="bkimp">Restaurer un fichier</button>${localStorage.getItem(LS+'.bak')?'<button class="chip" data-a="bkrec">Récupérer l’ancienne version</button>':''}<button class="chip" data-a="rz1">Repartir de zéro</button></div>${rzAsk?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remet à zéro tes journées, XP, niveau, badges, trophées, étoiles, opérations et séances. Tu gardes tes habitudes, plans récurrents, objectifs, notes, comptes et taux, programmes de sport, réglages et récompenses achetées. L’ancienne version reste récupérable.</div><div class="chips"><button class="chip on" data-a="rz2">Oui, repartir de zéro</button><button class="chip" data-a="rz0">Annuler</button></div>':''}<input type="file" id="bkfile" data-change="bkfile" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde">
