@@ -2355,11 +2355,13 @@ document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.close
 /* ===== Visite guidée ===== */
 const TOUR_ALL=[
  {t:'hero',x:'Ton jour en un coup d’œil : la date, la météo et un score qui se remplit au fil de ce que tu coches.'},
- {t:'plan',x:'Ton plan du jour : note ce que tu as à faire, avec une heure ou en vrac. La carte « La liste » juste après sert aux envies et aux courses.'},
+ {t:'plan',x:'Plan du jour : ce qui est prévu aujourd’hui, avec ou sans heure, à cocher au fil de la journée. Tes rendez-vous du jour y apparaissent aussi, ceux de Google Agenda compris. Pour en ajouter un, écris une phrase comme « déjeuner avec Sam 13h ».'},
+ {t:'list',x:'La liste : les choses à faire qui n’ont ni jour ni heure, comme les courses ou les envies. Quand tu t’en occupes, la flèche → les envoie dans le plan du jour.'},
+ {t:'dump',x:'Vide ta tête : écris tout en vrac, une idée par ligne, puis touche « Trier ». Une ligne avec un jour ou une heure (« dentiste mardi 16h », « sport tous les lun mer ven 7h ») va dans l’Agenda et le plan du jour. Les autres vont dans la liste.'},
  {t:'habits',x:'Tes habitudes : coche-les chaque jour. Chacune a sa plante, qui grandit avec ta série.'},
  {t:'water',x:'Le suivi du corps : eau, sommeil, mouvement avec tes pas, humeur. Une saisie en deux secondes.'},
  {t:'quests',g:1,x:'Le côté jeu : des défis du jour et de la semaine, des étoiles, des trophées. Tu peux le masquer dans Décor.'},
- {t:'#tab:week',x:'Agenda : tes rendez-vous du mois. Tu peux les envoyer vers Google Agenda un par un, ou les exporter et importer en fichier .ics.'},
+ {t:'#tab:week',x:'Agenda : tes rendez-vous en vue Semaine, Mois ou Liste. Tu peux leur donner une durée, un lieu, une catégorie colorée et une répétition (chaque semaine, mois ou année). Connecte Google Agenda pour y voir aussi tes rendez-vous Google, ou exporte-les en fichier .ics.'},
  {t:'#tab:sport',x:'Sport : tes séances et tes programmes.'},
  {t:'#tab:money',x:'Finances : tes comptes, tes dépenses, tes objectifs d’épargne et l’import de relevés.'},
  {t:'#tab:year',x:'2027 : tes objectifs de l’année, la roue de vie et les bilans.'},
