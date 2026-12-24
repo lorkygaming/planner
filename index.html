@@ -3389,7 +3389,7 @@ function barScene(th,ph,w,R,RP){
 }
 
 /* --- feuille de réglages du décor --- */
-let decoOpen=false;
+let decoOpen=false,aboutOpen=false;
 
 /* ---------- météo réelle (Open-Meteo) : version hébergée seulement ---------- */
 const WXG={clair:'☀',nuageux:'☁',brouillard:'〰',pluie:'☂',neige:'❄',orage:'⚡'};
@@ -3446,6 +3446,19 @@ function wxCard(){
    ${out?`<div class="row" style="margin-top:10px"><button class="btn ${dd.out?'pri':''}" data-a="wxout">${dd.out?'Pause dehors faite ✓':'J’ai pris l’air 20 minutes'}</button></div>`:''}</section>`}
 function sheet(){
   const el=$('#sheet');if(!el)return;
+  if(aboutOpen){const M='lorky.gaming@gmail.com';
+    el.innerHTML=`<div class="veil sheet" data-a="closeabout"><div class="modal" role="dialog" aria-label="À propos">
+    <div class="row"><div class="lab" style="margin:0;flex:1">À propos</div><button class="btn sm" data-a="aboutclose">Retour</button></div>
+    <div style="font:700 20px var(--body)">Planner 2027</div>
+    <div class="mini" style="font-weight:400;line-height:1.55;display:grid;gap:12px;color:var(--text)">
+     <p style="margin:0">Application personnelle d’organisation (agenda, habitudes, finances, sport, lecture…). C’est un projet amateur, gratuit, sans publicité ni but commercial. Il est fourni « en l’état », sans garantie de disponibilité ni d’absence d’erreurs.</p>
+     <p style="margin:0"><b>Tes données.</b> Elles sont enregistrées sur cet appareil, dans le stockage du navigateur. Si tu crées un compte, elles sont synchronisées via Firebase (Google), après avoir été chiffrées sur ton appareil avec ton mot de passe de chiffrement : sans lui, elles ne sont pas lisibles. Elles ne sont ni revendues, ni utilisées pour de la publicité. L’appli n’utilise pas de cookies publicitaires ni de suivi.</p>
+     <p style="margin:0"><b>Services utilisés.</b> GitHub Pages (hébergement du site), Firebase Authentication et Firestore (compte et synchronisation), Open-Meteo (météo : seule la ville ou la position choisie lui est envoyée, si tu actives la météo réelle), et Google si tu te connectes avec ton compte Google.</p>
+     <p style="margin:0"><b>Tes droits.</b> Tu peux consulter, exporter (« Sauvegarder en fichier ») et corriger tes données à tout moment depuis l’appli. Pour demander la suppression de ton compte et des données synchronisées, ou pour toute question sur tes données, écris à l’adresse ci-dessous.</p>
+     <p style="margin:0"><b>Avertissement.</b> Les suivis de santé, de sommeil, de sport et de finances sont des repères personnels. Ils ne remplacent pas l’avis d’un professionnel de santé, un conseil financier ou juridique.</p>
+     <p style="margin:0"><b>Contact.</b> Pour toute question, suggestion ou demande : <a href="mailto:${M}" style="color:var(--accent);font-weight:600">${M}</a></p></div>
+    <div class="chips"><a class="chip on" href="mailto:${M}?subject=Planner%202027" style="text-decoration:none">Écrire un message</a></div>
+  </div></div>`;return}
   if(!decoOpen){el.innerHTML='';return}
   const u=ui(),old=el.querySelector('.modal'),st=old?old.scrollTop:0;
   const chips=(arr,cur,a)=>`<div class="chips">${arr.map(([k,l])=>`<button class="chip ${cur===k?'on':''}" data-a="${a}" data-k="${k}">${l}</button>`).join('')}</div>`;
@@ -3464,6 +3477,7 @@ function sheet(){
     <div><div class="mini" style="margin-bottom:6px">Données</div><div class="chips"><button class="chip" data-a="bkexp">Sauvegarder en fichier</button><button class="chip" data-a="bkimp">Restaurer un fichier</button>${localStorage.getItem(LS+'.bak')?'<button class="chip" data-a="bkrec">Récupérer l’ancienne version</button>':''}<button class="chip" data-a="rz1">Repartir de zéro</button></div>${rzAsk?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remet à zéro tes journées, XP, niveau, badges, trophées, étoiles, opérations et séances. Tu gardes tes habitudes, plans récurrents, objectifs, notes, comptes et taux, programmes de sport, réglages et récompenses achetées. L’ancienne version reste récupérable.</div><div class="chips"><button class="chip on" data-a="rz2">Oui, repartir de zéro</button><button class="chip" data-a="rz0">Annuler</button></div>':''}<input type="file" id="bkfile" data-change="bkfile" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde">
      ${bkPending?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remplacer toutes les données de cet appareil par cette sauvegarde ?</div><div class="chips"><button class="chip on" data-a="bkok">Oui, remplacer</button><button class="chip" data-a="bkno">Annuler</button></div>':''}${bkMsg?'<div class="mini" style="margin-top:6px">'+esc(bkMsg)+'</div>':''}</div>
     ${CLOUD?`<div><div class="mini" style="margin-bottom:6px">Compte</div>${cuser?`<div style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(cuser.email||'Connecté')}</div>${soPending?'<div class="mini" style="margin-bottom:4px;color:var(--text)">Les données de cet appareil seront effacées, elles restent dans ton compte.</div><div class="chips"><button class="chip on" data-a="soyes">Me déconnecter</button><button class="chip" data-a="sono">Annuler</button></div>':'<button class="chip" data-a="soask">Se déconnecter</button>'}`:'<button class="chip on" data-a="authopen">Se connecter ou créer un compte</button>'}</div>`:''}
+    <div><button class="chip" data-a="about">À propos et contact</button></div>
   </div></div>`;
   const nm=el.querySelector('.modal');if(nm)nm.scrollTop=st;
 }
@@ -3471,6 +3485,9 @@ function setUi(p){S.ui=Object.assign(ui(),p);save();applyTheme();sheet()}
 Object.assign(act,{
   deco(){document.documentElement.classList.remove('fab-open');decoOpen=true;if(innerWidth<900&&railOpen()){S.ui=Object.assign(ui(),{rail:'compact'});save();applyRail()}sheet()},
   decoclose(){decoOpen=false;sheet()},
+  about(){decoOpen=false;aboutOpen=true;sheet()},
+  aboutclose(){aboutOpen=false;decoOpen=true;sheet()},
+  closeabout(b,e){if(e&&e.target.closest('.modal'))return;aboutOpen=false;decoOpen=true;sheet()},
   closedeco(b,e){if(e&&e.target.closest('.modal'))return;decoOpen=false;sheet()},
   uitheme(b){setUi({theme:b.dataset.k})},
   uiseason(b){setUi({season:b.dataset.k})},
