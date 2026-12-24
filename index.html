@@ -3534,8 +3534,8 @@ Object.assign(act,{
     setCfg({lay:mk(null)});render();tileLayout();
     const H={};tileEls().forEach(e=>{H[e.dataset.tile]=e.offsetHeight+TGAP});
     const colH=new Array(cols).fill(0),xs={},order=[];
-    GR.forEach(gr=>{const ids=gr.filter(id=>H[id]);if(!ids.length)return;
-      let c=0;for(let q=1;q<cols;q++)if(colH[q]<colH[c]-1)c=q;
+    [GR[2],...GR.filter((x,i)=>i!==2)].forEach(gr=>{const ids=gr.filter(id=>H[id]);if(!ids.length)return;
+      let c=0;for(let q=1;q<cols;q++)if(colH[q]<colH[c]-1)c=q;if(gr[0]==='quests')c=cols-1;
       ids.forEach(id=>{xs[id]=c*w+1;colH[c]+=H[id];order.push(id)})});
     WIDE.forEach(id=>order.push(id));
     const rest=tileOrder().filter(id=>!order.includes(id));
