@@ -322,6 +322,22 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .tgrow svg{display:block;margin:0 5px 5px 0}.tgrow:hover,.tgrow:focus-visible{opacity:.95}.tgrow:focus-visible{outline:2px solid var(--accent,#8c96ff);border-radius:10px}
 .trz{z-index:55;outline:2px solid var(--accent,#8c96ff);outline-offset:-2px}
 @media(max-width:700px){.tgrow{display:none}}
+
+.mon{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mon .dh{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:center;padding:2px 0 4px}
+.mon .col{min-height:104px;padding:6px;border-radius:12px;gap:3px;scroll-snap-align:none;position:relative}
+.mon .col.oth{opacity:.45}
+.mon .col h4{font-size:11px;margin-bottom:1px;cursor:pointer}
+.mon .col h4 button{font:inherit;color:inherit;letter-spacing:inherit}
+.mon .blk{padding:3px 6px;border-radius:8px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.mon .blk b{font:600 10px var(--mono);margin-right:4px;opacity:.75}
+.mon .more{font:600 11px var(--mono);color:var(--mute);text-align:left;padding:1px 4px}
+.mon .add{position:absolute;right:5px;bottom:4px;opacity:0;width:22px;height:22px;border-radius:50%;line-height:1;font-size:15px}
+.mon .col:hover .add,.mon .col:focus-within .add{opacity:.9}
+.agseg{display:inline-flex;flex:none;width:auto;gap:2px;padding:2px;border-radius:999px;background:rgba(var(--fg),.06)}
+.agseg button{flex:none;padding:5px 12px;border-radius:999px;font-size:12px;background:transparent;border:0}
+.agseg button.on{background:var(--accent);color:#111}
+@media(max-width:700px){.mon{gap:3px}.mon .col{min-height:62px;padding:4px 3px}.mon .blk{font-size:0;padding:0;height:6px;width:6px;border-radius:50%;display:inline-block;margin:1px;background:var(--accent);border:0}.mon .blk b{display:none}.mon .blk.done{opacity:.35}.mon .col{flex-direction:row;flex-wrap:wrap;align-content:flex-start}.mon .col h4{width:100%}.mon .more,.mon .add{display:none}}
 .blk.gg{box-shadow:inset 3px 0 0 var(--accent)}.item.gg{box-shadow:inset 3px 0 0 var(--accent);padding-left:8px;border-radius:6px}
 html[data-wide=lg] .wrap{max-width:1560px}html[data-wide=full] .wrap{max-width:none}
 @media(max-width:620px){[data-tile].half{padding:26px 12px 14px}[data-tile].half .lab{font-size:9px;letter-spacing:.08em;gap:6px}[data-tile].half .lab .ic{display:none}}
@@ -618,6 +634,7 @@ const defaults=()=>({v:1,t:0,
 const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x=Math.round(n.x*.8);n.y=Math.round(n.y*.94)}));o.mapv=2}return o};
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()})();
 let mapZoom=1,pinching=false,skipCap=false;
+let agMode=(()=>{try{return localStorage.getItem('p27.agmode')==='month'?'month':'week'}catch(e){return'week'}})();
 let animNext=true,enT=null,cur=TODAY(), tab=(()=>{try{const t=localStorage.getItem('planner_tab');return ['today','week','sport','money','year','maps','notes'].includes(t)?t:'today'}catch(e){return 'today'}})(), sel=null, curMap=0, edit=null, drafts={}, status='';
 const EMPTY=Object.freeze({});
 const getD=k=>S.days[k]||EMPTY;
@@ -668,7 +685,7 @@ async function gcPull(tok){
   const H={Authorization:'Bearer '+tok},B='https://www.googleapis.com/calendar/v3/';
   const cl=await(await fetch(B+'users/me/calendarList?minAccessRole=reader&maxResults=25',{headers:H})).json();
   if(cl.error)throw new Error(cl.error.code===403?'L’API Google Agenda n’est pas activée sur ce projet.':(cl.error.message||'Erreur Google.'));
-  const cals=(cl.items||[]).filter(c=>c.selected!==false).slice(0,8),t0=addDays(TODAY(),-7),t1=addDays(TODAY(),150),out=[];
+  const cals=(cl.items||[]).filter(c=>c.selected!==false).slice(0,8),t0=addDays(TODAY(),-62),t1=addDays(TODAY(),200),out=[];
   const tmin=encodeURIComponent(new Date(t0+'T00:00:00').toISOString()),tmax=encodeURIComponent(new Date(t1+'T00:00:00').toISOString());
   for(const c of cals){let pt='';
     for(let p=0;p<4;p++){
@@ -1640,7 +1657,22 @@ function icsCard(){
    ${icsText?`<textarea readonly id="icsout" rows="5" style="margin-top:10px;font:11px var(--mono)">${esc(icsText)}</textarea><div class="mini" style="margin-top:4px">Copie ce texte dans un fichier nommé planner.ics.</div>`:''}
    <div class="mute" style="font-size:12.5px;margin-top:12px;line-height:1.5"><b>Vers Google Agenda :</b> exporte ici, puis dans Google Agenda sur ordinateur : Paramètres, Importer/exporter, Importer. Une seule validation pour tous les rendez-vous. Pour un seul, ouvre-le ici et touche « Google Agenda ».<br><b>Depuis Google Agenda :</b> Paramètres, Importer/exporter, Exporter, puis charge ici le fichier .ics (dézippe-le avant).<br>Rien n’est synchronisé automatiquement : à refaire pour mettre à jour.</div></section>`
 }
+function agSeg(){return `<span class="agseg" role="group" aria-label="Affichage"><button class="${agMode==='week'?'on':''}" data-a="agmode" data-k="week">Semaine</button><button class="${agMode==='month'?'on':''}" data-a="agmode" data-k="month">Mois</button></span>`}
+function monthView(){
+  const t0=TODAY(),f=cur.slice(0,8)+'01',fd=parseKey(f),m0=fd.getMonth(),st=monday(f),last=key(new Date(fd.getFullYear(),m0+1,0)),n=Math.ceil((diffDays(st,last)+1)/7)*7,lim=window.innerWidth<=700?99:3;
+  let cells=['lun','mar','mer','jeu','ven','sam','dim'].map(x=>`<div class="dh">${x}</div>`).join('');
+  for(let i=0;i<n;i++){const k=addDays(st,i),d=getD(k),ev=evOn(k),oth=parseKey(k).getMonth()!==m0;
+    cells+=`<div class="col ${k===t0?'today':''} ${oth?'oth':''}" data-day="${k}"><h4><button data-a="agday" data-day="${k}" aria-label="Voir la semaine du ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">${parseKey(k).getDate()}</button></h4>
+      ${ev.slice(0,lim).map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${e.days?'rec':''} ${e.g?'gg':''}" ${e.date&&!e.g?'draggable="true"':''} data-a="editev" data-id="${e.id}" title="${esc((e.time?e.time+' ':'')+e.title)}">${e.time?`<b>${e.time}</b>`:''}${esc(e.title)}</button>`).join('')}
+      ${ev.length>lim?`<button class="more" data-a="agday" data-day="${k}">+${ev.length-lim}</button>`:''}
+      <button class="btn add" data-a="newev" data-day="${k}" aria-label="Ajouter un rendez-vous le ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">+</button></div>`}
+  return `<section class="card"><div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">${lab('▦',MOIS[m0][0].toUpperCase()+MOIS[m0].slice(1)+' '+fd.getFullYear()).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>${agSeg()}
+    <button class="btn ic" data-a="agm" data-n="-1" aria-label="Mois précédent">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="agm" data-n="1" aria-label="Mois suivant">›</button></div>
+    <div class="mon" id="weekgrid">${cells}</div>
+    <div class="mute" style="font-size:12px;margin-top:8px">Touche un numéro pour voir la semaine. Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>${icsCard()}`;
+}
 function weekView(){
+  if(agMode==='month')return monthView();
   const m=monday(cur),t0=TODAY();let cols='',tot={h:0,w:0,s:[],mv:0,p:0,ev:0,evt:0};
   for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k);
     tot.h+=S.habits.filter(h=>d.h&&d.h[h.id]).length;tot.w+=d.water||0;if(d.sleep)tot.s.push(d.sleep);tot.mv+=d.move||0;tot.p+=d.pages||0;tot.ev+=ev.filter(e=>d.done&&d.done[e.id]).length;tot.evt+=ev.length;
@@ -1650,7 +1682,7 @@ function weekView(){
   const a=tot.s.length?tot.s.reduce((x,y)=>x+y,0)/tot.s.length:0;
   const a1=parseKey(m),a2=parseKey(addDays(m,6));
   return `<section class="card"><div class="row" style="margin-bottom:12px">${lab('▦','Semaine du '+a1.getDate()+' '+MOIS[a1.getMonth()]+' au '+a2.getDate()+' '+MOIS[a2.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>
-    <button class="btn ic" data-a="day" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="7" aria-label="Semaine suivante">›</button></div>
+    ${agSeg()}<button class="btn ic" data-a="day" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn sm" data-a="day" data-n="0">Aujourd’hui</button><button class="btn ic" data-a="day" data-n="7" aria-label="Semaine suivante">›</button></div>
     <div class="week" id="weekgrid">${cols}</div>
     <div class="mute" style="font-size:12px;margin-top:8px">Glisse un bloc ponctuel vers un autre jour (ordinateur) ou touche-le pour le modifier. Les rendez-vous Google (avec un liseré coloré) sont en lecture seule.</div>${gcBar()}</section>
    <section class="card" style="margin-top:14px">${lab('Σ','La semaine en chiffres')}<div class="numbers">
@@ -2469,6 +2501,9 @@ const act={
   gcaladd(){syncEditDraft();const d=edit.d,t=(d.title||'').trim();if(!t)return;
     const e={title:t,time:d.time||''};if(d.kind==='week'){e.days=(d.days||[]).slice();if(!e.days.length)return}else e.date=d.date||TODAY();
     window.open(gcalLink(e),'_blank','noopener,noreferrer')},
+  agmode(b){agMode=b.dataset.k==='month'?'month':'week';try{localStorage.setItem('p27.agmode',agMode)}catch(e){}skipCap=true;render()},
+  agm(b){const d=parseKey(cur.slice(0,8)+'01');cur=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.n),1));skipCap=true;render()},
+  agday(b){cur=b.dataset.day;agMode='week';try{localStorage.setItem('p27.agmode','week')}catch(e){}skipCap=true;render()},
   gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
