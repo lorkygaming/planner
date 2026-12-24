@@ -667,7 +667,7 @@ async function gcPull(tok){
   const H={Authorization:'Bearer '+tok},B='https://www.googleapis.com/calendar/v3/';
   const cl=await(await fetch(B+'users/me/calendarList?minAccessRole=reader&maxResults=25',{headers:H})).json();
   if(cl.error)throw new Error(cl.error.code===403?'L’API Google Agenda n’est pas activée sur ce projet.':(cl.error.message||'Erreur Google.'));
-  const cals=(cl.items||[]).filter(c=>c.selected!==false).slice(0,8),t0=addDays(TODAY(),-7),t1=addDays(TODAY(),150),out=[];
+  const cals=(cl.items||[]).filter(c=>c.selected!==false&&!/weeknum/i.test(c.id||'')).slice(0,8),t0=addDays(TODAY(),-7),t1=addDays(TODAY(),150),out=[];
   const tmin=encodeURIComponent(new Date(t0+'T00:00:00').toISOString()),tmax=encodeURIComponent(new Date(t1+'T00:00:00').toISOString());
   for(const c of cals){let pt='';
     for(let p=0;p<4;p++){
