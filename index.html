@@ -332,7 +332,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .mon .blk{padding:3px 6px;border-radius:8px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .mon .blk b{font:600 10px var(--mono);margin-right:4px;opacity:.75}
 .mon .more{font:600 11px var(--mono);color:var(--mute);text-align:left;padding:1px 4px}
-.mon .add{position:absolute;right:5px;bottom:4px;opacity:0;width:22px;height:22px;border-radius:50%;line-height:1;font-size:15px}
+.mon .add{position:absolute;right:5px;top:4px;opacity:0;width:22px;height:22px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;line-height:1;font-size:15px;font-weight:600}
 .mon .col:hover .add,.mon .col:focus-within .add{opacity:.9}
 .agseg{display:inline-flex;flex:none;width:auto;gap:2px;padding:2px;border-radius:999px;background:rgba(var(--fg),.06)}
 .agseg button{flex:none;padding:5px 12px;border-radius:999px;font-size:12px;background:transparent;border:0}
@@ -634,7 +634,7 @@ const defaults=()=>({v:1,t:0,
 const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x=Math.round(n.x*.8);n.y=Math.round(n.y*.94)}));o.mapv=2}return o};
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()})();
 let mapZoom=1,pinching=false,skipCap=false;
-let agMode=(()=>{try{return localStorage.getItem('p27.agmode')==='month'?'month':'week'}catch(e){return'week'}})();
+let agMode=(()=>{try{return localStorage.getItem('p27.agmode')==='week'?'week':'month'}catch(e){return'month'}})();
 let animNext=true,enT=null,cur=TODAY(), tab=(()=>{try{const t=localStorage.getItem('planner_tab');return ['today','week','sport','money','year','maps','notes'].includes(t)?t:'today'}catch(e){return 'today'}})(), sel=null, curMap=0, edit=null, drafts={}, status='';
 const EMPTY=Object.freeze({});
 const getD=k=>S.days[k]||EMPTY;
