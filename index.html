@@ -333,7 +333,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .mon .blk{padding:3px 6px;border-radius:8px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .mon .blk b{font:600 10px var(--mono);margin-right:4px;opacity:.75}
 .mon .more{font:600 11px var(--mono);color:var(--mute);text-align:left;padding:1px 4px}
-.mon .add{position:absolute;right:5px;top:4px;opacity:0;width:22px;height:22px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;line-height:1;font-size:15px;font-weight:600}
+.mon .add{position:absolute;right:5px;bottom:4px;opacity:0;width:22px;height:22px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;line-height:1;font-size:15px;font-weight:600}
 .mon .col:hover .add,.mon .col:focus-within .add{opacity:.9}
 .agh{flex-wrap:wrap;gap:8px}.agh .btn,.agh .agseg{flex:none}.agh .btn:not(.ic),.agh .agseg{width:auto}
 @media(max-width:700px){.agh>.agseg{flex:1 1 100%!important;margin-right:0!important}.agh>.agseg button{flex:1}.agh>.btn.ic:first-of-type,.agh>.agseg+.btn.ic{margin-left:auto}.agh>.lab{flex:1 1 100%}.agh>.sp{display:none}.agh{gap:6px}.agh .btn.ic{width:34px;min-width:0;padding:0}.agh .btn.sm{padding-left:10px;padding-right:10px}.agh .agseg button{padding:5px 9px}.agh .agseg{margin-right:auto}}
@@ -345,7 +345,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .modal .row>.sp{min-width:0}.modal input[type=date],.modal input[type=time]{min-width:0;width:100%;box-sizing:border-box}
 .cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .blk small{display:block;font-size:11px;opacity:.7;margin-top:2px;white-space:normal}
-.mon .mx{display:inline-flex;align-items:center;gap:4px}.mon .hs{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}.mon .wxg{font-style:normal;font-size:11px;opacity:.85}
+.mon .mx{display:inline-flex;align-items:center;gap:4px}.mon .hs{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}.wxi{width:19px;height:19px;display:inline-block;vertical-align:-5px}.mon .wxg{font-style:normal;line-height:0}.mon .wxi{width:20px;height:20px;vertical-align:0}.col h4 .wxi{width:18px;height:18px;vertical-align:-4px;margin-left:2px}
 .llist{display:flex;flex-direction:column;gap:12px}.lday{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(var(--fg),.03)}.lday.today{border-color:var(--accent);background:var(--accent-soft)}
 .lh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lh b{font-size:13.5px}.lh .tag{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--warm)}
 .lrow{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:8px 10px;margin-top:4px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}.lrow.done{opacity:.5;text-decoration:line-through}
@@ -1713,7 +1713,16 @@ function icsCard(){
 }
 let agCat='';
 const evAg=k=>evOn(k).filter(e=>!agCat||(agCat==='g'?e.g:e.cat===agCat));
-const wxg=k=>{const d=wxData&&wxData.days&&wxData.days.find(x=>x.date===k);return d?WXG[wxMap(d.code)]||'':''};
+const wxDay=k=>wxData&&wxData.days&&wxData.days.find(x=>x.date===k)||null;
+const WXI={
+ clair:'<circle cx="12" cy="12" r="4.6" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></g>',
+ nuageux:'<path d="M7 18h10.2a4.3 4.3 0 0 0 .5-8.570A5.6 5.6 0 0 0 7.100 8.900 4.600 4.600 0 0 0 7 18z" fill="#b4bfd4"/>',
+ brouillard:'<path d="M7 12h10.200a3.800 3.800 0 0 0 .4-7.570A5 5 0 0 0 7.100 5 4 4 0 0 0 7 12z" fill="#aab4c8"/><g stroke="#aab4c8" stroke-width="1.8" stroke-linecap="round"><path d="M4 15.500h16M6.500 19h11"/></g>',
+ pluie:'<path d="M7 13h10.200a3.800 3.800 0 0 0 .4-7.570A5 5 0 0 0 7.100 6 4 4 0 0 0 7 13z" fill="#aab4c8"/><g stroke="#4aa8ff" stroke-width="2" stroke-linecap="round"><path d="M8 16l-1.200 3.200M12.500 16l-1.200 3.200M17 16l-1.200 3.200"/></g>',
+ neige:'<path d="M7 13h10.200a3.800 3.800 0 0 0 .4-7.570A5 5 0 0 0 7.100 6 4 4 0 0 0 7 13z" fill="#aab4c8"/><g fill="#e9f3ff"><circle cx="8" cy="17" r="1.500"/><circle cx="12.500" cy="19" r="1.500"/><circle cx="17" cy="17" r="1.500"/></g>',
+ orage:'<path d="M7 13h10.200a3.800 3.800 0 0 0 .4-7.570A5 5 0 0 0 7.100 6 4 4 0 0 0 7 13z" fill="#7d879c"/><path d="M12.800 12.500L9.500 17.500h2.800L11 22l4.500-6h-3z" fill="#ffd23a"/>'};
+const wxg=k=>{const d=wxDay(k);return d?`<svg class="wxi" viewBox="0 0 24 24" aria-hidden="true">${WXI[wxMap(d.code)]||''}</svg>`:''};
+const wxt=k=>{const d=wxDay(k);return d?WXN[wxMap(d.code)]+' · '+d.tmax+'° / '+d.tmin+'°'+(d.rain>=10?' · pluie '+d.rain+' %':''):''};
 const evLab=e=>(e.time?e.time+(e.end?'–'+e.end:''):'journée')+(evRec(e)?' ↻':'');
 const evBlk=(e,d)=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${evRec(e)?'rec':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:''} ${evPlain(e)?'draggable="true"':''} data-a="editev" data-id="${e.id}"><b>${evLab(e)}</b>${esc(e.title)}${e.place?`<small>${esc(e.place)}</small>`:''}</button>`;
 function agFilter(){
@@ -1726,7 +1735,7 @@ function monthView(){
   const t0=TODAY(),f=cur.slice(0,8)+'01',fd=parseKey(f),m0=fd.getMonth(),st=monday(f),last=key(new Date(fd.getFullYear(),m0+1,0)),n=Math.ceil((diffDays(st,last)+1)/7)*7,lim=window.innerWidth<=700?99:3;
   let cells=['lun','mar','mer','jeu','ven','sam','dim'].map(x=>`<div class="dh">${x}</div>`).join('');
   for(let i=0;i<n;i++){const k=addDays(st,i),d=getD(k),ev=evAg(k),sc=k<=t0?score(k):0,wg=wxg(k),oth=parseKey(k).getMonth()!==m0;
-    cells+=`<div class="col ${k===t0?'today':''} ${oth?'oth':''}" data-day="${k}"><h4><button data-a="agday" data-day="${k}" aria-label="Voir la semaine du ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">${parseKey(k).getDate()}</button><span class="mx">${wg?`<i class="wxg">${wg}</i>`:''}${sc>.05?`<i class="hs" style="opacity:${(.3+sc*.7).toFixed(2)}" title="Habitudes : ${Math.round(sc*100)} %"></i>`:''}</span></h4>
+    cells+=`<div class="col ${k===t0?'today':''} ${oth?'oth':''}" data-day="${k}"><h4 ${wxt(k)?`title="${esc(wxt(k))}"`:''}><button data-a="agday" data-day="${k}" aria-label="Voir la semaine du ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">${parseKey(k).getDate()}</button><span class="mx">${wg?`<i class="wxg">${wg}</i>`:''}${sc>.05?`<i class="hs" style="opacity:${(.3+sc*.7).toFixed(2)}" title="Habitudes : ${Math.round(sc*100)} %"></i>`:''}</span></h4>
       ${ev.slice(0,lim).map(e=>`<button class="blk ${d.done&&d.done[e.id]?'done':''} ${evRec(e)?'rec':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:''} ${evPlain(e)?'draggable="true"':''} data-a="editev" data-id="${e.id}" title="${esc((e.time?e.time+' ':'')+e.title+(e.place?' · '+e.place:''))}">${e.time?`<b>${e.time}</b>`:''}${esc(e.title)}</button>`).join('')}
       ${ev.length>lim?`<button class="more" data-a="agday" data-day="${k}">+${ev.length-lim}</button>`:''}
       <button class="btn add" data-a="newev" data-day="${k}" aria-label="Ajouter un rendez-vous le ${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}">+</button></div>`}
@@ -1738,7 +1747,7 @@ function monthView(){
 function listView(){
   const t0=TODAY(),FD=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],a=parseKey(cur),b=parseKey(addDays(cur,20));let rows='';
   for(let i=0;i<21;i++){const k=addDays(cur,i),ev=evAg(k);if(!ev.length&&k!==t0)continue;const p=parseKey(k),d=getD(k),wg=wxg(k);
-    rows+=`<div class="lday ${k===t0?'today':''}"><div class="lh"><b>${FD[p.getDay()]} ${p.getDate()} ${MOIS[p.getMonth()]}</b>${k===t0?'<span class="tag">aujourd’hui</span>':''}${wg?`<span class="mute">${wg}</span>`:''}<span class="sp"></span><button class="btn sm" data-a="newev" data-day="${k}" aria-label="Ajouter le ${p.getDate()} ${MOIS[p.getMonth()]}">+</button></div>
+    rows+=`<div class="lday ${k===t0?'today':''}"><div class="lh"><b>${FD[p.getDay()]} ${p.getDate()} ${MOIS[p.getMonth()]}</b>${k===t0?'<span class="tag">aujourd’hui</span>':''}${wg?`<span title="${esc(wxt(k))}" style="display:inline-flex;align-items:center;gap:6px">${wg}<span class="mute" style="font-size:12px">${esc(wxt(k))}</span></span>`:''}<span class="sp"></span><button class="btn sm" data-a="newev" data-day="${k}" aria-label="Ajouter le ${p.getDate()} ${MOIS[p.getMonth()]}">+</button></div>
      ${ev.length?ev.map(e=>`<button class="lrow ${d.done&&d.done[e.id]?'done':''} ${e.g?'gg':''} ${e.cat?'ec':''}" ${e.cat?`style="--ec:${catC(e.cat)}"`:''} data-a="editev" data-id="${e.id}"><span class="lt">${e.time?e.time+(e.end?'<br>'+e.end:''):'journée'}</span><span class="ll"><b>${esc(e.title)}${evRec(e)?' ↻':''}</b>${e.place?`<small>${esc(e.place)}</small>`:''}</span></button>`).join(''):'<div class="mute" style="font-size:12.5px">Rien de prévu.</div>'}</div>`}
   if(!rows)rows='<div class="empty">Aucun rendez-vous sur ces trois semaines.</div>';
   return `<section class="card"><div class="row agh" style="margin-bottom:12px">${lab('☰','Du '+a.getDate()+' '+MOIS[a.getMonth()]+' au '+b.getDate()+' '+MOIS[b.getMonth()]).replace('class="lab"','class="lab" style="margin:0"')}<span class="sp"></span>${agSeg()}
@@ -1751,7 +1760,7 @@ function weekView(){
   const m=wkFrom||monday(cur),t0=TODAY();let cols='',tot={h:0,w:0,s:[],mv:0,p:0,ev:0,evt:0};
   for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k),evv=ev.filter(e=>!agCat||(agCat==='g'?e.g:e.cat===agCat));
     tot.h+=S.habits.filter(h=>d.h&&d.h[h.id]).length;tot.w+=d.water||0;if(d.sleep)tot.s.push(d.sleep);tot.mv+=d.move||0;tot.p+=d.pages||0;tot.ev+=ev.filter(e=>d.done&&d.done[e.id]).length;tot.evt+=ev.length;
-    cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4><span>${J3[parseKey(k).getDay()]}${wxg(k)?' '+wxg(k):''}</span><span>${parseKey(k).getDate()}</span></h4>
+    cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4 ${wxt(k)?`title="${esc(wxt(k))}"`:''}><span>${J3[parseKey(k).getDay()]}${wxg(k)?' '+wxg(k):''}</span><span>${parseKey(k).getDate()}</span></h4>
       ${evv.map(e=>evBlk(e,d)).join('')}
       <button class="btn sm" style="margin-top:auto" data-a="newev" data-day="${k}">+ Ajouter</button></div>`}
   const a=tot.s.length?tot.s.reduce((x,y)=>x+y,0)/tot.s.length:0;
