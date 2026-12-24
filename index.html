@@ -50,6 +50,8 @@ button{cursor:pointer;border:0;background:none}
 @keyframes fogm{from{transform:translateX(-90px)}to{transform:translateX(90px)}}
 main.wrap{position:relative;z-index:1;margin-top:150px}
 .chart text,#rad text{font-family:var(--mono)}
+[data-theme=ororo] .card,[data-theme=corail] .card,[data-theme=violet] .card,[data-theme=menthe] .card{border-color:rgba(var(--fg),.08)}
+.sgl{animation:sglow 16s ease-in-out infinite alternate}@keyframes sglow{from{transform:translateX(-3%);opacity:.85}to{transform:translateX(3%);opacity:1}}
 [data-theme=neon] .card{box-shadow:0 0 0 1px rgba(25,227,255,.06),0 0 26px -10px rgba(25,227,255,.45)}
 [data-theme=neon] .date{text-shadow:0 0 18px color-mix(in srgb,var(--warm) 70%,transparent)}
 [data-theme=bar] .date,[data-theme=bar] .big{font-weight:700;font-variant-numeric:lining-nums tabular-nums}
@@ -2502,22 +2504,38 @@ const BASE={'--bg':'#06070d','--bg-img':'none','--panel':'#10122a','--fg':'255,2
 const TV=o=>Object.assign({},BASE,o);
 const LIGHT={'--date':'#e8709a','--fg':'70,50,90','--card-a':'rgba(255,255,255,.78)','--card-b':'rgba(255,255,255,.55)','--chip':'rgba(255,255,255,.6)'};
 const THEMES={
-  nuit:{name:'Nuit violette',dark:1,prev:'linear-gradient(160deg,#2b2380,#07071a)',
+  nuit:{name:'Nuit Violette',dark:1,prev:'linear-gradient(160deg,#2b2380,#07071a)',
     v:TV({'--bg':'#07071a','--bg-img':'radial-gradient(900px 500px at 85% -10%,rgba(98,84,255,.28),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(60,90,255,.14),transparent 60%)'}),
     sky:{aube:['#4b3a8c','#f2a2b5'],jour:['#3d3f9a','#8ea0ff'],soir:['#3b2a6e','#ff9a8a'],nuit:['#07071a','#27205f']}},
-  pastel:{name:'Pastel mignon',dark:0,prev:'linear-gradient(160deg,#ffc9de,#cfe6ff)',
+  pastel:{name:'Pastel',dark:0,prev:'linear-gradient(160deg,#ffc9de,#cfe6ff)',
     v:TV(Object.assign({},LIGHT,{'--bg':'#fdf0f5','--bg-img':'linear-gradient(#ffdceb,#fdf0f5 320px,#f3eefb)','--panel':'#fffafc','--text':'#4a3b52','--mute':'#8f7d98','--accent':'#f08fb0','--warm':'#ffd1a6','--good':'#4fb98e','--bad':'#e0607e','--warn':'#e8a04a','--on-accent':'#4a1f38','--on-warm':'#5a3d3a','--surface':'#fde8f0','--radius':'26px','--display':"'Fredoka','Arial Rounded MT Bold',system-ui,sans-serif"})),
     sky:{aube:['#ffc3b8','#ffe8d2'],jour:['#9bd8ff','#eaf7ff'],soir:['#ff9fb2','#ffd8a8'],nuit:['#2a2f6b','#6a63b5']}},
-  neon:{name:'Futuriste néon',dark:1,prev:'linear-gradient(160deg,#ff4fd8,#19e3ff 60%,#0a0622)',
+  neon:{name:'Néon',dark:1,prev:'linear-gradient(160deg,#ff4fd8,#19e3ff 60%,#0a0622)',
     v:TV({'--bg':'#05050f','--bg-img':'radial-gradient(800px 420px at 50% -8%,rgba(255,79,216,.22),transparent 65%),radial-gradient(600px 400px at 100% 40%,rgba(25,227,255,.1),transparent 60%)','--panel':'#0a0d20','--text':'#e6f7ff','--mute':'#7fa0c0','--accent':'#19e3ff','--warm':'#ff4fd8','--good':'#3dffb0','--bad':'#ff5f8f','--on-accent':'#02121a','--on-warm':'#1a0220','--card-a':'rgba(25,227,255,.07)','--card-b':'rgba(255,79,216,.025)','--surface':'#0d1530','--radius':'10px','--display':"'Orbitron','Arial Narrow',sans-serif"}),
     sky:{aube:['#2b0f5e','#ff7ac8'],jour:['#243b9c','#a07bff'],soir:['#4b0f6e','#ff4fd8'],nuit:['#0a0622','#2a0d5c']}},
-  bar:{name:'Bar de gentleman',dark:1,prev:'linear-gradient(160deg,#8a5a2b,#2a1810 70%)',
+  bar:{name:'Bar',dark:1,prev:'linear-gradient(160deg,#8a5a2b,#2a1810 70%)',
     v:TV({'--bg':'#160d08','--bg-img':'repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 2px,transparent 2px 70px),linear-gradient(#2b1a10,#150c07 520px)','--panel':'#2a1a12','--fg':'255,232,200','--text':'#f3e6d2','--mute':'#b59b82','--accent':'#d9a441','--warm':'#e8c98a','--good':'#9bc28a','--bad':'#e48a7a','--warn':'#e0a050','--on-accent':'#2a1a0c','--on-warm':'#2a1a12','--card-a':'rgba(140,84,40,.3)','--card-b':'rgba(60,32,18,.4)','--surface':'#34211a','--radius':'14px','--display':"'Playfair Display',Georgia,serif"}),
     sky:{aube:['#3a2a3a','#c98a62'],jour:['#6a7f9a','#cfd9e2'],soir:['#4a2a3a','#d9843f'],nuit:['#070b1a','#1a2442']}},
-  foret:{name:'Forêt zen',dark:1,prev:'linear-gradient(160deg,#6fcf97,#0a1511 70%)',
+  foret:{name:'Forêt',dark:1,prev:'linear-gradient(160deg,#6fcf97,#0a1511 70%)',
     v:TV({'--bg':'#0a1511','--bg-img':'radial-gradient(800px 420px at 20% -10%,rgba(80,170,120,.2),transparent 60%)','--panel':'#12261d','--text':'#e4f1e6','--mute':'#8fb09a','--accent':'#6fcf97','--warm':'#f0e2a0','--good':'#b6e07a','--bad':'#f0a090','--on-accent':'#05170e','--on-warm':'#12261d','--card-a':'rgba(150,230,180,.075)','--card-b':'rgba(150,230,180,.02)','--surface':'#17301f'}),
     sky:{aube:['#f0b98a','#bfe0cf'],jour:['#8fd0e8','#e4f5e9'],soir:['#e98f6f','#f6c88a'],nuit:['#0c1b2e','#1d3a44']}},
-  saisons:{name:'Saisons',dark:1,prev:'linear-gradient(135deg,#bfe3a6 25%,#ffb7d0 25% 50%,#ffd96a 50% 75%,#ef8a3d 75%)',
+  ororo:{name:'Noir et or',dark:1,sober:1,prev:"radial-gradient(circle at 88% 8%,#e9c27b,transparent 55%),radial-gradient(circle at 8% 10%,#1f8f86,transparent 50%),#0b0c0e",
+    v:TV({'--bg':'#08090b','--bg-img':'none','--panel':'#111214','--fg':'255,255,255','--text':'#ece9e2','--mute':'#8c8a84','--accent':'#e9c27b','--warm':'#f2d9a2','--good':'#5fd0b0','--bad':'#ff8f8f','--warn':'#e9b25c','--on-accent':'#1c1507','--on-warm':'#1c1507','--card-a':'rgba(255,255,255,.05)','--card-b':'rgba(255,255,255,.02)','--surface':'#17181b','--chip':'rgba(0,0,0,.4)','--date':'#e9c27b','--radius':'16px','--display':"var(--body)"}),
+    glow:[[.1,40,320,'#1f8f86',.5],[.9,30,360,'#c9962e',.4]],
+    sky:{aube:['#000','#000'],jour:['#000','#000'],soir:['#000','#000'],nuit:['#000','#000']}},
+  corail:{name:'Corail',dark:1,sober:1,prev:"radial-gradient(circle at 50% 0,#ff7a59,transparent 65%),#0c0909",
+    v:TV({'--bg':'#0b0909','--bg-img':'none','--panel':'#141010','--fg':'255,255,255','--text':'#f1e9e6','--mute':'#918582','--accent':'#ff7a59','--warm':'#ffb08f','--good':'#6fd0a8','--bad':'#ff8f8f','--warn':'#e9b25c','--on-accent':'#1d0a05','--on-warm':'#1d0a05','--card-a':'rgba(255,255,255,.05)','--card-b':'rgba(255,255,255,.02)','--surface':'#1b1514','--chip':'rgba(0,0,0,.4)','--date':'#ff7a59','--radius':'16px','--display':"var(--body)"}),
+    glow:[[.5,20,500,'#ff5a36',.55],[.05,70,260,'#ff9a5a',.2]],
+    sky:{aube:['#000','#000'],jour:['#000','#000'],soir:['#000','#000'],nuit:['#000','#000']}},
+  violet:{name:'Violet',dark:1,sober:1,prev:"radial-gradient(circle at 50% 0,#9b7cff,transparent 65%),#09080e",
+    v:TV({'--bg':'#08080d','--bg-img':'none','--panel':'#121019','--fg':'255,255,255','--text':'#ece9f4','--mute':'#8b869d','--accent':'#9b7cff','--warm':'#c9b8ff','--good':'#72d8b4','--bad':'#ff8f8f','--warn':'#e9b25c','--on-accent':'#0d0820','--on-warm':'#0d0820','--card-a':'rgba(255,255,255,.05)','--card-b':'rgba(255,255,255,.02)','--surface':'#1a1724','--chip':'rgba(0,0,0,.4)','--date':'#9b7cff','--radius':'16px','--display':"var(--body)"}),
+    glow:[[.5,20,500,'#7a55ff',.6],[.95,60,260,'#c58cff',.22]],
+    sky:{aube:['#000','#000'],jour:['#000','#000'],soir:['#000','#000'],nuit:['#000','#000']}},
+  menthe:{name:'Menthe',dark:0,sober:1,prev:"radial-gradient(circle at 50% 0,#5ed0b8,transparent 70%),#eef6f3",
+    v:TV(Object.assign({},LIGHT,{'--bg':'#eef6f3','--bg-img':'none','--panel':'#ffffff','--text':'#15231f','--mute':'#6a807a','--accent':'#1fa88a','--warm':'#c4efe3','--good':'#1f9d6b','--bad':'#d9534f','--warn':'#d98a1f','--on-accent':'#ffffff','--on-warm':'#0f3a30','--surface':'#e2efea','--date':'#1fa88a','--fg':'20,50,44','--radius':'16px','--display':"var(--body)"})),
+    glow:[[.5,20,500,'#5ed0b8',.6],[.92,50,300,'#a8e8d8',.55]],
+    sky:{aube:['#000','#000'],jour:['#000','#000'],soir:['#000','#000'],nuit:['#000','#000']}},
+  saisons:{name:'Saison',dark:1,prev:'linear-gradient(135deg,#bfe3a6 25%,#ffb7d0 25% 50%,#ffd96a 50% 75%,#ef8a3d 75%)',
     v:null,sky:null}
 };
 const SEAS={
@@ -2551,13 +2569,13 @@ const ACC=['#8c96ff','#c58cff','#ff8fa3','#ff9f6e','#f2c14e','#72d8a4','#4fd1e5'
 const UIDEF={wide:'lg',mode:'simple',theme:'nuit',season:'auto',weather:'clair',phase:'auto',accent:null,anim:true,city:null,wxno:false};
 const ui=()=>Object.assign({},UIDEF,S.ui);
 function themeOf(u){
-  if(u.theme==='saisons'){const k=u.season==='auto'?seasonNow():u.season;return Object.assign({key:k},SEAS[k],{name:'Saisons'})}
+  if(u.theme==='saisons'){const k=u.season==='auto'?seasonNow():u.season;return Object.assign({key:k},SEAS[k],{name:'Saison'})}
   return Object.assign({key:u.theme},THEMES[u.theme]||THEMES.nuit);
 }
 const lum=h=>{const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255)};
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 
-function sceneHab(){const B=document.getElementById('hlB'),G=document.getElementById('hlG');if(!B||!G||tab!=='today'||sceneKind)return false;const th=themeOf(ui()),r=habLayer(th.key,scenePh,th);B.innerHTML=r[0];G.innerHTML=r[1];return true}
+function sceneHab(){if(themeOf(ui()).sober)return true;const B=document.getElementById('hlB'),G=document.getElementById('hlG');if(!B||!G||tab!=='today'||sceneKind)return false;const th=themeOf(ui()),r=habLayer(th.key,scenePh,th);B.innerHTML=r[0];G.innerHTML=r[1];return true}
 function sceneTick(first){
   const sc=document.getElementById('scene'),$=id=>document.getElementById(id);if(!sc||!$('sk0'))return;
   const u=ui(),th=themeOf(u),h=sceneHour(u);
@@ -3200,11 +3218,16 @@ function atmo(k,ph,w){
   }
   return o}
 let scenePh='';
+function soberScene(th){
+  let o='<defs>'+th.glow.map((g,i)=>`<radialGradient id="sg${i}"><stop offset="0" stop-color="${g[3]}" stop-opacity="${g[4]}"/><stop offset="1" stop-color="${g[3]}" stop-opacity="0"/></radialGradient>`).join('')+'</defs>';
+  th.glow.forEach((g,i)=>{o+=`<ellipse class="sgl" style="animation-delay:${-i*6}s" cx="${Math.round(g[0]*SW)}" cy="${g[1]}" rx="${g[2]}" ry="${Math.round(g[2]*.45)}" fill="url(#sg${i})"/>`});
+  return o}
 function sceneSVG(u,th){
   const vw=document.documentElement.clientWidth||innerWidth||800,hh=innerWidth<=700?235:290;
   SW=Math.max(800,Math.round(270*vw/hh/40)*40);OX=(SW-800)/2;SK=SW/800;{const sc=Math.max(vw/SW,hh/270);VW=Math.min(SW,vw/sc);VX0=(SW-VW)/2}
   const ph=u.phase==='auto'?phaseNow():u.phase;scenePh=ph;const w=effW(u),k=th.key,R=rng(42+k.length*7),RP=rng(9),night=ph==='nuit';
   let o=`<svg viewBox="0 0 ${SW} 270" preserveAspectRatio="xMidYMax slice" style="--sw:${SW}px" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+  if(th.sober)return o+soberScene(th)+'</svg>';
   let HL=habLayer(k,ph,th);HL=[`<g id="hlB">${HL[0]}</g>`,`<g id="hlG">${HL[1]}</g>`];
   if(k==='bar')o+=barScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
   else if(k==='neon')o+=neonScene(th,ph,w,R,RP)+HL[0]+atmo(k,ph,w)+HL[1];
@@ -3371,8 +3394,8 @@ function sheet(){
     <div class="row"><div class="lab" style="margin:0;flex:1">Décor</div><button class="btn sm" data-a="decoclose">Fermer</button></div>
     <div class="tiles">${tiles}</div>
     ${u.theme==='saisons'?`<div><div class="mini" style="margin-bottom:6px">Saison</div>${chips([['auto','Auto']].concat(SEASN.map(k=>[k,SEAS[k].name])),u.season,'uiseason')}</div>`:''}
-    <div><div class="mini" style="margin-bottom:6px">Météo du ciel</div>${chips(WXNET?[['auto','Réelle']].concat(WX):WX,u.weather,'uiwx')}${wxUI()}</div>
-    <div><div class="mini" style="margin-bottom:6px">Heure du ciel</div>${chips(PHASES,u.phase,'uiphase')}</div>
+    ${THEMES[u.theme]&&THEMES[u.theme].sober?'':`<div><div class="mini" style="margin-bottom:6px">Météo du ciel</div>${chips(WXNET?[['auto','Réelle']].concat(WX):WX,u.weather,'uiwx')}${wxUI()}</div>
+    <div><div class="mini" style="margin-bottom:6px">Heure du ciel</div>${chips(PHASES,u.phase,'uiphase')}</div>`}
     <div><div class="mini" style="margin-bottom:8px">Couleur d’accent</div><div class="sws">${sw}</div></div>
     <div><div class="mini" style="margin-bottom:6px">Mode</div>${chips([['simple','Essentiel'],['jeu','Avec le jeu']],u.mode,'uimode')}<div class="chips" style="margin-top:8px"><button class="chip" data-a="tourgo">Revoir la visite guidée</button></div></div>
     <div><div class="mini" style="margin-bottom:6px">Largeur de la page</div>${chips([['std','Standard'],['lg','Large'],['full','Pleine']],u.wide||'lg','uiwide')}</div>
