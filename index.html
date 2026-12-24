@@ -637,7 +637,7 @@ const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()})();
 let mapZoom=1,pinching=false,skipCap=false;
 let wkFrom=null;
-let agMode=(()=>{try{return localStorage.getItem('p27.agmode')==='week'?'week':'month'}catch(e){return'month'}})();
+let agMode='month';
 let animNext=true,enT=null,cur=TODAY(), tab=(()=>{try{const t=localStorage.getItem('planner_tab');return ['today','week','sport','money','year','maps','notes'].includes(t)?t:'today'}catch(e){return 'today'}})(), sel=null, curMap=0, edit=null, drafts={}, status='';
 const EMPTY=Object.freeze({});
 const getD=k=>S.days[k]||EMPTY;
@@ -2504,9 +2504,9 @@ const act={
   gcaladd(){syncEditDraft();const d=edit.d,t=(d.title||'').trim();if(!t)return;
     const e={title:t,time:d.time||''};if(d.kind==='week'){e.days=(d.days||[]).slice();if(!e.days.length)return}else e.date=d.date||TODAY();
     window.open(gcalLink(e),'_blank','noopener,noreferrer')},
-  agmode(b){wkFrom=null;agMode=b.dataset.k==='month'?'month':'week';try{localStorage.setItem('p27.agmode',agMode)}catch(e){}skipCap=true;render()},
+  agmode(b){wkFrom=null;agMode=b.dataset.k==='month'?'month':'week';skipCap=true;render()},
   agm(b){wkFrom=null;const d=parseKey(cur.slice(0,8)+'01');cur=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.n),1));skipCap=true;render()},
-  agday(b){cur=b.dataset.day;wkFrom=b.dataset.day;agMode='week';try{localStorage.setItem('p27.agmode','week')}catch(e){}skipCap=true;render()},
+  agday(b){cur=b.dataset.day;wkFrom=b.dataset.day;agMode='week';skipCap=true;render()},
   gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
@@ -3784,7 +3784,7 @@ Object.assign(act,{
   bkrec(){try{const o=JSON.parse(localStorage.getItem(LS+'.bak')||'null');if(o&&o.v){bkPending=o;bkMsg=''}}catch(e){}sheet()}
 });
 let pwForgetOk=false;
-async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud')}catch(e){}location.reload()}
+async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode')}catch(e){}location.reload()}
 setInterval(()=>{if(ui().phase==='auto')sceneTick()},60000);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=act[b.dataset.a];if(f){if(b.dataset.a==='closemodal'&&e.target.closest('.modal')&&!b.classList.contains('btn'))return;f(b,e)}});
