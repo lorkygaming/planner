@@ -1485,23 +1485,23 @@ function tabGrid(html){
 const TILES=[
  {id:'hero',n:'Bonjour et score du jour',f:()=>hero(),keep:1},
  {id:'wx',n:'Météo',f:()=>wxCard()+wxAsk()},
+ {id:'plan',n:'Plan du jour',f:()=>plan()},
+ {id:'habits',n:'Habitudes',f:()=>habitsCard()},
  {id:'quests',n:'Défis du jour',f:()=>questsCard(),g:1},
  {id:'weekly',n:'Défis de la semaine',f:()=>weeklyCard(),g:1},
  {id:'period',n:'Mois, saison et fêtes',f:()=>periodCard(),g:1},
- {id:'dump',n:'Vide ta tête',f:()=>dump()},
- {id:'plan',n:'Plan du jour',f:()=>plan()},
  {id:'list',n:'La liste',f:()=>listCard()},
- {id:'habits',n:'Habitudes',f:()=>habitsCard()},
- {id:'tree',n:'Arbre',f:()=>treeCard(),g:1},
  {id:'streaks',n:'Séries',f:()=>streaksCard()},
- {id:'review',n:'Bilan de la période',f:()=>reviewCard()},
+ {id:'dump',n:'Vide ta tête',f:()=>dump()},
  {id:'check',n:'Humeur et énergie',f:()=>checkCard()},
- {id:'breathe',n:'Respirer',f:()=>breatheCard()},
  {id:'water',n:'Eau',f:()=>waterCard()},
- {id:'sleep',n:'Sommeil',f:()=>sleepCard()},
  {id:'move',n:'Mouvement',f:()=>moveCard()},
+ {id:'sleep',n:'Sommeil',f:()=>sleepCard()},
+ {id:'breathe',n:'Respirer',f:()=>breatheCard()},
  {id:'read',n:'Lecture',f:()=>readCard()},
+ {id:'tree',n:'Arbre',f:()=>treeCard(),g:1},
  {id:'balance',n:'Équilibre de vie',f:()=>balanceCard()},
+ {id:'review',n:'Bilan de la période',f:()=>reviewCard()},
  {id:'line',n:'Une ligne par jour',f:()=>lineCard()}];
 const HALF0=['quests','weekly'];
 const halfList=()=>tab==='today'?(ui().half||HALF0):[];
@@ -2082,7 +2082,7 @@ function stepsSet(k,n){if(n>0&&!S.stepsSince)S.stepsSince=TODAY();setD(k,{steps:
 let tdrag=null,trz=null,tcfg=false,tro=null,tpend=0;
 const TGAP=14;
 const tileGeom=g=>{const W=g.clientWidth,cw=(W-TGAP*11)/12;return{W,cw,pitch:cw+TGAP}};
-const tileEff=e=>{let w=+e.dataset.w||12;if(innerWidth<=700)w=Math.max(w,6);else if(innerWidth<=940)w=Math.max(w,4);return Math.min(12,w)};
+const tileEff=e=>{let w=+e.dataset.w||12;if(innerWidth<=700)w=(w<12&&(e.dataset.tile==='quests'||e.dataset.tile==='weekly'))?6:12;else if(innerWidth<=940)w=Math.max(w,4);return Math.min(12,w)};
 function tilePack(items,geo){
   const top=new Array(12).fill(0),out=[];let H=0;const fixed=innerWidth>940;
   items.forEach(it=>{const w=it.w;let s;
@@ -2104,11 +2104,29 @@ function tileLayout(order){
   info.forEach((i,k)=>{i.e.style.left=p.out[k].left+'px';i.e.style.top=(p.out[k].top+i.ex)+'px'});
   g.style.height=Math.ceil(p.H)+'px';
   if(!g.classList.contains('rdy'))requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add('rdy')))}
+const TPR=['hero','wx','plan','habits','quests','weekly','period','list','streaks','dump','check','water','move','sleep','breathe','read','tree','balance','review','line'];
+function tileBalance(silent){
+  const fin=()=>{render();if(!silent)modal()};
+  const srt=ids=>[...ids].sort((a,b)=>{const x=TPR.indexOf(a),y=TPR.indexOf(b);return(x<0?99:x)-(y<0?99:y)});
+  if(tab!=='today'){if(innerWidth>940){const lay=Object.assign({},cfg().lay||{});TT().forEach(t=>{const L=tileLay(t.id);lay[t.id]={x:0,w:L.w}});setCfg({lay})}fin();return}
+  if(innerWidth<=940){setCfg({order:srt(tileOrder())});fin();return}
+  const GR=[['hero','wx','list'],['habits','streaks'],['quests','weekly','period'],['plan','dump','check'],['water'],['move'],['sleep'],['breathe'],['read'],['tree'],['balance']],WIDE=['review','line'];
+  const g=document.querySelector('.tgrid'),W=g?g.clientWidth:1200,cols=Math.max(2,Math.min(4,Math.floor(W/380))),w=12/cols;
+  const mk=xs=>{const lay={};TT().forEach(t=>{lay[t.id]=WIDE.includes(t.id)?{x:0,w:12}:{x:xs&&xs[t.id]||0,w}});return lay};
+  setCfg({lay:mk(null)});render();tileLayout();
+  const H={};tileEls().forEach(e=>{H[e.dataset.tile]=e.offsetHeight+TGAP});
+  const colH=new Array(cols).fill(0),xs={};
+  [GR[2],...GR.filter((x,i)=>i!==2)].forEach(gr=>{const ids=gr.filter(id=>H[id]);if(!ids.length)return;
+    let c=0;for(let q=1;q<cols;q++)if(colH[q]<colH[c]-1)c=q;if(gr[0]==='quests')c=cols-1;
+    ids.forEach(id=>{xs[id]=c*w+1;colH[c]+=H[id]})});
+  setCfg({lay:mk(xs),order:srt(tileOrder())});fin()}
+let tAuto=false;
+function tileAuto(){if(tAuto||tab!=='today'||innerWidth<=940)return;const c=cfg();if(c.lay||c.order)return;tAuto=true;setTimeout(()=>{tileBalance(true);tAuto=false},0)}
 function tileSched(){if(tpend)return;tpend=requestAnimationFrame(()=>{tpend=0;if(!tdrag&&!trz)tileLayout()})}
 function tileAttach(){
   if(!tro&&window.ResizeObserver)tro=new ResizeObserver(tileSched);
   if(tro){tro.disconnect();const g=document.querySelector('.tgrid');if(g){tro.observe(g);tileEls().forEach(e=>tro.observe(e))}}
-  tileLayout();heroFit()}
+  tileLayout();heroFit();tileAuto()}
 function tileCommitOrder(els,lay){
   const ids=[];els.forEach(x=>{if(!ids.includes(x.dataset.tile))ids.push(x.dataset.tile)});
   const o=tileOrder(),slots=[];o.forEach((id,i)=>{if(ids.includes(id))slots.push(i)});
@@ -3526,20 +3544,7 @@ Object.assign(act,{
   uianim(b){setUi({anim:b.dataset.k==='1'})},
   tcfg(){tcfg=true;modal()},
   treset(){setCfg({order:null,hidden:[],half:null,lay:null});render();modal()},
-  tbal(){
-    if(tab!=='today'){const lay=Object.assign({},cfg().lay||{});TT().forEach(t=>{const L=tileLay(t.id);lay[t.id]={x:0,w:L.w}});setCfg({lay});render();modal();return}
-    const GR=[['hero','wx','list'],['habits','streaks'],['quests','weekly','period'],['plan','dump','check'],['water'],['move'],['sleep'],['breathe'],['read'],['tree'],['balance']],WIDE=['review','line'];
-    const g=document.querySelector('.tgrid'),W=g?g.clientWidth:1200,cols=Math.max(2,Math.min(4,Math.floor(W/380))),w=12/cols;
-    const mk=(xs)=>{const lay={};TT().forEach(t=>{lay[t.id]=WIDE.includes(t.id)?{x:0,w:12}:{x:xs&&xs[t.id]||0,w}});return lay};
-    setCfg({lay:mk(null)});render();tileLayout();
-    const H={};tileEls().forEach(e=>{H[e.dataset.tile]=e.offsetHeight+TGAP});
-    const colH=new Array(cols).fill(0),xs={},order=[];
-    [GR[2],...GR.filter((x,i)=>i!==2)].forEach(gr=>{const ids=gr.filter(id=>H[id]);if(!ids.length)return;
-      let c=0;for(let q=1;q<cols;q++)if(colH[q]<colH[c]-1)c=q;if(gr[0]==='quests')c=cols-1;
-      ids.forEach(id=>{xs[id]=c*w+1;colH[c]+=H[id];order.push(id)})});
-    WIDE.forEach(id=>order.push(id));
-    const rest=tileOrder().filter(id=>!order.includes(id));
-    setCfg({lay:mk(xs),order:[...order.filter(id=>TT().some(t=>t.id===id)),...rest]});render();modal()},
+  tbal(){tileBalance(false)},
   tsize(b){const t=b.dataset.t,L=tileLay(t),w=[12,8,6,4,3].find(v=>v<L.w)||12;const lay=Object.assign({},cfg().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setCfg({lay});render();modal()},
   uiwide(b){setUi({wide:b.dataset.k});render()},
   thide(b){const h=(cfg().hidden||[]).slice(),t=b.dataset.t,i=h.indexOf(t);if(i>=0)h.splice(i,1);else h.push(t);setCfg({hidden:h});render();modal()},
