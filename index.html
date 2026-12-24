@@ -636,6 +636,7 @@ const defaults=()=>({v:1,t:0,
 const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x=Math.round(n.x*.8);n.y=Math.round(n.y*.94)}));o.mapv=2}return o};
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()})();
 let mapZoom=1,pinching=false,skipCap=false;
+let wkFrom=null;
 let agMode=(()=>{try{return localStorage.getItem('p27.agmode')==='week'?'week':'month'}catch(e){return'month'}})();
 let animNext=true,enT=null,cur=TODAY(), tab=(()=>{try{const t=localStorage.getItem('planner_tab');return ['today','week','sport','money','year','maps','notes'].includes(t)?t:'today'}catch(e){return 'today'}})(), sel=null, curMap=0, edit=null, drafts={}, status='';
 const EMPTY=Object.freeze({});
@@ -1675,7 +1676,7 @@ function monthView(){
 }
 function weekView(){
   if(agMode==='month')return monthView();
-  const m=monday(cur),t0=TODAY();let cols='',tot={h:0,w:0,s:[],mv:0,p:0,ev:0,evt:0};
+  const m=wkFrom||monday(cur),t0=TODAY();let cols='',tot={h:0,w:0,s:[],mv:0,p:0,ev:0,evt:0};
   for(let i=0;i<7;i++){const k=addDays(m,i),d=getD(k),ev=evOn(k);
     tot.h+=S.habits.filter(h=>d.h&&d.h[h.id]).length;tot.w+=d.water||0;if(d.sleep)tot.s.push(d.sleep);tot.mv+=d.move||0;tot.p+=d.pages||0;tot.ev+=ev.filter(e=>d.done&&d.done[e.id]).length;tot.evt+=ev.length;
     cols+=`<div class="col ${k===t0?'today':''}" data-day="${k}"><h4><span>${J3[parseKey(k).getDay()]}</span><span>${parseKey(k).getDate()}</span></h4>
@@ -2465,7 +2466,7 @@ const act={
   tab(b){animNext=true;tab=b.dataset.k;try{localStorage.setItem('planner_tab',tab)}catch(e){}document.documentElement.classList.remove('fab-open');if(innerWidth<900&&railOpen()){S.ui=Object.assign(ui(),{rail:'compact'});save();applyRail()}render();window.scrollTo(0,0)},
   fab(){const o=!document.documentElement.classList.contains('fab-open');document.documentElement.classList.toggle('fab-open',o);$('#fab').setAttribute('aria-expanded',o)},
   rail(){S.ui=Object.assign(ui(),{rail:railOpen()?'compact':'open'});save();applyRail()},
-  day(b){const n=+b.dataset.n;cur=n===0?TODAY():addDays(cur,n);drafts.line=undefined;skipCap=true;render()},
+  day(b){const n=+b.dataset.n;if(n===0||tab!=='week'||agMode!=='week')wkFrom=null;else if(wkFrom)wkFrom=addDays(wkFrom,n);cur=n===0?TODAY():addDays(cur,n);drafts.line=undefined;skipCap=true;render()},
   sort(){const ta=$('#bd');const lines=ta.value.split(/[\n;]+/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
     lines.forEach(l=>{const r=parseLine(l);if(!r)return;if(r.kind==='event')S.events.push(r.e);else S.list.unshift({id:uid(),t:r.title.charAt(0).toUpperCase()+r.title.slice(1),done:false})});
     ta.value='';drafts.bd='';commit()},
@@ -2503,9 +2504,9 @@ const act={
   gcaladd(){syncEditDraft();const d=edit.d,t=(d.title||'').trim();if(!t)return;
     const e={title:t,time:d.time||''};if(d.kind==='week'){e.days=(d.days||[]).slice();if(!e.days.length)return}else e.date=d.date||TODAY();
     window.open(gcalLink(e),'_blank','noopener,noreferrer')},
-  agmode(b){agMode=b.dataset.k==='month'?'month':'week';try{localStorage.setItem('p27.agmode',agMode)}catch(e){}skipCap=true;render()},
-  agm(b){const d=parseKey(cur.slice(0,8)+'01');cur=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.n),1));skipCap=true;render()},
-  agday(b){cur=b.dataset.day;agMode='week';try{localStorage.setItem('p27.agmode','week')}catch(e){}skipCap=true;render()},
+  agmode(b){wkFrom=null;agMode=b.dataset.k==='month'?'month':'week';try{localStorage.setItem('p27.agmode',agMode)}catch(e){}skipCap=true;render()},
+  agm(b){wkFrom=null;const d=parseKey(cur.slice(0,8)+'01');cur=key(new Date(d.getFullYear(),d.getMonth()+(+b.dataset.n),1));skipCap=true;render()},
+  agday(b){cur=b.dataset.day;wkFrom=b.dataset.day;agMode='week';try{localStorage.setItem('p27.agmode','week')}catch(e){}skipCap=true;render()},
   gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
