@@ -51,6 +51,7 @@ button{cursor:pointer;border:0;background:none}
 #scene{position:fixed;top:0;left:0;width:100%;height:290px;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 #scene svg{width:100%;height:100%;display:block}
 @media(max-width:700px){#scene{height:235px}}
+@media(max-width:700px){html.nosc main.wrap{margin-top:34px}html.nosc #scene{height:150px}}
 #scene.calm .fx{display:none}#scene.calm *{animation:none!important}
 @keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(1000px)}}
 @keyframes fall{from{transform:translate(0,-40px)}to{transform:translate(-80px,320px)}}
@@ -2999,7 +3000,7 @@ function applyTheme(){
   const u=ui(),th=themeOf(u),r=document.documentElement,v=Object.assign({},th.v);
   if(u.accent){v['--accent']=u.accent;v['--on-accent']=lum(u.accent)>.4?'#15121f':'#ffffff'}
   Object.keys(v).forEach(k=>r.style.setProperty(k,v[k]));
-  r.style.colorScheme=th.dark?'dark':'light';applyRail();r.classList.toggle('calm',!u.anim);r.classList.toggle('gold',!!(S.shop&&S.shop.on&&S.shop.on.gold));
+  r.style.colorScheme=th.dark?'dark':'light';applyRail();r.classList.toggle('calm',!u.anim);r.classList.toggle('nosc',!!(th.sober&&!th.hud));r.classList.toggle('gold',!!(S.shop&&S.shop.on&&S.shop.on.gold));
   r.dataset.theme=u.theme==='saisons'?'saisons':u.theme;r.dataset.wide=u.wide||'lg';
   const sc=$('#scene');if(sc){sc.className=u.anim?'':'calm';sc.innerHTML=sceneSVG(u,th);sceneTick(true)}
   try{pageFx()}catch(e){console.error(e)}
