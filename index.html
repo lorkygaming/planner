@@ -590,7 +590,7 @@ const defaults=()=>({v:1,t:0,
 const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x=Math.round(n.x*.8);n.y=Math.round(n.y*.94)}));o.mapv=2}return o};
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()})();
 let mapZoom=1,pinching=false,skipCap=false;
-let animNext=true,enT=null,cur=TODAY(), tab='today', sel=null, curMap=0, edit=null, drafts={}, status='';
+let animNext=true,enT=null,cur=TODAY(), tab=(()=>{try{const t=localStorage.getItem('planner_tab');return ['today','week','sport','money','year','maps','notes'].includes(t)?t:'today'}catch(e){return 'today'}})(), sel=null, curMap=0, edit=null, drafts={}, status='';
 const EMPTY=Object.freeze({});
 const getD=k=>S.days[k]||EMPTY;
 const setD=(k,patch)=>{S.days[k]=Object.assign({},S.days[k]||{},patch);commit()};
@@ -2329,7 +2329,7 @@ const act={
       if(t){S.rev=Object.assign({},S.rev||{},{[r]:{d:TODAY(),text:t.slice(0,2500)}});save()}else rvErr='Claude n’a rien renvoyé, réessaie.'}
     catch(e){const c=e&&e.code;if(c==='not_granted'){rvSample=null}else if(c==='rate_limited'){rvErr='Trop de demandes pour le moment, réessaie dans un instant.'}else rvErr='Impossible de joindre Claude pour l’instant.'}
     rvBusy=false;render()},
-  tab(b){animNext=true;tab=b.dataset.k;document.documentElement.classList.remove('fab-open');if(innerWidth<900&&railOpen()){S.ui=Object.assign(ui(),{rail:'compact'});save();applyRail()}render();window.scrollTo(0,0)},
+  tab(b){animNext=true;tab=b.dataset.k;try{localStorage.setItem('planner_tab',tab)}catch(e){}document.documentElement.classList.remove('fab-open');if(innerWidth<900&&railOpen()){S.ui=Object.assign(ui(),{rail:'compact'});save();applyRail()}render();window.scrollTo(0,0)},
   fab(){const o=!document.documentElement.classList.contains('fab-open');document.documentElement.classList.toggle('fab-open',o);$('#fab').setAttribute('aria-expanded',o)},
   rail(){S.ui=Object.assign(ui(),{rail:railOpen()?'compact':'open'});save();applyRail()},
   day(b){const n=+b.dataset.n;cur=n===0?TODAY():addDays(cur,n);drafts.line=undefined;skipCap=true;render()},
