@@ -1758,7 +1758,7 @@ function modal(){
     <div class="sp"><div class="mini" style="margin-bottom:4px">Répétition</div><div class="chips"><button class="chip ${d.kind==='once'?'on':''}" data-a="kind" data-k="once">Une fois</button><button class="chip ${d.kind==='week'?'on':''}" data-a="kind" data-k="week">Chaque semaine</button></div></div></div>
     ${d.kind==='once'?`<div><div class="mini" style="margin-bottom:4px">Date</div><input type="date" id="ev-date" value="${esc(d.date)}"></div>`:
      `<div><div class="mini" style="margin-bottom:6px">Jours</div><div class="chips">${[1,2,3,4,5,6,0].map(j=>`<button class="chip ${d.days.includes(j)?'on':''}" data-a="evday" data-j="${j}">${J3[j]}</button>`).join('')}</div></div>`}
-    <div class="row">${edit.id?'<button class="btn danger" data-a="evdel">Supprimer</button>':''}${edit.id&&S.events.find(x=>x.id===edit.id)?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(gcalLink(S.events.find(x=>x.id===edit.id)))}">Google Agenda</a>`:''}<span class="sp"></span><button class="btn" data-a="closemodal">Annuler</button><button class="btn pri" data-a="evsave">Enregistrer</button></div></div></div>`;
+    <div class="row">${edit.id?'<button class="btn danger" data-a="evdel">Supprimer</button>':''}<button class="btn" data-a="gcaladd">Ajouter à Google Agenda</button><span class="sp"></span><button class="btn" data-a="closemodal">Annuler</button><button class="btn pri" data-a="evsave">Enregistrer</button></div></div></div>`;
 }
 function syncEditDraft(){if(!edit)return;const t=$('#ev-title'),ti=$('#ev-time'),da=$('#ev-date');if(t)edit.d.title=t.value;if(ti)edit.d.time=ti.value;if(da)edit.d.date=da.value}
 
@@ -2466,6 +2466,9 @@ const act={
   mood(b){const v=+b.dataset.n,on=getD(cur).mood!==v;justMood=on?v:null;setD(cur,{mood:on?v:0})},
   energy(b){const v=+b.dataset.n;setD(cur,{energy:getD(cur).energy===v?0:v})},
   newev(b){edit={id:null,d:{title:'',time:'',kind:'once',date:b.dataset.day||cur,days:[]}};modal();setTimeout(()=>{const e=$('#ev-title');if(e)e.focus()},30)},
+  gcaladd(){syncEditDraft();const d=edit.d,t=(d.title||'').trim();if(!t)return;
+    const e={title:t,time:d.time||''};if(d.kind==='week'){e.days=(d.days||[]).slice();if(!e.days.length)return}else e.date=d.date||TODAY();
+    window.open(gcalLink(e),'_blank','noopener,noreferrer')},
   gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',kind:e.days?'week':'once',date:e.date||cur,days:(e.days||[]).slice()}};modal()},
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
