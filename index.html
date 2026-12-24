@@ -1304,6 +1304,7 @@ const FLAME='<svg class="flame" viewBox="0 0 24 30"><path d="M12 1c1 5 7 8 7 16a
 function flameN(){const t=TODAY();let k=score(t)>=.5?t:addDays(t,-1),n=0;while(n<2000&&score(k)>=.5){n++;k=addDays(k,-1)}return n}
 function bestRun(){const ks=Object.keys(S.days).filter(k=>score(k)>=.5).sort();let b=0,c=0,pv=null;ks.forEach(k=>{c=pv&&addDays(pv,1)===k?c+1:1;if(c>b)b=c;pv=k});return b}
 function flameChip(){const n=flameN();return n>0?`<span class="flchip" title="Jours d’affilée à plus de 50 %">${FLAME}${n}</span>`:''}
+const QCARD={hab:'habits',wat:'water',mov:'move',ste:'move',bre:'breathe',moo:'check',sle:'sleep'},WCARD={hab:'habits',wat:'water',mov:'move',ste:'move',bre:'breathe',moo:'check',sle:'sleep'};
 const QPOOL=[
  {id:'out',t:g=>'Prends l’air 20 minutes dehors',ok:k=>(S.days[k]||{}).ow===1,goal:()=>1,cur:d=>d.out?1:0},
  {id:'hab',t:g=>`Coche ${g} habitude${g>1?'s':''}`,ok:()=>S.habits.length>0,goal:()=>Math.min(3,S.habits.length),cur:d=>S.habits.filter(h=>d.h&&d.h[h.id]).length},
@@ -1314,7 +1315,7 @@ const QPOOL=[
  {id:'moo',t:()=>'Note ton humeur',ok:()=>1,goal:()=>1,cur:d=>d.mood?1:0},
  {id:'sle',t:()=>'Note ta nuit',ok:()=>1,goal:()=>1,cur:d=>d.sleep?1:0}];
 function questsFor(k){
-  const pool=QPOOL.filter(q=>q.ok(k));let seed=parseInt(k.replace(/-/g,''))%2147483647||7;
+  const pool=QPOOL.filter(q=>q.ok(k)&&!tHid(QCARD[q.id]));let seed=parseInt(k.replace(/-/g,''))%2147483647||7;
   const rnd=()=>(seed=seed*48271%2147483647)/2147483647,a=pool.slice();
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   const d=getD(k);let pk=a.slice(0,3);const oq=a.find(q=>q.id==='out');if(oq&&!pk.includes(oq))pk[2]=oq;return pk.map(q=>{const goal=q.goal(),cur=Math.min(goal,q.cur(d));return{id:q.id,t:q.t(goal),goal,cur}})
@@ -1424,7 +1425,7 @@ const WPOOL=[
  {id:'sle',t:g=>`Dors 7 h ou plus, ${g} nuits`,goal:()=>4,cur:(ks,ds)=>ds.filter(d=>(d.sleep||0)>=7).length}];
 function wkNow(){
   const t=TODAY(),st=wkStart(t),ks=[0,1,2,3,4,5,6].map(i=>addDays(st,i)),ds=ks.map(getD);
-  const pool=WPOOL.filter(q=>!q.ok||q.ok());let seed=(parseInt(st.replace(/-/g,''))*7)%2147483647||11;
+  const pool=WPOOL.filter(q=>(!q.ok||q.ok())&&!tHid(WCARD[q.id])&&(q.id!=='spo'||S.sport.logs.length>0||S.sport.programs.length>0));let seed=(parseInt(st.replace(/-/g,''))*7)%2147483647||11;
   const rnd=()=>(seed=seed*48271%2147483647)/2147483647,a=pool.slice();
   for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   const rec=(S.wk&&S.wk[st])||{ids:[],all:0};
