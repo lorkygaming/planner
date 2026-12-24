@@ -1324,7 +1324,7 @@ function weeklyCard(){
 }
 function shopCard(){
   const sh=S.shop||{owned:{},on:{}},b=coins();
-  return `<section class="card">${lab('★','Récompenses','★ '+b)}<div class="mini" style="margin-bottom:8px">Gagne des étoiles avec les défis de la semaine (et 1 ★ par coffre du jour). Les trois premières se voient dans les décors Nuit, Pastel, Forêt et Saisons.</div>
+  return `<section class="card">${lab('★','Récompenses','★ '+b)}${typeof TEST!=='undefined'&&TEST?`<div style="margin:0 0 10px"><button class="btn sm pri" data-a="shoppreview">Aperçu test : tout débloquer</button> <span class="mini">Rien n’est enregistré dans cette version.</span></div>`:''}<div class="mini" style="margin-bottom:8px">Gagne des étoiles avec les défis de la semaine (et 1 ★ par coffre du jour). Les trois premières se voient dans les décors Nuit, Pastel, Forêt et Saisons.</div>
    <div class="shopg">${SHOP.map(it=>{const own=sh.owned&&sh.owned[it.id],on=sh.on&&sh.on[it.id];
     return `<div class="shi ${own?'own':''}"><b>${esc(it.n)}</b><small>${esc(it.d)}</small>${own?`<button class="btn sm ${on?'pri':''}" data-a="shoptog" data-id="${it.id}">${on?'Activé':'Activer'}</button>`:`<button class="btn sm" data-a="shopbuy" data-id="${it.id}" ${b<it.c?'disabled style="opacity:.45"':''}><span class="star">★ ${it.c}</span> Débloquer</button>`}</div>`}).join('')}</div>
    <div class="mini" style="margin:16px 0 6px">Éditions limitées : à gagner pendant les fêtes, impossibles à acheter</div>
@@ -2316,6 +2316,7 @@ const act={
   ttl(b){if(TITLES.find(t=>t.id===b.dataset.id)){S.title=b.dataset.id;commit()}},
   shopbuy(b){const it=SHOP.find(x=>x.id===b.dataset.id);if(!it)return;const sh=Object.assign({owned:{},on:{}},S.shop||{});sh.owned=Object.assign({},sh.owned);sh.on=Object.assign({},sh.on);
     if(sh.owned[it.id]||coins()<it.c)return;sh.owned[it.id]=TODAY();sh.on[it.id]=1;excl(sh,it.id);S.shop=sh;applyTheme();fireworks();toastQ.push({g:'★',k:'Récompense débloquée',n:it.n});commit()},
+  shoppreview(){const sh=Object.assign({owned:{},on:{}},S.shop||{});sh.owned=Object.assign({},sh.owned);SHOP.forEach(i=>sh.owned[i.id]=TODAY());FETES.forEach(f=>sh.owned[f.cos]=TODAY());S.shop=sh;render();toastQ.length=0},
   shoptog(b){const id=b.dataset.id,sh=Object.assign({owned:{},on:{}},S.shop||{});if(!sh.owned[id])return;sh.on=Object.assign({},sh.on);sh.on[id]?delete sh.on[id]:(sh.on[id]=1,excl(sh,id));S.shop=sh;applyTheme();commit()},
   rvr(b){animNext=true;rvR=b.dataset.r;rvErr='';render()},
   async rvclaude(){if(rvBusy||!rvSample)return;rvBusy=true;rvErr='';render();const r=rvR;
