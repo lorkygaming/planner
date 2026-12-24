@@ -52,6 +52,10 @@ main.wrap{position:relative;z-index:1;margin-top:150px}
 .chart text,#rad text{font-family:var(--mono)}
 [data-theme=glacier] .card,[data-theme=bordeaux] .card,[data-theme=graphite] .card,[data-theme=ororo] .card,[data-theme=corail] .card,[data-theme=violet] .card,[data-theme=menthe] .card{border-color:rgba(var(--fg),.08)}
 .sgl{animation:sglow 16s ease-in-out infinite alternate}@keyframes sglow{from{transform:translateX(-3%);opacity:.85}to{transform:translateX(3%);opacity:1}}
+[data-theme=jarvis] .card{border-color:rgba(77,225,255,.28);box-shadow:0 0 22px -12px rgba(77,225,255,.7),inset 0 0 28px -20px rgba(77,225,255,.6);background:linear-gradient(var(--accent),var(--accent)) 0 0/14px 2px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 0/2px 14px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 0/14px 2px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 0/2px 14px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 100%/14px 2px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 100%/2px 14px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 100%/14px 2px no-repeat,linear-gradient(var(--accent),var(--accent)) 100% 100%/2px 14px no-repeat,linear-gradient(160deg,var(--card-a),var(--card-b))}
+[data-theme=jarvis] .date,[data-theme=jarvis] .big{text-shadow:0 0 18px rgba(77,225,255,.55)}
+.hr1,.hr2,.hr3,.hpulse{transform-box:fill-box;transform-origin:center}.hr1{animation:hspin 40s linear infinite}.hr2{animation:hspin 22s linear infinite reverse}.hr3{animation:hspin 14s linear infinite}.hpulse{animation:hpul 3s ease-in-out infinite}.hscan{animation:hsc 7s linear infinite}
+@keyframes hspin{to{transform:rotate(360deg)}}@keyframes hpul{50%{transform:scale(1.5);opacity:.05}}@keyframes hsc{from{transform:translateY(-30px)}to{transform:translateY(190px)}}
 [data-theme=neon] .card{box-shadow:0 0 0 1px rgba(25,227,255,.06),0 0 26px -10px rgba(25,227,255,.45)}
 [data-theme=neon] .date{text-shadow:0 0 18px color-mix(in srgb,var(--warm) 70%,transparent)}
 [data-theme=bar] .date,[data-theme=bar] .big{font-weight:700;font-variant-numeric:lining-nums tabular-nums}
@@ -2547,6 +2551,10 @@ const THEMES={
     v:TV({'--bg':'#09090a','--bg-img':'none','--panel':'#121213','--fg':'255,255,255','--text':'#ececec','--mute':'#8a8a8c','--accent':'#e4e4e4','--warm':'#ffffff','--good':'#7fd6b4','--bad':'#ff8f8f','--warn':'#e9b25c','--on-accent':'#111111','--on-warm':'#111111','--card-a':'rgba(255,255,255,.05)','--card-b':'rgba(255,255,255,.02)','--surface':'#19191b','--chip':'rgba(0,0,0,.4)','--date':'#e4e4e4','--radius':'16px','--display':"var(--body)"}),
     glow:[[.5,20,500,'#ffffff',.2],[.1,60,240,'#8aa0b8',.14]],
     sky:{aube:['#000','#000'],jour:['#000','#000'],soir:['#000','#000'],nuit:['#000','#000']}},
+  jarvis:{name:'Jarvis',dark:1,sober:1,hud:1,prev:"radial-gradient(circle at 78% 35%,transparent 14%,#4de1ff 15% 17%,transparent 18% 30%,#4de1ff 31% 32%,transparent 33%),#04101a",
+    v:TV({'--bg':'#03080f','--bg-img':'none','--panel':'#071522','--fg':'200,240,255','--text':'#d8f3ff','--mute':'#6f9fb5','--accent':'#4de1ff','--warm':'#ffc857','--good':'#5dffc0','--bad':'#ff5d6c','--warn':'#ffc857','--on-accent':'#03141c','--on-warm':'#1a1204','--card-a':'rgba(77,225,255,.07)','--card-b':'rgba(77,225,255,.015)','--surface':'#0a1c2c','--chip':'rgba(2,10,18,.6)','--date':'#4de1ff','--line':'rgba(77,225,255,.22)','--radius':'6px','--display':"var(--body)"}),
+    glow:[[.82,70,380,'#1aa7d6',.5],[.1,40,300,'#0b5f86',.4],[.55,10,260,'#ff4b3a',.08]],
+    sky:{aube:['#000','#000'],jour:['#000','#000'],soir:['#000','#000'],nuit:['#000','#000']}},
   saisons:{name:'Saison',dark:1,prev:'linear-gradient(135deg,#bfe3a6 25%,#ffb7d0 25% 50%,#ffd96a 50% 75%,#ef8a3d 75%)',
     v:null,sky:null}
 };
@@ -3230,9 +3238,26 @@ function atmo(k,ph,w){
   }
   return o}
 let scenePh='';
+function hudScene(){
+  const cx=Math.round(SW*.8),cy=116,C='#4de1ff';
+  const ring=(r,da,w,op,cls)=>`<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C}" stroke-width="${w}" stroke-dasharray="${da}" opacity="${op}"/>`;
+  let ticks='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?86:82,r2=92;ticks+=`<line x1="${(cx+Math.cos(a)*r1).toFixed(1)}" y1="${(cy+Math.sin(a)*r1).toFixed(1)}" x2="${(cx+Math.cos(a)*r2).toFixed(1)}" y2="${(cy+Math.sin(a)*r2).toFixed(1)}" stroke="${C}" stroke-width="${i%5?.8:1.6}" opacity="${i%5?.35:.7}"/>`}
+  let hex='';{const s=16,hh=s*Math.sqrt(3);for(let r=0;r<9;r++)for(let c=0;c<Math.ceil(SW/(s*3))+1;c++){const x=c*s*3+(r%2?s*1.5:0),y=r*hh/2;hex+=`M${x} ${y} l${s/2} ${-hh/2} h${s} l${s/2} ${hh/2} l${-s/2} ${hh/2} h${-s} Z `}}
+  let bars='';for(let i=0;i<7;i++){const w=30+((i*47)%70);bars+=`<rect x="${Math.round(SW*.06)}" y="${52+i*9}" width="${w}" height="2.4" rx="1" fill="${C}" opacity="${.18+((i*13)%5)*.09}"/>`}
+  const br=(x,y,sx,sy)=>`<path d="M${x} ${y+sy*18} V${y} H${x+sx*18}" fill="none" stroke="${C}" stroke-width="1.6" opacity=".7"/>`;
+  return `<defs><radialGradient id="hrg"><stop offset="0" stop-color="${C}" stop-opacity=".55"/><stop offset=".45" stop-color="${C}" stop-opacity=".12"/><stop offset="1" stop-color="${C}" stop-opacity="0"/></radialGradient><linearGradient id="hsc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C}" stop-opacity="0"/><stop offset=".5" stop-color="${C}" stop-opacity=".35"/><stop offset="1" stop-color="${C}" stop-opacity="0"/></linearGradient><linearGradient id="hfd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="hmk"><rect width="${SW}" height="190" fill="url(#hfd)"/></mask></defs>
+  <g mask="url(#hmk)"><path d="${hex}" fill="none" stroke="${C}" stroke-width=".6" opacity=".16"/></g>
+  <g class="hud"><circle cx="${cx}" cy="${cy}" r="96" fill="url(#hrg)"/>${ticks}
+  ${ring(74,'2 6',1.2,.5,'hr1')}${ring(62,'60 18 10 18',2.4,.8,'hr2')}${ring(46,'4 4',1,.6,'hr3')}${ring(30,'none',1.4,.9,'')}
+  <polygon points="${cx},${cy-22} ${cx+19},${cy+11} ${cx-19},${cy+11}" fill="none" stroke="${C}" stroke-width="1.4" opacity=".85" class="hr2"/>
+  <circle cx="${cx}" cy="${cy}" r="9" fill="#bff6ff" opacity=".9"/><circle cx="${cx}" cy="${cy}" r="16" fill="${C}" opacity=".25" class="hpulse"/>
+  ${bars}
+  <rect class="hscan" x="0" y="0" width="${SW}" height="26" fill="url(#hsc)" opacity=".5"/>
+  ${br(14,14,1,1)}${br(SW-14,14,-1,1)}</g>`}
 function soberScene(th){
   let o='<defs>'+th.glow.map((g,i)=>`<radialGradient id="sg${i}"><stop offset="0" stop-color="${g[3]}" stop-opacity="${g[4]}"/><stop offset="1" stop-color="${g[3]}" stop-opacity="0"/></radialGradient>`).join('')+'</defs>';
   th.glow.forEach((g,i)=>{o+=`<ellipse class="sgl" style="animation-delay:${-i*6}s" cx="${Math.round(g[0]*SW)}" cy="${g[1]}" rx="${g[2]}" ry="${Math.round(g[2]*.45)}" fill="url(#sg${i})"/>`});
+  if(th.hud)o+=hudScene();
   return o}
 function sceneSVG(u,th){
   const vw=document.documentElement.clientWidth||innerWidth||800,hh=innerWidth<=700?235:290;
