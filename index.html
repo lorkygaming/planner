@@ -777,6 +777,7 @@ async function gcPull(tok){
   return out}
 async function gcSync(first){
   if(GC.busy)return;if(!gcId()){GC.msg='Pas encore activé sur cette version.';render();return}
+  if(CLOUD&&!cuser){GC.msg='Connecte-toi d’abord à un compte pour utiliser Google Agenda.';render();return}
   GC.busy=true;GC.msg='';render();
   try{await gcGsi();GC.tok=await gcAuth('');const out=await gcPull(GC.tok);GC.on=true;gcStore(out);GC.msg=out.length+' rendez-vous importés.'}
   catch(e){GC.msg=(e&&e.message)||'Connexion impossible.'}
@@ -784,7 +785,7 @@ async function gcSync(first){
 function gcOff(){try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}GC.on=false;GC.ev=[];GC.t=0;GC.tok=null;GC.exp=0;delete S.gc;GC.msg='Google Agenda déconnecté.';gcSave();save();render()}
 /* actualisation automatique : à l'ouverture, au retour sur l'onglet, toutes les 30 min ; renouvellement discret au premier clic si le jeton a expiré */
 async function gcAuto(gesture){
-  if(!GC.on||GC.busy||!gcId()||document.hidden&&!gesture)return;
+  if(!GC.on||GC.busy||!gcId()||document.hidden&&!gesture||CLOUD&&!cuser)return;
   if(Date.now()-GC.t<5*6e4)return;
   const ok=GC.tok&&GC.exp>Date.now();
   if(!ok&&Date.now()-GC.t<3*36e5)return;
@@ -802,6 +803,7 @@ function gcAutoInit(){
 function gcBar(){
   const T=gcT(),hm=T?new Date(T):null,cn=gcEv().length,when=hm?pad(hm.getDate())+'/'+pad(hm.getMonth()+1)+' '+pad(hm.getHours())+':'+pad(hm.getMinutes()):'';
   if(!gcId())return '';
+  if(CLOUD&&!cuser)return `<div class="mute" style="font-size:12px;margin-top:10px">Google Agenda : connecte-toi d’abord à un compte (Décor → Se connecter). Ainsi, tes rendez-vous ne restent pas lisibles sur un appareil partagé.</div>${GC.msg?`<div class="mute" style="font-size:12px;margin-top:4px" role="status">${esc(GC.msg)}</div>`:''}`;
   return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="mute" style="font-size:12px">Google Agenda${GC.on||T?' · '+cn+' rendez-vous · synchro '+when+(GC.on?'':' (depuis un autre appareil)'):' (lecture seule)'}</span><span class="sp"></span>
    ${GC.on?`<button class="btn sm" data-a="gcrefresh" ${GC.busy?'disabled':''}>${GC.busy?'…':'Actualiser'}</button><button class="btn sm" data-a="gcoff">Déconnecter</button>`:`<button class="btn sm" data-a="gcon" ${GC.busy?'disabled':''}>${GC.busy?'…':T?'Actualiser ici':'Connecter mon Google Agenda'}</button>${T?'<button class="btn sm" data-a="gcoff">Déconnecter</button>':''}`}</div>
    ${GC.msg?`<div class="mute" style="font-size:12px;margin-top:4px" role="status">${esc(GC.msg)}</div>`:''}`}
@@ -4444,7 +4446,7 @@ function applyRemoteSnap(snap){
 async function cloudInit(){
   try{
     const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};
-    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
+    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
       if(!u){setStatus('Sauvegarde locale');if(!localStorage.getItem('p27.nocloud'))authShow();else authHide()}else{authHide();afterLogin()}})
   }catch(e){setStatus('Sauvegarde locale')}
 }
