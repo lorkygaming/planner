@@ -1965,7 +1965,51 @@ function mapSVG(m){
     s+=`<g class="node ${n.p?'':'root'} ${sel===n.id?'sel':''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})"><circle r="${r}" ${mapCol(m,n)?`style="stroke:${mapCol(m,n)}"`:''}/>${L.map((l,i)=>`<text y="${(i-(L.length-1)/2)*16+5}">${esc(l)}</text>`).join('')}</g>`});
   return s;
 }
-let mapNew=false,mapFit=false;
+let mapNew=false,mapFit=false,mapShare=false,mapOut='';
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s)));
+function mapCode(m){return 'CARTE-PLANNER:'+b64e(JSON.stringify({v:1,name:m.name,nodes:m.nodes.map(n=>({id:n.id,t:n.t,x:n.x,y:n.y,p:n.p}))}))}
+function mapParse(txt){
+  const i=txt.indexOf('CARTE-PLANNER:');if(i<0)throw new Error('format');
+  const o=JSON.parse(b64d(txt.slice(i+14).trim().split(/\s/)[0]));
+  if(!o||!Array.isArray(o.nodes)||!o.nodes.length||o.nodes.length>300)throw new Error('format');
+  const ids=new Map(),cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+v)||lo));
+  o.nodes.forEach((n,k)=>{if(n&&typeof n.id==='string'&&!ids.has(n.id))ids.set(n.id,k===0?'r':'n'+k)});
+  const root=o.nodes.find(n=>n&&!n.p)||o.nodes[0],rid=ids.get(root.id)||'r';
+  const nodes=o.nodes.filter(n=>n&&ids.has(n.id)).map(n=>{const id=ids.get(n.id),isR=id===rid;return{id:isR?'r':id,t:String(n.t||'').slice(0,120)||'Idée',x:cl(n.x,70,NS-70),y:cl(n.y,70,NH-70),p:isR?null:(ids.has(n.p)&&ids.get(n.p)!==id?(ids.get(n.p)===rid?'r':ids.get(n.p)):'r')}});
+  const nm=String(o.name||'Carte reçue').slice(0,80);
+  return{id:uid(),name:nm,nodes}
+}
+function mapOutline(m){
+  const kids=id=>m.nodes.filter(n=>n.p===id),L=[];
+  const walk=(n,d)=>{L.push('  '.repeat(d)+(d?'- ':'')+n.t);kids(n.id).forEach(c=>walk(c,d+1))};
+  const r=m.nodes.find(n=>!n.p);if(r)walk(r,0);return L.join('\n')
+}
+function mapSVGfile(m){
+  const R=n=>n.p?48:64,xs=m.nodes.map(n=>[n.x-R(n),n.x+R(n)]),ys=m.nodes.map(n=>[n.y-R(n),n.y+R(n)]),pad=30;
+  const x0=Math.min(...xs.map(a=>a[0]))-pad,x1=Math.max(...xs.map(a=>a[1]))+pad,y0=Math.min(...ys.map(a=>a[0]))-pad-26,y1=Math.max(...ys.map(a=>a[1]))+pad,W=x1-x0,H=y1-y0;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${x0} ${y0} ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#14182b"/><text x="${x0+20}" y="${y0+30}" fill="#aab3d9" font-size="18" font-weight="700">${esc(m.name)}</text>`;
+  m.nodes.forEach(n=>{if(n.p){const p=m.nodes.find(q=>q.id===n.p);if(p)s+=`<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" stroke="${mapCol(m,n)||'#8fa4ff'}" stroke-opacity=".6" stroke-width="2"/>`}});
+  m.nodes.forEach(n=>{const L=wrapT(n.t);s+=`<g transform="translate(${n.x} ${n.y})"><circle r="${R(n)}" fill="${n.p?'#1b2040':'#5a64ad'}" stroke="${mapCol(m,n)||'#8fa4ff'}" stroke-width="2"/>${L.map((l,i)=>`<text y="${(i-(L.length-1)/2)*16+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${esc(l)}</text>`).join('')}</g>`});
+  return{svg:s+'</svg>',W,H}
+}
+async function mapImage(m){
+  const{svg,W,H}=mapSVGfile(m),sc=Math.min(3,4000/Math.max(W,H)),img=new Image();
+  await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=(m.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'carte')+'.png',f=new File([blob],name,{type:'image/png'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:m.name});return 'Image prête à partager.'}catch(e){if(e&&e.name==='AbortError')return ''}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return 'Image enregistrée : '+name
+}
+async function mapCopy(txt,okMsg){mapOut=txt;try{await navigator.clipboard.writeText(txt);return okMsg}catch(e){return 'Copie le texte du champ ci-dessous.'}}
+function mapSharePanel(){
+  return `<div class="mapnew"><div class="row" style="justify-content:space-between"><b>Partager cette carte</b><button class="chip" data-a="mshare" aria-label="Fermer">✕</button></div>
+   <div class="chips"><button class="chip" data-a="mimg">🖼 Image (PNG)</button><button class="chip" data-a="mcode">📋 Copier la carte</button><button class="chip" data-a="moutline">≡ Copier en liste</button></div>
+   <div class="mini">« Copier la carte » donne un texte à envoyer à ton ami : il le colle ci-dessous dans son planner et récupère sa propre copie. Chacun travaille ensuite sur la sienne.</div>
+   ${mapOut?`<textarea id="mshare-out" rows="3" readonly aria-label="Texte à copier" style="font:12px var(--mono)">${esc(mapOut)}</textarea>`:''}
+   <div class="mini" id="mshmsg" aria-live="polite"></div>
+   <div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><b>Recevoir une carte</b><textarea id="mshare-in" rows="3" placeholder="Colle ici le texte reçu (il commence par CARTE-PLANNER:)" aria-label="Texte de la carte reçue"></textarea><div><button class="btn sm pri" data-a="mimport">Ajouter cette carte</button></div></div></div>`
+}
+
 function mapsView(){
   if(curMap>=S.maps.length)curMap=0;const m=S.maps[curMap];const sn=m&&m.nodes.find(n=>n.id===sel);
   const help=!ui().mapHelpOff?`<div class="maphelp"><b>Une carte mentale, c’est quoi ?</b> Une idée au centre, et des branches autour pour y réfléchir : un projet, un voyage, un objectif, une décision…
@@ -1977,8 +2021,8 @@ function mapsView(){
   return `<section class="card"><div class="row wrap2" style="margin-bottom:12px">${lab('✺','Idées').replace('class="lab"','class="lab" style="margin:0"')}
     <select id="mapsel" style="width:auto;flex:1;min-width:140px;max-width:260px" aria-label="Carte">${S.maps.map((x,i)=>`<option value="${i}" ${i===curMap?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <button class="btn sm pri" data-a="newmap">+ Nouvelle carte</button><button class="btn sm" data-a="maphelp" aria-label="Aide">?</button></div>
-    ${help}${nw}${tip}${bar}
-    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn ic" data-a="zoom" data-n="-0.25" aria-label="Dézoomer">−</button><span class="mono mini" id="zlabel" style="min-width:44px;text-align:center">${Math.round(mapZoom*100)}%</span><button class="btn ic" data-a="zoom" data-n="0.25" aria-label="Zoomer">+</button><button class="btn sm" data-a="zfit">Tout voir</button><span class="sp"></span>${S.maps.length>1?'<button class="btn sm danger" data-a="delmap">Supprimer la carte</button>':''}</div>
+    ${help}${nw}${tip}${mapShare?mapSharePanel():''}${bar}
+    <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn ic" data-a="zoom" data-n="-0.25" aria-label="Dézoomer">−</button><span class="mono mini" id="zlabel" style="min-width:44px;text-align:center">${Math.round(mapZoom*100)}%</span><button class="btn ic" data-a="zoom" data-n="0.25" aria-label="Zoomer">+</button><button class="btn sm" data-a="zfit">Tout voir</button><button class="btn sm" data-a="mshare">↗ Partager</button><span class="sp"></span>${S.maps.length>1?'<button class="btn sm danger" data-a="delmap">Supprimer la carte</button>':''}</div>
     <div class="mapwrap"><svg id="mapsvg" viewBox="0 0 ${NS} ${NH}" style="width:${Math.round(NS*mapZoom)}px">${mapSVG(m)}</svg></div></section>`
 }
 function applyZoomAt(z,px,py){
@@ -2988,6 +3032,11 @@ const askAct={
   maphelpoff(){S.ui=Object.assign(ui(),{mapHelpOff:true});save();render()},
   maphelp(){S.ui=Object.assign(ui(),{mapHelpOff:!ui().mapHelpOff});save();render()},
   unsel(){sel=null;render()},
+  mshare(){mapShare=!mapShare;if(!mapShare)mapOut='';render()},
+  async mimg(){const e=$('#mshmsg');if(e)e.textContent='Création de l’image…';try{const t=await mapImage(S.maps[curMap]);const e2=$('#mshmsg');if(e2)e2.textContent=t}catch(x){const e2=$('#mshmsg');if(e2)e2.textContent='Impossible de créer l’image ici.'}},
+  async mcode(){const t=await mapCopy(mapCode(S.maps[curMap]),'Texte copié : envoie-le à ton ami.');render();const e=$('#mshmsg');if(e)e.textContent=t},
+  async moutline(){const t=await mapCopy(mapOutline(S.maps[curMap]),'Liste copiée.');render();const e=$('#mshmsg');if(e)e.textContent=t},
+  mimport(){const v=($('#mshare-in')||{}).value||'';try{const m=mapParse(v);S.maps.push(m);curMap=S.maps.length-1;sel=null;mapShare=false;mapOut='';mapFit=false;commit()}catch(x){const e=$('#mshmsg');if(e)e.textContent='Ce texte n’est pas une carte valide. Il doit commencer par CARTE-PLANNER:'}},
   tipoff(){S.ui=Object.assign(ui(),{tplUsed:true});save();render()},
 };
 Object.assign(act,askAct);
