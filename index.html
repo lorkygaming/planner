@@ -311,6 +311,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.4}
 .dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(var(--fg),.12)}.dots i.on{background:var(--accent)}.dots i.today{outline:1px solid var(--warm);outline-offset:1px}
 .mini{font:600 11px var(--mono);color:var(--mute)}
 .wopt{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}.wopt b{font-size:16px}.wopt span{font-size:13px;color:var(--mute);line-height:1.45}.wopt:hover,.wopt:focus-visible{border-color:var(--accent,#8c96ff)}
+#visbar{position:fixed;left:0;right:0;top:0;z-index:99998;background:#5a64ad;color:#fff;font:600 12px/1.35 var(--mono,monospace);padding:6px 12px;text-align:center}#visbar .lnk{color:#fff;text-decoration:underline;margin-left:6px}.is-vis body{padding-top:30px}.is-test #visbar{top:30px}.is-vis.is-test body{padding-top:60px}
 #testbar{position:fixed;left:0;right:0;top:0;z-index:99999;background:#e8a317;color:#1a1200;font:600 12px/1.35 var(--mono,monospace);padding:6px 12px;text-align:center}#testbar a{color:#1a1200;text-decoration:underline;margin-left:6px}.is-test body{padding-top:30px}
 .tgrip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:absolute;top:0;left:50%;transform:translateX(-50%);width:76px;height:30px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--mute);font:700 13px/1 var(--mono,monospace);letter-spacing:3px;opacity:.4;touch-action:none;cursor:grab;z-index:6;padding:0;-webkit-tap-highlight-color:transparent}.tgrip:hover,.tgrip:focus-visible{opacity:.95}.tgrip:focus-visible{outline:2px solid var(--accent,#8c96ff);border-radius:10px}[data-tile]{position:relative}.tdrag{z-index:60;box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:.97;transition:none!important;outline:2px solid var(--accent,#8c96ff);outline-offset:-2px;border-radius:24px}.tdrag .tgrip{cursor:grabbing;opacity:1}body.dragging{touch-action:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
 .tgrid{grid-column:1/-1;position:relative;min-height:40px}
@@ -692,7 +693,15 @@ const defaults=()=>({v:1,t:0,
   maps:[{id:'m1',name:'Mon focus 2027',nodes:(()=>{const n=[{id:'r',t:'Mon focus 2027',x:400,y:300,p:null}];['Santé','Argent','Voyages','Projets','Famille'].forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;n.push({id:'n'+i,t,x:Math.round(400+Math.cos(a)*270),y:Math.round(300+Math.sin(a)*210),p:'r'})});return n})()}]
 });
 const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x=Math.round(n.x*.8);n.y=Math.round(n.y*.94)}));o.mapv=2}return o};
-let S=(()=>{try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()})();
+const CLOUD0=!!(window.PLANNER_CFG&&window.PLANNER_CFG.firebase&&window.PLANNER_CFG.firebase.apiKey&&!/COLLE|YOUR|XXX/i.test(window.PLANNER_CFG.firebase.apiKey));
+let VIS=CLOUD0&&!localStorage.getItem('p27.hasUser');
+function loadStored(){try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()}
+function persist(){if(VIS)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function visBar(){const on=VIS&&CLOUD0;document.documentElement.classList.toggle('is-vis',on);let b=document.getElementById('visbar');
+  if(!on){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='visbar';b.innerHTML='<b>MODE VISITEUR</b> · tu peux tout essayer, mais rien n’est enregistré. <button class="lnk" data-a="authopen">Se connecter ou créer un compte</button>';document.body.appendChild(b)}}
+if(CLOUD0)document.addEventListener('DOMContentLoaded',visBar);
+let S=VIS?defaults():loadStored();
 let mapZoom=1,pinching=false,skipCap=false;
 let wkFrom=null;
 let agMode='month';
@@ -704,7 +713,7 @@ const setD=(k,patch)=>{S.days[k]=Object.assign({},S.days[k]||{},patch);commit()}
 /* ---------- sauvegarde ---------- */
 let dbDoc=null,loaded=false,saveTimer=null;
 function setStatus(s){status=s;const e=$('#status');if(e)e.textContent=s}
-function save(){S.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
+function save(){S.t=Date.now();persist();clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
 function commit(){goalSync(true);save();render()}
 async function pushDb(){
   if(TEST){setStatus('Test : rien n’est enregistré');return}
@@ -724,7 +733,7 @@ async function initDb(){
     if(snap.exists){
       const d=snap.data();let remote=null;
       try{remote=JSON.parse(d.json)}catch(e){}
-      if(remote&&remote.v&&(remote.t||0)>S.t){S=Object.assign(defaults(),migrate(remote));try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}applyTheme();animNext=true;render()}
+      if(remote&&remote.v&&(remote.t||0)>S.t){S=Object.assign(defaults(),migrate(remote));persist();applyTheme();animNext=true;render()}
     }
     loaded=true;
     if(S.t>0)pushDb();else setStatus('Enregistré');
@@ -1092,7 +1101,7 @@ function treeSVG(stage,grow){
 function treeCard(){
   const xp=totalXP(),L=lvlOf(xp),stage=Math.min(6,L.l),today=dayXP(TODAY());
   const grow=S.treeLvl!==undefined&&L.l>S.treeLvl;
-  if(S.treeLvl!==L.l){S.treeLvl=L.l;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
+  if(S.treeLvl!==L.l){S.treeLvl=L.l;persist();clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
   if(grow)grewNow=true;
   return `<section class="card s4">${lab('♣','Arbre','niveau '+L.l)}${treeSVG(stage,grow)}
    <div class="row" style="justify-content:space-between;margin:2px 0 8px"><b>${esc((titleNow()||{n:''}).n)} <span class="mute" style="font-weight:400">· ${TREEN[stage]}</span></b><span class="mini mono">+${today} XP aujourd’hui</span></div>
@@ -1415,7 +1424,7 @@ function gameTick(){
   if(periodTick())dirty=true;
   if(checkBadges())dirty=true;
   if(titleTick())dirty=true;
-  if(dirty){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(saveTimer);if(S.t>0)saveTimer=setTimeout(pushDb,700)}
+  if(dirty){persist();clearTimeout(saveTimer);if(S.t>0)saveTimer=setTimeout(pushDb,700)}
 }
 function burst(x,y){
   const cols=['#ff8fa3','#ffd166','#c58cff','#6fc3ff','#8fe3b0','#ff9f6e'],c=cols[Math.floor(Math.random()*cols.length)],n=30;
@@ -4366,7 +4375,7 @@ function sheet(){
     <div><div class="mini" style="margin-bottom:6px">Animations</div>${chips([['1','Oui'],['0','Calme']],u.anim?'1':'0','uianim')}</div>
     <div><div class="mini" style="margin-bottom:6px">Données</div><div class="chips"><button class="chip" data-a="bkexp">Sauvegarder en fichier</button><button class="chip" data-a="bkimp">Restaurer un fichier</button>${localStorage.getItem(LS+'.bak')?'<button class="chip" data-a="bkrec">Récupérer l’ancienne version</button>':''}<button class="chip" data-a="rz1">Repartir de zéro</button></div>${rzAsk?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remet à zéro tes journées, XP, niveau, badges, trophées, étoiles, opérations et séances. Tu gardes tes habitudes, plans récurrents, objectifs, notes, comptes et taux, programmes de sport, réglages et récompenses achetées. L’ancienne version reste récupérable.</div><div class="chips"><button class="chip on" data-a="rz2">Oui, repartir de zéro</button><button class="chip" data-a="rz0">Annuler</button></div>':''}<input type="file" id="bkfile" data-change="bkfile" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde">
      ${bkPending?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remplacer toutes les données de cet appareil par cette sauvegarde ?</div><div class="chips"><button class="chip on" data-a="bkok">Oui, remplacer</button><button class="chip" data-a="bkno">Annuler</button></div>':''}${bkMsg?'<div class="mini" style="margin-top:6px">'+esc(bkMsg)+'</div>':''}</div>
-    ${CLOUD?`<div><div class="mini" style="margin-bottom:6px">Compte</div>${cuser?`<div style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(cuser.email||'Connecté')}</div>${soPending?'<div class="mini" style="margin-bottom:4px;color:var(--text)">Les données de cet appareil seront effacées, elles restent dans ton compte.</div><div class="chips"><button class="chip on" data-a="soyes">Me déconnecter</button><button class="chip" data-a="sono">Annuler</button></div>':'<button class="chip" data-a="soask">Se déconnecter</button>'}`:(!authReady&&!localStorage.getItem('p27.nocloud')?'<div class="mini">Vérification de la connexion…</div>':(localStorage.getItem('p27.nocloud')?'<div class="mini" style="margin-bottom:6px">Tu utilises le planner sans compte : tes données restent sur cet appareil.</div>':'')+'<button class="chip on" data-a="authopen">Se connecter ou créer un compte</button>')}</div>`:''}
+    ${CLOUD?`<div><div class="mini" style="margin-bottom:6px">Compte</div>${cuser?`<div style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(cuser.email||'Connecté')}</div>${soPending?'<div class="mini" style="margin-bottom:4px;color:var(--text)">Les données de cet appareil seront effacées, elles restent dans ton compte.</div><div class="chips"><button class="chip on" data-a="soyes">Me déconnecter</button><button class="chip" data-a="sono">Annuler</button></div>':'<button class="chip" data-a="soask">Se déconnecter</button>'}`:(!authReady&&!localStorage.getItem('p27.nocloud')?'<div class="mini">Vérification de la connexion…</div>':(localStorage.getItem('p27.nocloud')?'<div class="mini" style="margin-bottom:6px">Mode visiteur : rien n’est enregistré. Connecte-toi pour garder tes données.</div>':'')+'<button class="chip on" data-a="authopen">Se connecter ou créer un compte</button>')}</div>`:''}
     <div><button class="chip" data-a="about">À propos et contact</button></div>
   </div></div>`;
   const nm=el.querySelector('.modal');if(nm)nm.scrollTop=st;
@@ -4441,12 +4450,12 @@ async function fbLoad(){
 }
 function applyRemoteSnap(snap){
   if(!snap||!snap.exists)return;let r=null;try{r=JSON.parse(snap.data().json)}catch(e){}
-  if(r&&r.v&&(r.t||0)>S.t){if(S.t>0){try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}}S=Object.assign(defaults(),migrate(r));try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}applyTheme();animNext=true;render();setTimeout(()=>wxRefresh(),0)}
+  if(r&&r.v&&(r.t||0)>S.t){if(S.t>0){try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}}S=Object.assign(defaults(),migrate(r));persist();applyTheme();animNext=true;render();setTimeout(()=>wxRefresh(),0)}
 }
 async function cloudInit(){
   try{
     const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};
-    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
+    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=loadStored();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
       if(!u){setStatus('Sauvegarde locale');if(!localStorage.getItem('p27.nocloud'))authShow();else authHide()}else{authHide();afterLogin()}})
   }catch(e){setStatus('Sauvegarde locale')}
 }
@@ -4510,7 +4519,7 @@ function authShow(){
    <button class="btn pri" data-a="authgo" data-enter-btn ${authBusy?'disabled':''}>${authBusy?'Un instant…':cr?'Créer mon compte':'Me connecter'}</button>
    <button class="btn" data-a="authgoogle" ${authBusy?'disabled':''}>Continuer avec Google</button>
    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><button class="lnk" data-a="authmode">${cr?'J’ai déjà un compte':'Créer un compte'}</button>${cr?'':'<button class="lnk" data-a="authreset">Mot de passe oublié</button>'}</div>
-   <button class="lnk" data-a="authskip">Continuer sans compte, sur cet appareil</button></div>`;
+   <button class="lnk" data-a="authskip">Essayer en mode visiteur (rien n’est enregistré)</button></div>`;
 }
 function pwShow(meta){
   const e=authEl(),cr=pwMode==='create';
@@ -4558,7 +4567,7 @@ Object.assign(act,{
   bkrec(){try{const o=JSON.parse(localStorage.getItem(LS+'.bak')||'null');if(o&&o.v){bkPending=o;bkMsg=''}}catch(e){}sheet()}
 });
 let pwForgetOk=false;
-async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode')}catch(e){}location.reload()}
+async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.hasUser');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode')}catch(e){}location.reload()}
 setInterval(()=>{if(ui().phase==='auto')sceneTick()},60000);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=act[b.dataset.a];if(f){if(b.dataset.a==='closemodal'&&e.target.closest('.modal')&&!b.classList.contains('btn'))return;f(b,e)}});
