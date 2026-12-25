@@ -787,6 +787,7 @@ async function gcAuto(gesture){
   if(!GC.on||GC.busy||!gcId()||document.hidden&&!gesture)return;
   if(Date.now()-GC.t<5*6e4)return;
   const ok=GC.tok&&GC.exp>Date.now();
+  if(!ok&&Date.now()-GC.t<3*36e5)return;
   if(!ok&&(!gesture||Date.now()-GC.tried<30*6e4))return;
   GC.busy=true;
   try{await gcGsi();if(!ok){GC.tried=Date.now();GC.tok=await gcAuth('none')}const out=await gcPull(GC.tok);gcStore(out);GC.msg=''}catch(e){GC.tok=null}
@@ -4363,7 +4364,7 @@ function sheet(){
     <div><div class="mini" style="margin-bottom:6px">Animations</div>${chips([['1','Oui'],['0','Calme']],u.anim?'1':'0','uianim')}</div>
     <div><div class="mini" style="margin-bottom:6px">Données</div><div class="chips"><button class="chip" data-a="bkexp">Sauvegarder en fichier</button><button class="chip" data-a="bkimp">Restaurer un fichier</button>${localStorage.getItem(LS+'.bak')?'<button class="chip" data-a="bkrec">Récupérer l’ancienne version</button>':''}<button class="chip" data-a="rz1">Repartir de zéro</button></div>${rzAsk?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remet à zéro tes journées, XP, niveau, badges, trophées, étoiles, opérations et séances. Tu gardes tes habitudes, plans récurrents, objectifs, notes, comptes et taux, programmes de sport, réglages et récompenses achetées. L’ancienne version reste récupérable.</div><div class="chips"><button class="chip on" data-a="rz2">Oui, repartir de zéro</button><button class="chip" data-a="rz0">Annuler</button></div>':''}<input type="file" id="bkfile" data-change="bkfile" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde">
      ${bkPending?'<div class="mini" style="margin:8px 0 4px;color:var(--text)">Remplacer toutes les données de cet appareil par cette sauvegarde ?</div><div class="chips"><button class="chip on" data-a="bkok">Oui, remplacer</button><button class="chip" data-a="bkno">Annuler</button></div>':''}${bkMsg?'<div class="mini" style="margin-top:6px">'+esc(bkMsg)+'</div>':''}</div>
-    ${CLOUD?`<div><div class="mini" style="margin-bottom:6px">Compte</div>${cuser?`<div style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(cuser.email||'Connecté')}</div>${soPending?'<div class="mini" style="margin-bottom:4px;color:var(--text)">Les données de cet appareil seront effacées, elles restent dans ton compte.</div><div class="chips"><button class="chip on" data-a="soyes">Me déconnecter</button><button class="chip" data-a="sono">Annuler</button></div>':'<button class="chip" data-a="soask">Se déconnecter</button>'}`:'<button class="chip on" data-a="authopen">Se connecter ou créer un compte</button>'}</div>`:''}
+    ${CLOUD?`<div><div class="mini" style="margin-bottom:6px">Compte</div>${cuser?`<div style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(cuser.email||'Connecté')}</div>${soPending?'<div class="mini" style="margin-bottom:4px;color:var(--text)">Les données de cet appareil seront effacées, elles restent dans ton compte.</div><div class="chips"><button class="chip on" data-a="soyes">Me déconnecter</button><button class="chip" data-a="sono">Annuler</button></div>':'<button class="chip" data-a="soask">Se déconnecter</button>'}`:(!authReady&&!localStorage.getItem('p27.nocloud')?'<div class="mini">Vérification de la connexion…</div>':(localStorage.getItem('p27.nocloud')?'<div class="mini" style="margin-bottom:6px">Tu utilises le planner sans compte : tes données restent sur cet appareil.</div>':'')+'<button class="chip on" data-a="authopen">Se connecter ou créer un compte</button>')}</div>`:''}
     <div><button class="chip" data-a="about">À propos et contact</button></div>
   </div></div>`;
   const nm=el.querySelector('.modal');if(nm)nm.scrollTop=st;
@@ -4424,7 +4425,7 @@ async function saveText(filename,txt,mime){
 let bkMsg='',bkPending=null,soPending=false;
 const CFG=window.PLANNER_CFG||null;
 const CLOUD=!!(CFG&&CFG.firebase&&CFG.firebase.apiKey&&!/COLLE|YOUR|XXX/i.test(CFG.firebase.apiKey));
-let FB=null,cuser=null,ckey=null,cunsub=null,authMode='in',authErr='',authBusy=false,authDraft={email:'',pw:''},pwMode=null,pwErr='';
+let FB=null,authReady=false,cuser=null,ckey=null,cunsub=null,authMode='in',authErr='',authBusy=false,authDraft={email:'',pw:''},pwMode=null,pwErr='';
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function deriveKey(pass,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -4443,7 +4444,7 @@ function applyRemoteSnap(snap){
 async function cloudInit(){
   try{
     const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};
-    f.onAuthStateChanged(au,u=>{cuser=u;if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
+    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
       if(!u){setStatus('Sauvegarde locale');if(!localStorage.getItem('p27.nocloud'))authShow();else authHide()}else{authHide();afterLogin()}})
   }catch(e){setStatus('Sauvegarde locale')}
 }
