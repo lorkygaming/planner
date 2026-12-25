@@ -1947,7 +1947,16 @@ const NS=800,NH=600;
 function wrapT(t){const w=t.split(/\s+/),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>10&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L.slice(0,3)}
 const MPAL=['#8fa4ff','#6fd3a8','#ffb86b','#ff8fa3','#c79bff','#5fd0e0'];
 function mapCol(m,n){if(!n.p)return null;let c=n;while(c.p){const p=m.nodes.find(q=>q.id===c.p);if(!p)return null;if(!p.p){const i=m.nodes.filter(q=>q.p===p.id).findIndex(q=>q.id===c.id);return MPAL[Math.max(0,i)%MPAL.length]}c=p}return null}
-const MTPL={libre:['Libre',['Idée 1','Idée 2','Idée 3']],projet:['Projet',['Objectif','Étapes','Ressources','Obstacles','Échéances']],voyage:['Voyage',['Destination','Budget','Transport','Logement','Activités']],objectif:['Objectif',['Pourquoi','Actions','Obstacles','Aide','Mesure']],decision:['Décision',['Avantages','Inconvénients','Questions','Avis']]};
+const MTPL={libre:['Libre',['Idée 1','Idée 2','Idée 3']],projet:['Projet',['Objectif','Étapes','Ressources','Obstacles','Échéances']],voyage:['Voyage',['Destination','Budget','Transport','Logement','Activités']],objectif:['Objectif',['Pourquoi','Actions','Obstacles','Aide','Mesure']],decision:['Décision',['Avantages','Inconvénients','Questions','Avis']],
+  detail:['Projet détaillé',[['Objectif',['Pourquoi','Résultat attendu']],['Planning',['Étapes clés','Échéances']],['Ressources',['Budget','Personnes']],['Risques',['Obstacles','Plan B']],['Suivi',['Indicateurs','Points réguliers']]]],
+  annee:['Mon année',[['Santé',['Sport','Alimentation']],['Argent',['Épargne','Budget']],['Famille et amis',['Moments à partager','Personnes à voir']],['Travail ou études',['Objectifs','Compétences']],['Loisirs',['Voyages','Passions']],['Progrès',['Apprendre','Habitudes']]]]};
+function mapTpl(nm,items){
+  const nodes=[{id:'r',t:nm,x:400,y:300,p:null}],n=items.length,cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(v)));
+  items.forEach((it,i)=>{const lab=Array.isArray(it)?it[0]:it,ch=Array.isArray(it)?it[1]:[],a=-Math.PI/2+i*2*Math.PI/n,flat=!ch.length,rx=flat?270:190,ry=flat?210:140;
+    nodes.push({id:'n'+i,t:lab,x:cl(400+Math.cos(a)*rx,70,730),y:cl(300+Math.sin(a)*ry,70,530),p:'r'});
+    ch.forEach((c,j)=>{const b=a+(j-(ch.length-1)/2)*.52;nodes.push({id:'n'+i+'_'+j,t:c,x:cl(400+Math.cos(b)*335,70,730),y:cl(300+Math.sin(b)*250,70,530),p:'n'+i})})});
+  return nodes
+}
 function mapSVG(m){
   let s='';m.nodes.forEach(n=>{if(n.p){const p=m.nodes.find(q=>q.id===n.p);if(p){const c=mapCol(m,n);s+=`<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" style="stroke:color-mix(in srgb,${c||'var(--accent)'} 55%,transparent)" stroke-width="1.8"/>`}}});
   m.nodes.forEach(n=>{const r=n.p?48:64,L=wrapT(n.t);
@@ -1959,7 +1968,7 @@ function mapsView(){
   if(curMap>=S.maps.length)curMap=0;const m=S.maps[curMap];const sn=m&&m.nodes.find(n=>n.id===sel);
   const help=!ui().mapHelpOff?`<div class="maphelp"><b>Une carte mentale, c’est quoi ?</b> Une idée au centre, et des branches autour pour y réfléchir : un projet, un voyage, un objectif, une décision…
     <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
-  const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer :</div><div class="chips">${Object.entries(MTPL).map(([k,v])=>`<button class="chip" data-a="mnew" data-k="${k}">${v[0]}</button>`).join('')}<button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
+  const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer (les deux derniers sont plus complets) :</div><div class="chips">${Object.entries(MTPL).map(([k,v])=>`<button class="chip" data-a="mnew" data-k="${k}">${v[0]}</button>`).join('')}<button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
   const bar=sn?`<div class="mapbar"><input type="text" id="mm-text" data-change="mmtext" value="${esc(sn.t)}" style="flex:1;min-width:150px" aria-label="Texte de la bulle"><button class="btn pri sm" data-a="addnode">+ Bulle</button>${sn.p?'<button class="btn sm danger" data-a="delnode">Supprimer</button>':''}<button class="btn sm" data-a="unsel">OK</button></div>`
     :`<div class="mapbar"><span class="mute" style="font-size:13px">👆 Touche une bulle pour la renommer ou lui ajouter des idées.</span></div>`;
   return `<section class="card"><div class="row wrap2" style="margin-bottom:12px">${lab('✺','Idées').replace('class="lab"','class="lab" style="margin:0"')}
@@ -2976,8 +2985,7 @@ const askAct={
   book(){promptBox('Titre du livre en cours',S.book.title);pendingPrompt=v=>{if(v){S.book.title=v;commit()}}},
   newmap(){mapNew=true;render();setTimeout(()=>{const e=$('#mn-name');if(e)e.focus()},30)},
   mnewx(){mapNew=false;render()},
-  mnew(b){const k=b.dataset.k,T=MTPL[k],nm=(($('#mn-name')||{}).value||'').trim()||(k==='libre'?'Nouvelle carte':T[0]),id=uid(),nodes=[{id:'r',t:nm,x:400,y:300,p:null}];
-    T[1].forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/T[1].length;nodes.push({id:'n'+i,t,x:Math.round(400+Math.cos(a)*270),y:Math.round(300+Math.sin(a)*210),p:'r'})});
+  mnew(b){const k=b.dataset.k,T=MTPL[k],nm=(($('#mn-name')||{}).value||'').trim()||(k==='libre'?'Nouvelle carte':T[0]),id=uid(),nodes=mapTpl(nm,T[1]);
     S.maps.push({id,name:nm,nodes});curMap=S.maps.length-1;sel=null;mapNew=false;mapFit=false;commit()},
   maphelpoff(){S.ui=Object.assign(ui(),{mapHelpOff:true});save();render()},
   maphelp(){S.ui=Object.assign(ui(),{mapHelpOff:!ui().mapHelpOff});save();render()},
