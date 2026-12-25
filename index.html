@@ -408,7 +408,7 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 .goal{padding:10px 0;border-top:1px solid var(--line)}
 /* cartes mentales */
 .mapwrap{border-radius:18px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 65%),rgba(var(--fg),.02);border:1px solid var(--line);overflow:auto;max-height:74vh;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
-.mapwrap svg{display:block;max-width:none;min-width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.mapwrap svg{display:block;max-width:none;margin:0 auto;height:auto;user-select:none;-webkit-user-select:none}
 .node{cursor:grab;touch-action:none}.node circle{fill:var(--surface);stroke:var(--accent);stroke-width:1.5;transition:fill .15s}
 .node.root circle{fill:color-mix(in srgb,var(--accent) 55%,var(--surface));stroke:var(--accent)}
 .node.sel circle{stroke:var(--warm);stroke-width:3}
@@ -2849,7 +2849,7 @@ function render(){
   const keepY=(tab===lastTab)?scrollY:null;lastTab=tab;
   const sn=(keepY!==null&&!ap.classList.contains('enter'))?animSnap():null;
   ap.innerHTML=`<div class="grid">${body}</div>`;
-  if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw&&!mapFit){mapFit=true;const z=Math.max(.6,Math.min(1,(mw.clientWidth-2)/NS));if(z<mapZoom-.02)applyZoom(z)}if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
+  if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw&&!mapFit){mapFit=true;const z=Math.max(.6,Math.min(1.5,(mw.clientWidth-2)/NS));if(Math.abs(z-mapZoom)>.02)applyZoom(z)}if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
   try{placeDecos()}catch(e){console.error(e)}
   if(tab==='today'||TILED.includes(tab))tileAttach();else if(tro)tro.disconnect();
   if(sn)try{animRestore(sn)}catch(e){}
