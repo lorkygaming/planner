@@ -474,7 +474,7 @@ select option{background:var(--panel);color:var(--text)}
 
 .rvseg{display:flex;gap:6px}.rvseg button{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(var(--fg),.05);font:600 12px var(--body)}.rvseg button.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .rvstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:12px 0}.rvs{padding:9px 10px;border-radius:12px;background:rgba(var(--fg),.05);border:1px solid var(--line)}.rvs b{display:block;font:700 19px var(--display);margin-bottom:2px}.rvs span{font:600 10px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
-.rvtxt{line-height:1.55;font-size:14px}.rvtxt p{margin:0 0 8px}
+.rvcfgp{margin:10px 0 12px}.rvtxt{line-height:1.55;font-size:14px}.rvtxt p{margin:0 0 8px}
 
 /* entrées animées (une fois par ouverture d'onglet) */
 @keyframes cardin{from{opacity:0;transform:translateY(16px) scale(.985)}}
@@ -1207,7 +1207,7 @@ const glyph=n=>`<svg viewBox="0 0 24 14" width="24">${[0,1,2,3,4].map(i=>`<rect 
 function checkCard(){
   const d=getD(cur),M=['Mal','Bas','Moyen','Bien','Top'],E=['Vide','Basse','Stable','Haute','Pleine'];
   const row=(t,arr,k)=>`<div class="mono mute" style="font-size:10px;letter-spacing:.12em;margin:${k==='mood'?0:12}px 0 6px;text-transform:uppercase">${t}</div><div class="seg">${arr.map((l,i)=>`<button class="${d[k]===i+1?'on':''}" data-a="${k}" data-n="${i+1}">${k==='mood'?face(i+1,justMood===i+1):glyph(i+1)}${l}</button>`).join('')}</div>`;
-  return `<section class="card s4">${lab('∿','Bilan')}${row('Humeur',M,'mood')}${row('Énergie',E,'energy')}</section>`;
+  return `<section class="card s4">${lab('∿','Humeur et énergie')}${row('Humeur',M,'mood')}${row('Énergie',E,'energy')}</section>`;
 }
 function lineCard(){
   const d=getD(cur);const past=Object.keys(S.days).filter(k=>S.days[k].line&&k!==cur).sort().reverse().slice(0,5);
@@ -1228,12 +1228,16 @@ function rvKeys(r){
   for(let x=new Date(p0);x<=p1;x.setDate(x.getDate()+1))b.push(key(x));
   return{ks:a,prev:b,label:MOIS[d.getMonth()],pl:'le mois dernier (au total)'}
 }
+const RVM=[['pct','Journée type'],['hab','Habitudes'],['wat','Eau'],['mov','Mouvement'],['slp','Sommeil'],['mood','Humeur et énergie'],['br','Respiration'],['spo','Séances de sport'],['fin','Finances'],['goal','Objectifs 2027']];
+const rvAutoOff=id=>({hab:tHid('habits')||!S.habits.length,wat:tHid('water'),mov:tHid('move'),slp:tHid('sleep'),mood:tHid('check'),br:tHid('breathe'),spo:!(S.sport.logs.length||S.sport.programs.length),goal:!S.goals.length})[id]||false;
+const rvOff=id=>rvAutoOff(id)||((S.rvOff||[]).includes(id));
+let rvCfgOpen=false;
 function rvData(r){
   const{ks,prev,label,pl}=rvKeys(r),n=ks.length;
   const sc=ks.map(k=>({k,s:score(k)})),act=sc.filter(x=>x.s>0);
   const avg=n?sc.reduce((a,x)=>a+x.s,0)/n:0;
   const best=act.length?act.reduce((a,x)=>x.s>a.s?x:a):null;
-  const sh={hab:tHid('habits'),wat:tHid('water'),mov:tHid('move'),slp:tHid('sleep'),mood:tHid('check'),br:tHid('breathe')};
+  const sh={};RVM.forEach(([id])=>sh[id]=rvOff(id));
   const hab=sh.hab?[]:S.habits.map(h=>({name:h.name,days:ks.filter(k=>{const d=getD(k);return d.h&&d.h[h.id]}).length})).sort((a,b)=>b.days-a.days);
   const wd=ks.filter(k=>(getD(k).water||0)>=S.waterGoal).length,mv=ks.filter(k=>(getD(k).move||0)>=S.moveGoal).length;
   const sl=ks.map(k=>getD(k).sleep).filter(Boolean),mo=ks.map(k=>getD(k).mood).filter(Boolean),en=ks.map(k=>getD(k).energy).filter(Boolean);
@@ -1245,14 +1249,15 @@ function rvData(r){
   tx.filter(t=>t.amount<0).forEach(t=>{cats[t.cat||'Autres']=(cats[t.cat||'Autres']||0)-t.amount});
   const topc=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,v])=>({cat:c,eur:Math.round(v)}));
   const over=[];if(r==='month'){const B=S.fin.budgets||{};Object.keys(B).forEach(c=>{if((cats[c]||0)>B[c])over.push({cat:c,spent:Math.round(cats[c]),budget:B[c]})})}
-  return{sh,r,label,pl,n,actDays:act.length,avg,best,hab,wd,mv,sleep:mean(sl),sleepN:sl.length,mood:mean(mo),moodN:mo.length,energy:mean(en),breath,xp,ses,sgoal,out,inc,pout,hasPrev:ptx.length>0,topc,over,hasTx:tx.length>0}
+  const gl=S.goals||[],gavg=gl.length?gl.reduce((a,g)=>a+(+g.p||0),0)/gl.length:0,gdone=gl.filter(g=>(+g.p||0)>=100).length;
+  return{gl:gl.length,gavg,gdone,sh,r,label,pl,n,actDays:act.length,avg,best,hab,wd,mv,sleep:mean(sl),sleepN:sl.length,mood:mean(mo),moodN:mo.length,energy:mean(en),breath,xp,ses,sgoal,out,inc,pout,hasPrev:ptx.length>0,topc,over,hasTx:tx.length>0}
 }
 const rvDay=k=>JOURS[parseKey(k).getDay()];
 function rvAuto(D){
   const L=[],pc=Math.round(D.avg*100),per=D.r==='week'?'cette semaine':'ce mois-ci';
   if(!D.actDays)return['Il n’y a encore rien à résumer sur cette période. Coche une habitude, bois un verre d’eau ou note ton humeur, et le bilan se remplira tout seul.'];
-  L.push(`${D.r==='week'?'Sur les 7 derniers jours':'Depuis le début du mois'}, tu as été actif ${D.actDays} jour${D.actDays>1?'s':''} sur ${D.n}, avec une journée remplie à ${pc} % en moyenne.`);
-  if(D.best&&D.actDays>1)L.push(`Ton meilleur jour : ${rvDay(D.best.k)} ${parseKey(D.best.k).getDate()} (${Math.round(D.best.s*100)} %).`);
+  L.push(`${D.r==='week'?'Sur les 7 derniers jours':'Depuis le début du mois'}, tu as été actif ${D.actDays} jour${D.actDays>1?'s':''} sur ${D.n}`+(D.sh.pct?'.':`, avec une journée remplie à ${pc} % en moyenne.`));
+  if(D.best&&D.actDays>1)L.push(`Ton meilleur jour : ${rvDay(D.best.k)} ${parseKey(D.best.k).getDate()}${D.sh.pct?'':' ('+Math.round(D.best.s*100)+' %)'}.`);
   if(D.hab.length){const b=D.hab[0],w=D.hab[D.hab.length-1];
     if(b.days>0)L.push(`Habitude la plus solide : « ${b.name} », ${b.days} jour${b.days>1?'s':''} sur ${D.n}.`);
     if(D.hab.length>1&&w.days<b.days)L.push(`À reprendre : « ${w.name} » (${w.days} jour${w.days>1?'s':''} sur ${D.n}).`)}
@@ -1260,28 +1265,33 @@ function rvAuto(D){
   if(D.sleepN&&!D.sh.slp)L.push(`Sommeil moyen : ${fmt(D.sleep)} h${D.sleep<7?', un peu juste, vise 7 h si tu peux':D.sleep>=8?', bien récupéré':''}.`);
   if(D.moodN&&!D.sh.mood){const m=D.mood;L.push(`Humeur moyenne : ${m>=4?'au beau fixe':m>=3?'plutôt bien':m>=2?'en demi-teinte':'difficile'} (${fmt(m)} sur 5).`)}
   if(D.breath&&!D.sh.br)L.push(`${D.breath} minute${D.breath>1?'s':''} de respiration, ça compte.`);
-  if(D.ses||D.sgoal)L.push(`Sport : ${D.ses} séance${D.ses>1?'s':''} pour un objectif de ${D.sgoal}${D.ses>=D.sgoal?', objectif atteint !':'.'}`);
-  if(D.hasTx){
+  if(!D.sh.spo&&(D.ses||D.sgoal))L.push(`Sport : ${D.ses} séance${D.ses>1?'s':''} pour un objectif de ${D.sgoal}${D.ses>=D.sgoal?', objectif atteint !':'.'}`);
+  if(D.hasTx&&!D.sh.fin){
     let t=`Dépenses : ${fmtEur0(D.out)}`;
     if(D.hasPrev&&D.pout>0){const dl=Math.round((D.out-D.pout)/D.pout*100);t+=dl===0?`, comme ${D.pl}`:`, soit ${dl>0?'+':''}${dl} % par rapport à ${D.pl}`}
     t+='.';if(D.inc)t+=` Entrées : ${fmtEur0(D.inc)}.`;
     if(D.topc.length)t+=` Plus gros postes : ${D.topc.map(c=>c.cat+' ('+fmtEur0(c.eur)+')').join(', ')}.`;L.push(t)}
-  D.over.forEach(o=>L.push(`Budget ${o.cat} dépassé : ${fmtEur0(o.spent)} pour ${fmtEur0(o.budget)} prévus.`));
+  if(!D.sh.fin)D.over.forEach(o=>L.push(`Budget ${o.cat} dépassé : ${fmtEur0(o.spent)} pour ${fmtEur0(o.budget)} prévus.`));
+  if(!D.sh.goal&&D.gl)L.push(`Objectifs 2027 : ${D.gl} en cours, avancement moyen ${Math.round(D.gavg)} %${D.gdone?', '+D.gdone+' atteint'+(D.gdone>1?'s':''):''}.`);
   return L
 }
 function rvStats(D){
-  const c=(b,l,v,f)=>`<div class="rvs"><b${f?` data-cu="${v}" data-f="${f}"`:''}>${b}</b><span>${l}</span></div>`;
-  let h=c(Math.round(D.avg*100)+' %','journée type',Math.round(D.avg*100),'pct')+(D.sh.wat?'':c(D.wd+'/'+D.n,'eau'))+(D.sh.mov?'':c(D.mv+'/'+D.n,'mouvement'));
-  if(D.sleepN&&!D.sh.slp)h+=c(fmt(D.sleep)+' h','sommeil');
-  if(D.ses||D.sgoal)h+=c(D.ses+'/'+D.sgoal,'séances');
-  if(D.hasTx)h+=c(fmtEur0(D.out),'dépensé',D.out,'eur0');
-  return `<div class="rvstats">${h}</div>`
+  const c=(b,l,v,f)=>`<div class="rvs"><b${f?` data-cu="${v}" data-f="${f}"`:''}>${b}</b><span>${l}</span></div>`,s=D.sh;let h='';
+  if(!s.pct)h+=c(Math.round(D.avg*100)+' %','journée type',Math.round(D.avg*100),'pct');
+  if(!s.wat)h+=c(D.wd+'/'+D.n,'eau');
+  if(!s.mov)h+=c(D.mv+'/'+D.n,'mouvement');
+  if(D.sleepN&&!s.slp)h+=c(fmt(D.sleep)+' h','sommeil');
+  if(!s.spo)h+=c(D.ses+'/'+D.sgoal,'séances');
+  if(D.hasTx&&!s.fin)h+=c(fmtEur0(D.out),'dépensé',D.out,'eur0');
+  if(D.gl&&!s.goal)h+=c(Math.round(D.gavg)+' %','objectifs',Math.round(D.gavg),'pct');
+  return h?`<div class="rvstats">${h}</div>`:''
 }
 function reviewCard(){
   const D=rvData(rvR),auto=rvAuto(D);
+  const cfg=rvCfgOpen?`<div class="rvcfgp"><div class="mini" style="margin-bottom:6px">Ce que le bilan suit (choisis ce qui compte pour toi)</div><div class="chips">${RVM.map(([id,l])=>{const au=rvAutoOff(id),on=!rvOff(id);return `<button class="chip ${on?'on':''}" data-a="rvtog" data-k="${id}" ${au?'disabled':''}>${l}</button>`}).join('')}</div><div class="mini" style="margin-top:6px">Les éléments grisés se désactivent tout seuls : carte masquée, sport pas encore utilisé, aucun objectif.</div></div>`:'';
   return `<section class="card">${lab('✎','Bilan',D.label)}
-   <div class="rvseg" style="margin-bottom:2px"><button class="${rvR==='week'?'on':''}" data-a="rvr" data-r="week">Semaine</button><button class="${rvR==='month'?'on':''}" data-a="rvr" data-r="month">Mois</button></div>
-   ${rvStats(D)}<div class="rvtxt">${auto.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></section>`
+   <div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><div class="rvseg" style="margin-bottom:2px"><button class="${rvR==='week'?'on':''}" data-a="rvr" data-r="week">Semaine</button><button class="${rvR==='month'?'on':''}" data-a="rvr" data-r="month">Mois</button></div><button class="chip ${rvCfgOpen?'on':''}" data-a="rvcfg" aria-label="Personnaliser le bilan">⚙ Personnaliser</button></div>
+   ${cfg}${rvStats(D)}<div class="rvtxt">${auto.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></section>`
 }
 
 /* ---------- jeu : défis du jour, flamme, succès, effets ---------- */
@@ -1606,7 +1616,6 @@ const TILES=[
  {id:'read',n:'Lecture',f:()=>readCard()},
  {id:'tree',n:'Arbre',f:()=>treeCard(),g:1},
  {id:'balance',n:'Équilibre de vie',f:()=>balanceCard()},
- {id:'review',n:'Bilan de la période',f:()=>reviewCard()},
  {id:'line',n:'Une ligne par jour',f:()=>lineCard()}];
 const HALF0=['quests','weekly'];
 const halfList=()=>tab==='today'?(ui().half||HALF0):[];
@@ -2715,6 +2724,8 @@ const act={
   shoppreview(){const sh=Object.assign({owned:{},on:{}},S.shop||{});sh.owned=Object.assign({},sh.owned);SHOP.forEach(i=>sh.owned[i.id]=TODAY());FETES.forEach(f=>sh.owned[f.cos]=TODAY());S.shop=sh;render();toastQ.length=0},
   shoptog(b){const id=b.dataset.id,sh=Object.assign({owned:{},on:{}},S.shop||{});if(!sh.owned[id])return;sh.on=Object.assign({},sh.on);sh.on[id]?delete sh.on[id]:(sh.on[id]=1,excl(sh,id));S.shop=sh;applyTheme();commit()},
   rvr(b){animNext=true;rvR=b.dataset.r;render()},
+  rvcfg(){rvCfgOpen=!rvCfgOpen;render()},
+  rvtog(b){const k=b.dataset.k,o=S.rvOff||[];S.rvOff=o.includes(k)?o.filter(x=>x!==k):o.concat(k);commit()},
   tab(b){animNext=true;tab=b.dataset.k;try{localStorage.setItem('planner_tab',tab)}catch(e){}document.documentElement.classList.remove('fab-open');if(innerWidth<900&&railOpen()){S.ui=Object.assign(ui(),{rail:'compact'});save();applyRail()}render();window.scrollTo(0,0)},
   fab(){const o=!document.documentElement.classList.contains('fab-open');document.documentElement.classList.toggle('fab-open',o);$('#fab').setAttribute('aria-expanded',o)},
   rail(){S.ui=Object.assign(ui(),{rail:railOpen()?'compact':'open'});save();applyRail()},
