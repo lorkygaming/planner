@@ -420,6 +420,7 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 #tour .thole{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(3,4,10,.72);outline:2px solid var(--warm);outline-offset:2px;pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
 #tour .tbub{position:fixed;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,.45);transition:left .25s,top .25s}
 #tour .tbub b{font-size:14px}#tour .tbub p{margin:0;font-size:13px;line-height:1.5;color:var(--text)}
+#tour .tpg{height:4px;border-radius:3px;background:var(--line);overflow:hidden}#tour .tpg i{display:block;height:100%;background:var(--warm);transition:width .25s}
 #tour .tdots{display:flex;gap:4px}#tour .tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--warm)}
 #tour .trow{display:flex;align-items:center;gap:8px}
 @media(prefers-reduced-motion:reduce){#tour .thole,#tour .tbub{transition:none}}
@@ -476,6 +477,10 @@ select option{background:var(--panel);color:var(--text)}
 .rvstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:12px 0}.rvs{padding:9px 10px;border-radius:12px;background:rgba(var(--fg),.05);border:1px solid var(--line)}.rvs b{display:block;font:700 19px var(--display);margin-bottom:2px}.rvs span{font:600 10px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
 .rvcfgp{margin:10px 0 12px}
 .maphelp{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,transparent);margin-bottom:12px;font-size:13px;line-height:1.5}.maphelp ol{margin:6px 0 10px 18px;padding:0}.maphelp li{margin:2px 0}
+.nprev{font-size:13px;padding:2px 2px 6px}.nact{flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.nitems{display:grid;gap:6px;margin-top:8px}
+.nit{display:flex;gap:8px;align-items:center}.nit input[type=text]{flex:1;min-width:0}.nit.done input[type=text]{text-decoration:line-through;opacity:.6}
+.nck{width:24px;height:24px;border-radius:8px;border:1.6px solid var(--mute);display:grid;place-items:center;color:transparent;flex:none;padding:0}.nck.on{background:var(--good);border-color:var(--good);color:#10221a}
+#nq{border-radius:12px;padding:9px 12px;border:1px solid var(--line);background:rgba(var(--fg),.04);color:var(--text);font:13px var(--body)}
 .maptools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.maptools input[type=search]{flex:1;min-width:150px;max-width:260px;border-radius:12px;padding:8px 12px;border:1px solid var(--line);background:rgba(var(--fg),.04);color:var(--text);font:13px var(--body)}.maptools .btn[disabled]{opacity:.4;pointer-events:none}
 #mapres:empty{display:none}#mapres{margin:-2px 0 10px}
 .mapact{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -947,7 +952,7 @@ function dump(){
   const v=drafts.bd||'';
   return `<section class="card">${lab('✦','Vide ta tête','une idée par ligne')}
    <textarea id="bd" data-draft placeholder="dentiste mardi 16h&#10;sport tous les lun mer ven 7h&#10;acheter des fleurs" rows="3" aria-label="dentiste mardi 16h&#10;sport tous les lun mer ven 7h&#10;acheter des fleurs">${esc(v)}</textarea>
-   <div class="row" style="margin-top:10px"><span class="mute" style="font-size:12.5px">Avec un jour ou une heure, ça va dans le plan. Sinon, dans la liste.</span><span class="sp"></span><button class="btn pri" data-a="sort">Trier</button></div></section>`;
+   <div class="row" style="margin-top:10px"><span class="mute" style="font-size:12.5px">Avec un jour ou une heure, ça va dans le plan. Commence par « note » ou « idée » : ça va dans l’onglet Notes. Sinon, dans la liste.</span><span class="sp"></span><button class="btn pri" data-a="sort">Trier</button></div></section>`;
 }
 const nowFrac=()=>{const n=new Date();return (n.getHours()*60+n.getMinutes())/1440};
 function skyBar(ev,d){
@@ -2151,15 +2156,49 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='mapq')retu
   const r=[];S.maps.forEach((m,i)=>m.nodes.forEach(n=>{if(r.length<8&&((n.t||'').toLowerCase().includes(q)||(n.note||'').toLowerCase().includes(q)))r.push(`<button class="chip" data-a="mfind" data-m="${i}" data-id="${n.id}">${esc(n.t)} <span class="mini">· ${esc(m.name)}</span></button>`)}));
   box.innerHTML=r.join('')||'<span class="mini">Aucun résultat.</span>'});
 /* ---------- Notes ---------- */
+let noteQ='',noteF='all',noteMore=null,noteMsg=null;
+const NCOL=['','#8fa4ff','#6fd3a8','#ffb86b','#ff8fa3','#c79bff'];
+const NTPL={vide:['Vierge','','',[]],courses:['Courses','Courses','',['Fruits et légumes','Pain','Lait']],reunion:['Réunion','Réunion','Date :\nPersonnes :\n\nÀ retenir :\n\nDécisions :\n',['Première action']],idees:['Idées','Idées','Une idée par ligne. Ajoute des #étiquettes pour les retrouver.\n',[]],afaire:['À faire','À faire','',['Première chose']]};
+const noteTxt=n=>(n.t||'')+' '+(n.b||'')+' '+(n.items||[]).map(i=>i.t).join(' ');
+function noteTags(n){const s=new Set(),r=/#([\p{L}\p{N}_-]{2,24})/gu;let m;const t=noteTxt(n);while((m=r.exec(t)))s.add(m[1].toLowerCase());return[...s]}
+const noteTitle=n=>((n.t||'').trim()||((n.b||'').split('\n').find(x=>x.trim())||'').trim()||'Note').slice(0,80);
+function noteMD(n){const L=['# '+noteTitle(n),''];if((n.b||'').trim())L.push(n.b.trim(),'');(n.items||[]).forEach(i=>L.push('- ['+(i.done?'x':' ')+'] '+i.t));return L.join('\n').trim()+'\n'}
+function notesFiltered(){
+  const q=noteQ.trim().toLowerCase();let l=S.notes.filter(n=>noteF==='arch'?n.arch:!n.arch);
+  if(noteF==='pin')l=l.filter(n=>n.pin);else if(noteF.startsWith('#'))l=l.filter(n=>noteTags(n).includes(noteF.slice(1)));
+  if(q)l=l.filter(n=>noteTxt(n).toLowerCase().includes(q));
+  return l.slice().sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||(b.u||b.d)-(a.u||a.d))
+}
+function noteCard(n){
+  const its=n.items||[],dn=its.filter(i=>i.done).length,tags=noteTags(n),dt=new Date(n.u||n.d).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),col=n.col?`border-left:4px solid ${n.col}`:'';
+  if(n.arch)return `<div class="noteitem" style="opacity:.75;${col}"><div style="font-weight:600">${esc(noteTitle(n))}</div><div class="row"><span class="mini">Archivée · ${dt}</span><span class="sp"></span><button class="btn sm" data-a="nrest" data-id="${n.id}">Restaurer</button><button class="btn sm danger" data-a="ndel" data-id="${n.id}">Supprimer</button></div></div>`;
+  const prev=((n.b||'').split('\n').find(x=>x.trim())||(its[0]?its[0].t:'')).slice(0,90);
+  const body=n.fold?`<div class="mute nprev">${esc(prev)}${its.length?` · ${dn}/${its.length} faits`:''}</div>`
+   :`<textarea data-note-b="${n.id}" rows="${Math.min(10,Math.max(3,(n.b||'').split('\n').length+1))}" placeholder="Écris ici" aria-label="Texte de la note">${esc(n.b||'')}</textarea>${its.length?`<div class="nitems">${its.map(i=>`<div class="nit ${i.done?'done':''}"><button class="nck ${i.done?'on':''}" data-a="nit" data-id="${n.id}" data-i="${i.id}" aria-label="${i.done?'Décocher':'Cocher'}"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 6.2l2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><input type="text" data-nit-t="${n.id}|${i.id}" value="${esc(i.t)}" placeholder="Élément" aria-label="Élément de la liste"><button class="chip" data-a="nitdel" data-id="${n.id}" data-i="${i.id}" aria-label="Retirer">✕</button></div>`).join('')}</div>`:''}`;
+  const more=noteMore===n.id?`<div class="mapdet" style="margin-top:8px"><div><div class="mini">Couleur</div><div class="swrow">${NCOL.map(c=>`<button class="sw ${(n.col||'')===c?'on':''}" data-a="ncol" data-id="${n.id}" data-c="${c}" aria-label="${c?'Couleur':'Sans couleur'}" style="${c?'background:'+c:''}">${c?'':'∅'}</button>`).join('')}</div></div>
+    <div class="full"><div class="mini">Envoyer vers le planner</div><div class="chips"><button class="chip" data-a="nlink" data-id="${n.id}" data-k="task">☑ Tâche du jour</button><button class="chip" data-a="nlink" data-id="${n.id}" data-k="goal">⚑ Objectif de l’année</button>${its.some(i=>!i.done)?`<button class="chip" data-a="nlink" data-id="${n.id}" data-k="all">☑ Toute la liste → tâches</button>`:''}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><input type="date" id="nlk-date" value="${cur}" aria-label="Date de l’événement" style="width:auto"><button class="chip" data-a="nlink" data-id="${n.id}" data-k="event">◷ Événement ce jour-là</button></div></div>
+    <div class="full chips"><button class="chip" data-a="ncopy" data-id="${n.id}">⧉ Copier en Markdown</button><button class="chip" data-a="narch" data-id="${n.id}">▣ Archiver</button></div>
+    ${noteMsg&&noteMsg.id===n.id?`<div class="mini full" aria-live="polite">${esc(noteMsg.txt)}</div>`:''}</div>`:'';
+  return `<div class="noteitem" style="${col}"><div class="row" style="gap:8px"><input type="text" data-note-t="${n.id}" value="${esc(n.t||'')}" placeholder="Titre" aria-label="Titre de la note" style="font-weight:600;flex:1">${its.length?`<span class="mini">${dn}/${its.length}</span>`:''}<button class="chip ${n.pin?'on':''}" data-a="npin" data-id="${n.id}" aria-label="${n.pin?'Désépingler':'Épingler'}">📌</button></div>
+    ${body}
+    <div class="row nact"><span class="mini">${dt}</span>${tags.map(t=>`<button class="chip" data-a="nfilter" data-f="#${esc(t)}">#${esc(t)}</button>`).join('')}<span class="sp"></span><button class="chip" data-a="nadditem" data-id="${n.id}">☑ Liste</button><button class="chip" data-a="nfold" data-id="${n.id}" aria-label="${n.fold?'Déplier':'Plier'}">${n.fold?'⌄':'⌃'}</button><button class="chip ${noteMore===n.id?'on':''}" data-a="nmore" data-id="${n.id}" aria-label="Plus d’options">⋯</button></div>${more}</div>`
+}
+const notesList=()=>notesFiltered().map(noteCard).join('')||`<div class="empty">${noteQ||noteF!=='all'?'Aucune note ne correspond.':'Aucune note. Crée la première.'}</div>`;
+function noteTouch(n){n.u=Date.now();save();const e=$('#nsaved');if(e)e.textContent='✓ Enregistré à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
 function notesView(){
-  const notes=S.notes.map(n=>`<div class="noteitem"><input type="text" data-note-t="${n.id}" value="${esc(n.t)}" placeholder="Titre" aria-label="Titre de la note" style="font-weight:600">
-    <textarea data-note-b="${n.id}" rows="4" placeholder="Écris ici" aria-label="Texte de la note">${esc(n.b)}</textarea>
-    <div class="row"><span class="mini">${new Date(n.d).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</span><span class="sp"></span><button class="btn sm danger" data-a="ndel" data-id="${n.id}">Supprimer</button></div></div>`).join('')||'<div class="empty">Aucune note. Crée la première.</div>';
-  return `<section class="card s8">${lab('✐','Notes',S.notes.length+'')}<button class="btn pri sm" data-a="newnote">+ Nouvelle note</button>${notes}</section>
+  const live=S.notes.filter(n=>!n.arch),na=S.notes.length-live.length,np=live.filter(n=>n.pin).length,tc={};live.forEach(n=>noteTags(n).forEach(t=>tc[t]=(tc[t]||0)+1));
+  const tg=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,12),fc=(k,l)=>`<button class="chip ${noteF===k?'on':''}" data-a="nfilter" data-f="${k}">${l}</button>`;
+  return `<section class="card s8">${lab('✐','Notes',live.length+'')}<div class="mute" style="font-size:12.5px;margin:-4px 0 10px">Ton carnet durable : ce qui doit rester et se retrouver. Pour trier des idées en vrac, utilise « Vide ta tête » dans Aujourd’hui.</div>
+   <div class="row" style="gap:8px;margin-bottom:8px"><input type="search" id="nq" value="${esc(noteQ)}" placeholder="🔍 Chercher dans les notes" aria-label="Chercher dans les notes" autocomplete="off" style="flex:1"><span class="mini" id="nsaved">Enregistré automatiquement</span></div>
+   <div class="chips">${fc('all','Toutes')}${np?fc('pin','📌 Épinglées · '+np):''}${tg.map(([t,c])=>fc('#'+t,'#'+esc(t)+' · '+c)).join('')}${na?fc('arch','Archives · '+na):''}</div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn pri sm" data-a="newnote" data-k="vide">+ Nouvelle note</button><span class="mini">ou un modèle :</span>${Object.entries(NTPL).filter(([k])=>k!=='vide').map(([k,v])=>`<button class="chip" data-a="newnote" data-k="${k}">${v[0]}</button>`).join('')}</div>
+   <div id="notelist">${notesList()}</div></section>
    <section class="card s4">${lab('⇅','Sauvegarde')}<div class="stack"><div class="mute" style="font-size:13px">Tes données restent sur ton compte. Tu peux aussi en garder une copie.</div>
     <button class="btn" data-a="export">Copier mes données</button>
     <textarea id="imp" data-draft placeholder="Colle ici une copie pour la restaurer" rows="3" aria-label="Colle ici une copie pour la restaurer">${esc(drafts.imp||'')}</textarea>
-    <button class="btn" data-a="import">Restaurer depuis la copie</button><div class="mini" id="impmsg"></div></div></section>`;
+    <button class="btn" data-a="import">Restaurer depuis la copie</button><div class="mini" id="impmsg"></div>
+    <button class="btn" data-a="ncopyall">Copier toutes les notes en Markdown</button></div></section>`;
 }
 
 /* ---------- fenêtre d'édition d'un plan ---------- */
@@ -2780,23 +2819,57 @@ document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.close
 
 /* ===== Visite guidée ===== */
 const TOUR_ALL=[
- {t:'hero',x:'Ton jour en un coup d’œil : la date, la météo et un score qui se remplit au fil de ce que tu coches.'},
- {t:'plan',x:'Plan du jour : ce qui est prévu aujourd’hui, avec ou sans heure, à cocher au fil de la journée. Tes rendez-vous du jour y apparaissent aussi, ceux de Google Agenda compris. Pour en ajouter un, écris une phrase comme « déjeuner avec Sam 13h ».'},
- {t:'list',x:'La liste : les choses à faire qui n’ont ni jour ni heure, comme les courses ou les envies. Quand tu t’en occupes, la flèche → les envoie dans le plan du jour.'},
- {t:'dump',x:'Vide ta tête : écris tout en vrac, une idée par ligne, puis touche « Trier ». Une ligne avec un jour ou une heure (« dentiste mardi 16h », « sport tous les lun mer ven 7h ») va dans l’Agenda et le plan du jour. Les autres vont dans la liste.'},
- {t:'habits',x:'Tes habitudes : coche-les chaque jour. Chacune a sa plante, qui grandit avec ta série.'},
- {t:'water',x:'Le suivi du corps : eau, sommeil, mouvement avec tes pas, humeur. Une saisie en deux secondes.'},
- {t:'quests',g:1,x:'Le côté jeu : des défis du jour et de la semaine, des étoiles, des trophées. Tu peux le masquer dans Décor.'},
- {t:'#tab:week',x:'Agenda : tes rendez-vous en vue Semaine, Mois ou Liste. Tu peux leur donner une durée, un lieu, une catégorie colorée et une répétition (chaque semaine, mois ou année). Connecte Google Agenda pour y voir aussi tes rendez-vous Google, ou exporte-les en fichier .ics.'},
- {t:'#tab:sport',x:'Sport : tes séances et tes programmes.'},
- {t:'#tab:money',x:'Finances : tes comptes, tes dépenses, tes objectifs d’épargne et l’import de relevés.'},
- {t:'#tab:year',x:'2027 : tes objectifs de l’année, la roue de vie et les bilans.'},
- {t:['#tab:maps','#tab:notes'],x:'Idées pour organiser tes pensées en schéma (une carte mentale), et Notes pour écrire librement.'},
- {t:'#deco',x:'Décor : thème, mode Essentiel ou Avec le jeu, sauvegardes. Tu peux aussi y revoir cette visite.'}];
+ {free:1,c:'Bienvenue',tab:'today',x:'Bienvenue ! Cette visite dure environ trois minutes. Le planner a sept onglets : chacun sert à une chose précise, et ils se parlent entre eux. Tu peux quitter à tout moment avec « Passer », ou sauter à l’onglet suivant avec le bouton du bas.'},
+ {t:'hero',c:'Aujourd’hui',tab:'today',x:'AUJOURD’HUI est ton tableau de bord du jour. Ici : la date, la météo, et un score qui se remplit au fil de ce que tu coches. Les cartes que tu masques ne comptent pas dans ce score. Ce score nourrit le bilan et « Jour par jour » de l’onglet 2027.'},
+ {t:'css:.tbar [data-a="tcfg"]',c:'Aujourd’hui',tab:'today',x:'Chaque onglet est fait de cartes. Ce bouton « ⚙ Cartes » (présent aussi dans Agenda, Sport, Finances et 2027) te laisse choisir celles qui s’affichent. Tu peux les glisser pour les réordonner, les redimensionner, ou les ranger d’un coup avec « Équilibrer ».'},
+ {t:'plan',c:'Aujourd’hui',tab:'today',x:'Plan du jour : ce qui est prévu aujourd’hui, à cocher au fil de la journée. Il rassemble tes rendez-vous de l’Agenda (Google Agenda compris), tes séances de sport prévues et ce que tu y envoies depuis la liste. Pour ajouter un rendez-vous, écris par exemple « déjeuner avec Sam 13h ».'},
+ {t:'list',c:'Aujourd’hui',tab:'today',x:'La liste : les choses à faire sans jour ni heure (courses, envies). Quand tu t’en occupes, la flèche → l’envoie dans le plan du jour. Tu peux aussi y envoyer une note, une ligne d’une liste de Notes ou une bulle d’une carte d’Idées.'},
+ {t:'dump',c:'Aujourd’hui',tab:'today',x:'Vide ta tête : écris tout en vrac, une idée par ligne, puis « Trier ». C’est un sas, il se vide à chaque fois. Une ligne avec un jour ou une heure (« dentiste mardi 16h ») part dans l’Agenda et le plan du jour. Une ligne qui commence par « note » ou « idée » part dans l’onglet Notes. Toutes les autres vont dans la liste.'},
+ {t:'habits',c:'Aujourd’hui',tab:'today',x:'Tes habitudes : coche-les chaque jour. Chacune a sa plante, qui grandit avec ta série. Elles comptent dans ton score, et tu peux en faire un objectif de l’année dans 2027.'},
+ {t:'water',c:'Aujourd’hui',tab:'today',x:'Le suivi du corps : eau, mouvement (tes pas), sommeil, humeur. Une saisie en deux secondes. Ces données alimentent ton score, le bilan et l’« Équilibre de vie ».'},
+ {t:'quests',g:1,c:'Aujourd’hui',tab:'today',x:'Le côté jeu : des défis du jour et de la semaine, des étoiles, des trophées. Il se calcule à partir de ce que tu fais déjà dans les autres cartes. Tu peux le masquer dans Décor (mode Essentiel).'},
+ {t:'line',c:'Aujourd’hui',tab:'today',x:'Une ligne par jour : une seule phrase sur ce qui mérite d’être retenu. Elle reste attachée à la date. Tu la retrouveras dans « Jour par jour » de l’onglet 2027, pour relire ton année.'},
+
+ {t:'#tab:week',c:'Agenda',tab:'week',x:'AGENDA : tout ce qui a une date ou une heure.'},
+ {t:'c0',c:'Agenda',tab:'week',x:'Le calendrier, en vue Semaine, Mois ou Liste. Un rendez-vous peut avoir une durée, un lieu, une catégorie colorée et une répétition (chaque semaine, mois ou année). Ce que tu ajoutes ici apparaît dans le plan du jour, et « Vide ta tête » peut aussi y créer des rendez-vous.'},
+ {t:'t-autres-agendas',c:'Agenda',tab:'week',x:'Autres agendas : connecte Google Agenda pour voir tes rendez-vous Google ici et dans le plan du jour, ou exporte les tiens en fichier .ics pour Apple ou Outlook.'},
+
+ {t:'#tab:sport',c:'Sport',tab:'sport',x:'SPORT : tes séances, tes programmes et ta progression.'},
+ {t:'t-programmes',c:'Sport',tab:'sport',x:'Programmes : crée les tiens ou pars d’un programme tout fait. Pendant une séance, tu as un minuteur de repos, les séries à cocher, et tes records sont repérés. Une séance prévue apparaît dans le plan du jour et dans l’Agenda.'},
+ {t:'t-cette-semaine',c:'Sport',tab:'sport',x:'Cette semaine : ton rythme face à ton objectif de séances, avec un rappel de ce qui reste à faire.'},
+ {t:'t-objectifs-sportifs',c:'Sport',tab:'sport',x:'Objectifs sportifs. Dans l’onglet 2027, tu peux aussi relier un objectif de l’année à tes séances ou à tes kilomètres : il avance tout seul à chaque séance enregistrée ici.'},
+ {t:['t-regularite','t-historique'],c:'Sport',tab:'sport',x:'Régularité et historique : tout ce que tu as fait, pour voir ta progression dans la durée.'},
+
+ {t:'#tab:money',c:'Finances',tab:'money',x:'FINANCES : tes comptes et ton budget. Tout reste dans ton compte, rien n’est envoyé à une banque.'},
+ {t:['t-ajouter-une-operation','t-importer-un-releve'],c:'Finances',tab:'money',x:'Pour alimenter l’onglet : ajoute une opération à la main, ou importe un relevé (CSV ou PDF). Tu peux aussi créer des règles pour classer tes opérations automatiquement.'},
+ {t:'t-reste-a-depenser',c:'Finances',tab:'money',x:'Reste à dépenser et fin de mois : ce qu’il te reste ce mois-ci, avec une prévision de ton solde qui tient compte de tes opérations récurrentes.'},
+ {t:'t-budgets-par-categorie',c:'Finances',tab:'money',x:'Budgets par catégorie : fixe un plafond et une alerte te prévient quand tu t’en approches.'},
+ {t:'t-objectifs-d-epargne',c:'Finances',tab:'money',x:'Objectifs d’épargne : un montant à atteindre, une date. Dans 2027, un objectif de l’année peut être relié à ton épargne et se remplir tout seul.'},
+
+ {t:'#tab:year',c:'2027',tab:'year',x:'2027 : la vue d’ensemble de l’année. C’est ici que tout le reste vient s’additionner.'},
+ {t:'t-objectifs-de-l-annee',c:'2027',tab:'year',x:'Objectifs de l’année, avec échéance, catégorie, étapes. Un objectif peut être relié à ce que tu fais déjà : séances ou kilomètres (Sport), épargne (Finances), jours d’une habitude (Aujourd’hui). Il avance alors tout seul.'},
+ {t:'t-roue-de-vie',c:'2027',tab:'year',x:'La roue de vie : note chaque domaine de 0 à 10 une fois par mois. Elle garde l’historique, pour comparer avec le mois d’avant.'},
+ {t:'t-compte-a-rebours',c:'2027',tab:'year',x:'Compte à rebours : tes dates importantes (voyage, examen, anniversaire).'},
+ {t:'t-bilan',c:'2027',tab:'year',x:'Le bilan résume ta semaine, ton mois ou ton année, à partir de ce que tu as coché. Avec « ⚙ Personnaliser », tu choisis ce qui compte : une chose que tu ne suis pas n’est pas comptée.'},
+ {t:'t-jour-par-jour',c:'2027',tab:'year',x:'Jour par jour : une case par jour, plus claire quand ta journée était remplie. Touche une case pour revoir ce jour, avec sa ligne du jour.'},
+
+ {t:'#tab:maps',c:'Idées',tab:'maps',x:'IDÉES : des cartes mentales pour réfléchir à un projet, un voyage, une décision. Une idée au centre, des branches autour.'},
+ {t:'css:.maptools',c:'Idées',tab:'maps',x:'Ici : annuler et rétablir, « Ranger » pour remettre les bulles en ordre, dupliquer, renommer, et chercher une bulle dans toutes tes cartes. « + Nouvelle carte » propose des modèles tout prêts.'},
+ {t:'css:.mapwrap',c:'Idées',tab:'maps',x:'La carte : touche une bulle pour la renommer, lui ajouter des idées ou la cocher. Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette ou pincement pour zoomer. Une branche cochée affiche son avancement.'},
+ {t:'css:.mapbar',c:'Idées',tab:'maps',x:'Sur une bulle sélectionnée, « ⚙ Détails » permet d’ajouter une couleur, un emoji, une note, un lien, et surtout de la relier au planner : en un clic, elle devient un objectif de l’année, une tâche du jour ou un événement de l’Agenda. « Partager » exporte la carte en image, PDF, Markdown ou code.'},
+
+ {t:'#tab:notes',c:'Notes',tab:'notes',x:'NOTES : ton carnet durable. On y garde ce qui doit rester et se retrouver : une liste de cadeaux, une recette, le compte rendu d’un rendez-vous.'},
+ {t:'css:#nq',c:'Notes',tab:'notes',x:'Pour retrouver tes notes : la recherche cherche dans les titres et les textes. Écris un mot précédé de # (comme #voyage) dans une note : il devient une étiquette, sur laquelle tu peux filtrer. Les notes épinglées 📌 restent en haut.'},
+ {t:'css:#notelist',c:'Notes',tab:'notes',x:'Une note peut contenir du texte et une liste à cocher (« ☑ Liste »). Avec « ⋯ », tu choisis une couleur, tu envoies la note ou la liste vers tes tâches, l’Agenda ou tes objectifs, tu la copies en Markdown, ou tu l’archives. Elle est enregistrée automatiquement.'},
+ {t:'css:#notelist',free:1,c:'Notes',tab:'notes',x:'Quelle différence avec le reste ? « Vide ta tête » trie des idées en vrac et se vide : c’est un sas. « Une ligne par jour » garde une phrase par date : c’est un mini-journal. Notes garde des textes libres qui ne disparaissent pas : c’est le carnet.'},
+
+ {t:'#deco',c:'Décor',tab:'today',x:'Décor : thème, mode Essentiel ou Avec le jeu, nom affiché dans l’accueil, sauvegardes. Tu peux aussi y revoir cette visite quand tu veux.'},
+ {free:1,c:'Décor',tab:'today',x:'Pour résumer comment tout se relie :\n• Vide ta tête trie vers l’Agenda, la liste et les Notes.\n• Le plan du jour reprend l’Agenda, le sport prévu et la liste.\n• Habitudes, eau, mouvement et sommeil donnent le score, le bilan et « Jour par jour ».\n• Sport, épargne et habitudes font avancer tes objectifs 2027.\n• Idées et Notes se transforment en tâche, événement ou objectif.\nBonne année !'}];
 let tour=null,tourTimer=null;
 const tourEl=sel=>{
   let q;
-  if(sel==='#deco')q=innerWidth<900?'#pop [data-a="deco"]':'#rail [data-a="deco"]';
+  if(sel.startsWith('css:'))q=sel.slice(4);
+  else if(sel==='#deco')q=innerWidth<900?'#pop [data-a="deco"]':'#rail [data-a="deco"]';
   else if(sel.startsWith('#tab:'))q=(innerWidth<900?'#pop':'#tabs')+' [data-k="'+sel.slice(5)+'"]';
   else q='[data-tile="'+sel+'"]';
   const e=document.querySelector(q);return e&&e.getClientRects().length?e:null};
@@ -2804,8 +2877,11 @@ const tourEls=t=>(Array.isArray(t)?t:[t]).map(tourEl).filter(Boolean);
 function tourStart(){
   if(tour)return;
   tab='today';render();document.documentElement.classList.remove('fab-open');
-  const g=GAME();
-  const steps=TOUR_ALL.filter(st=>(g||!st.g)&&tourEls(st.t).length);
+  const g=GAME(),steps=[];
+  TOUR_ALL.forEach(st=>{if(st.g&&!g)return;if(st.free){steps.push(st);return}
+    if(st.tab&&tab!==st.tab){tab=st.tab;render()}
+    if(tourEls(st.t).length)steps.push(st)});
+  tab='today';render();
   if(!steps.length)return;
   tour={i:0,steps};
   const d=document.createElement('div');d.id='tour';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Visite guidée');
@@ -2815,20 +2891,23 @@ function tourStart(){
   tourShow(0)}
 function tourShow(i){
   if(!tour)return;tour.i=i;const st=tour.steps[i];
-  const tabStep=(Array.isArray(st.t)?st.t[0]:st.t).startsWith('#');
+  if(st.tab&&tab!==st.tab){tab=st.tab;render();window.scrollTo(0,0)}
+  const tabStep=!!st.t&&(Array.isArray(st.t)?st.t[0]:st.t).startsWith('#');
   document.documentElement.classList.toggle('fab-open',tabStep&&innerWidth<900);
-  const els=tourEls(st.t);
+  const els=st.t&&!st.free?tourEls(st.t):[];
   if(!tabStep&&els[0]){const r=els[0].getBoundingClientRect();
     if(r.top<70||r.bottom>innerHeight-20)window.scrollTo({top:scrollY+r.top-(r.height<innerHeight*.5?(innerHeight-r.height)/2:80),behavior:'auto'})}
   const n=tour.steps.length;
-  tour.bub=`<b>${i+1} / ${n}</b><p>${esc(st.x)}</p><div class="trow"><div class="tdots">${tour.steps.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')}</div><span class="sp" style="flex:1"></span></div>
+  const nextCh=tour.steps.findIndex((s,k)=>k>i&&s.c!==st.c);
+  tour.bub=`<div class="trow"><b>${i+1} / ${n}</b><span class="mute" style="font-size:12px">${esc(st.c||'')}</span></div><p>${esc(st.x).replace(/\n/g,'<br>')}</p><div class="tpg"><i style="width:${Math.round((i+1)/n*100)}%"></i></div>
+  ${nextCh>0?'<div class="trow"><button class="chip" data-a="tourchap">Onglet suivant ›</button></div>':''}
   <div class="trow"><button class="btn" data-a="tourend">Passer</button><span style="flex:1"></span>${i>0?'<button class="btn" data-a="tourprev">Précédent</button>':''}<button class="btn pri" data-a="tournext">${i===n-1?'Terminer':'Suivant'}</button></div>`;
   $('#tour .tbub').innerHTML=tour.bub;
   setTimeout(tourPlace,60);tourPlace()}
 function tourPlace(){
-  if(!tour)return;const st=tour.steps[tour.i];const els=tourEls(st.t);
+  if(!tour)return;const st=tour.steps[tour.i];const els=st.t&&!st.free?tourEls(st.t):[];
   const hole=$('#tour .thole'),bub=$('#tour .tbub');if(!hole||!bub)return;
-  if(!els.length){return}
+  if(st.free||!els.length){Object.assign(hole.style,{left:'50%',top:'50%',width:'0px',height:'0px'});const bw=bub.offsetWidth,bh=bub.offsetHeight;bub.style.left=Math.max(12,(innerWidth-bw)/2)+'px';bub.style.top=Math.max(8,(innerHeight-bh)/2)+'px';return}
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
   els.forEach(e=>{const r=e.getBoundingClientRect();x1=Math.min(x1,r.left);y1=Math.min(y1,r.top);x2=Math.max(x2,r.right);y2=Math.max(y2,r.bottom)});
   x1=Math.max(4,x1-4);y1=Math.max(4,y1-4);x2=Math.min(innerWidth-4,x2+4);y2=Math.min(innerHeight-4,y2+4);
@@ -2844,6 +2923,7 @@ function tourEnd(){
   const d=$('#tour');if(d)d.remove();
   document.documentElement.classList.remove('fab-open');
   window.scrollTo({top:0,behavior:'auto'});
+  if(tab!=='today'){tab='today';render()}
   setUi({seenTour:1})}
 window.addEventListener('resize',()=>tourPlace());window.addEventListener('scroll',()=>tourPlace(),{passive:true});
 document.addEventListener('keydown',e=>{if(!tour)return;
@@ -3029,7 +3109,7 @@ const act={
   rail(){S.ui=Object.assign(ui(),{rail:railOpen()?'compact':'open'});save();applyRail()},
   day(b){const n=+b.dataset.n;if(n===0||tab!=='week'||agMode!=='week')wkFrom=null;else if(wkFrom)wkFrom=addDays(wkFrom,n);cur=n===0?TODAY():addDays(cur,n);drafts.line=undefined;skipCap=true;render()},
   sort(){const ta=$('#bd');const lines=ta.value.split(/[\n;]+/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
-    lines.forEach(l=>{const r=parseLine(l);if(!r)return;if(r.kind==='event')S.events.push(r.e);else S.list.unshift({id:uid(),t:r.title.charAt(0).toUpperCase()+r.title.slice(1),done:false})});
+    lines.forEach(l=>{const nm=l.match(/^(?:note|idée|idee|carnet)\s*[:\-–]?\s+(.+)$/i);if(nm){const tx=nm[1].trim();S.notes.unshift({id:uid(),t:tx.length<=60?tx:tx.slice(0,57)+'…',b:tx.length<=60?'':tx,d:Date.now(),u:Date.now()});return}const r=parseLine(l);if(!r)return;if(r.kind==='event')S.events.push(r.e);else S.list.unshift({id:uid(),t:r.title.charAt(0).toUpperCase()+r.title.slice(1),done:false})});
     ta.value='';drafts.bd='';commit()},
   done(b){const d=getD(cur),o=Object.assign({},d.done||{}),on=!o[b.dataset.id],c=ctr(b);on?o[b.dataset.id]=1:delete o[b.dataset.id];setD(cur,{done:o});if(on)confetti(c.x,c.y)},
   lt(b){const x=S.list.find(i=>i.id===b.dataset.id),c=ctr(b);if(x){x.done=!x.done;commit();if(x.done)confetti(c.x,c.y)}},
@@ -3074,6 +3154,7 @@ const act={
   welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
   tournext(){if(!tour)return;if(tour.i>=tour.steps.length-1)tourEnd();else tourShow(tour.i+1)},
   tourprev(){if(tour&&tour.i>0)tourShow(tour.i-1)},
+  tourchap(){if(!tour)return;const st=tour.steps[tour.i],j=tour.steps.findIndex((s,k)=>k>tour.i&&s.c!==st.c);if(j>0)tourShow(j)},
   tourend(){tourEnd()},
   tourgo(){decoOpen=false;stp=null;tcfg=false;hrm=null;modal();sheet();document.documentElement.classList.remove('fab-open');setTimeout(tourStart,150)},
   closemodal(){txedit=null;redit=null;ledit=null;ptpl=false;stp=null;tcfg=false;hrm=null;edit=null;aedit=null;pedit=null;sgedit=null;bkedit=null;modal()},
@@ -3102,8 +3183,26 @@ const act={
     const id=uid();m.nodes.push({id,t:'Nouvelle idée',x,y,p:p.id});sel=id;commit();setTimeout(()=>{const e=$('#mm-text');if(e){e.focus();e.select()}},30)},
   delnode(){mpush();const m=S.maps[curMap],del=new Set([sel]);let ch=true;while(ch){ch=false;m.nodes.forEach(n=>{if(n.p&&del.has(n.p)&&!del.has(n.id)){del.add(n.id);ch=true}})}m.nodes=m.nodes.filter(n=>!del.has(n.id));sel=null;commit()},
   gdel(b){S.goals=S.goals.filter(g=>g.id!==b.dataset.id);commit()},
-  newnote(){S.notes.unshift({id:uid(),t:'',b:'',d:Date.now()});commit()},
-  ndel(b){S.notes=S.notes.filter(n=>n.id!==b.dataset.id);commit()},
+  newnote(b){const T=NTPL[(b&&b.dataset&&b.dataset.k)||'vide']||NTPL.vide,n={id:uid(),t:T[1],b:T[2],d:Date.now(),u:Date.now()};if(T[3].length)n.items=T[3].map(t=>({id:uid(),t,done:false}));S.notes.unshift(n);noteF='all';noteQ='';noteMore=null;commit();setTimeout(()=>{const e=document.querySelector('[data-note-t="'+n.id+'"]');if(e){e.focus();e.select()}},40)},
+  nfilter(b){noteF=b.dataset.f===noteF&&noteF!=='all'?'all':b.dataset.f;render()},
+  npin(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(n){n.pin=!n.pin;if(!n.pin)delete n.pin;commit()}},
+  nfold(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(n){n.fold=!n.fold;if(!n.fold)delete n.fold;commit()}},
+  nmore(b){noteMore=noteMore===b.dataset.id?null:b.dataset.id;noteMsg=null;render()},
+  ncol(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(n){if(b.dataset.c)n.col=b.dataset.c;else delete n.col;commit()}},
+  nadditem(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(!n)return;n.fold=false;delete n.fold;const it={id:uid(),t:'',done:false};(n.items=n.items||[]).push(it);noteTouch(n);render();setTimeout(()=>{const e=document.querySelector('[data-nit-t="'+n.id+'|'+it.id+'"]');if(e)e.focus()},40)},
+  nit(b){const n=S.notes.find(x=>x.id===b.dataset.id),i=n&&(n.items||[]).find(x=>x.id===b.dataset.i);if(i){i.done=!i.done;noteTouch(n);render()}},
+  nitdel(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(n){n.items=(n.items||[]).filter(x=>x.id!==b.dataset.i);if(!n.items.length)delete n.items;noteTouch(n);render()}},
+  narch(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(n){n.arch=true;delete n.pin;noteMore=null;commit()}},
+  nrest(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(n){delete n.arch;commit()}},
+  async ncopy(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(!n)return;let m='Note copiée.';try{await navigator.clipboard.writeText(noteMD(n))}catch(e){m='Impossible de copier ici.'}noteMsg={id:n.id,txt:m};render()},
+  async ncopyall(b){let t=S.notes.filter(n=>!n.arch).map(noteMD).join('\n---\n\n');try{await navigator.clipboard.writeText(t);b.textContent='Copié'}catch(e){b.textContent='Copie impossible ici'}},
+  nlink(b){const n=S.notes.find(x=>x.id===b.dataset.id);if(!n)return;const k=b.dataset.k,t=noteTitle(n);let m='';
+    if(k==='task'){S.list.unshift({id:uid(),t,done:false});m='Ajoutée à la liste des tâches.'}
+    else if(k==='goal'){S.goals.push({id:uid(),t,p:0});m='Ajoutée aux objectifs de l’année (onglet 2027).'}
+    else if(k==='event'){const d=($('#nlk-date')||{}).value;S.events.push({id:uid(),title:t,time:'',date:/^\d{4}-\d{2}-\d{2}$/.test(d)?d:cur});m='Événement créé dans l’Agenda.'}
+    else if(k==='all'){const l=(n.items||[]).filter(i=>!i.done&&i.t.trim());l.reverse().forEach(i=>S.list.unshift({id:uid(),t:i.t.trim(),done:false}));m=l.length+' élément'+(l.length>1?'s':'')+' ajouté'+(l.length>1?'s':'')+' à la liste des tâches.'}
+    noteMsg={id:n.id,txt:m};commit()},
+  ndel(b){if(!confirm('Supprimer définitivement cette note ?'))return;S.notes=S.notes.filter(n=>n.id!==b.dataset.id);commit()},
   async export(b){const txt=JSON.stringify(S);try{await navigator.clipboard.writeText(txt);b.textContent='Copié'}catch(e){drafts.imp=txt;render();const t=$('#imp');if(t){t.focus();t.select()}$('#impmsg').textContent='Copie le texte du champ ci-dessus.'}},
   import(){const t=$('#imp').value.trim();try{const r=JSON.parse(t);if(!r||!r.v)throw 0;S=Object.assign(defaults(),migrate(r));$('#imp').value='';drafts.imp='';commit()}catch(e){$('#impmsg').textContent='Ce texte n’est pas une copie valide.'}}
 };
@@ -4489,15 +4588,19 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c
   if(c==='mmnote'){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n){const v=t.value.trim().slice(0,600);if(v!==(n.note||'')){mpush();if(v)n.note=v;else delete n.note;commit()}}}
   if(c==='mmurl'){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n){let v=t.value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;try{if(v){const u=new URL(v);if(!/^https?:$/.test(u.protocol))v=''}}catch(x){v=''}v=v.slice(0,300);if(v!==(n.url||'')){mpush();if(v)n.url=v;else delete n.url;commit()}}}
   if(t.id==='mapsel'){curMap=+t.value;sel=null;render()}
-  if(t.dataset&&t.dataset.noteT!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteT);if(n){n.t=t.value;save()}}
-  if(t.dataset&&t.dataset.noteB!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteB);if(n){n.b=t.value;save()}}
+  if(t.dataset&&t.dataset.noteT!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteT);if(n){n.t=t.value;noteTouch(n)}}
+  if(t.dataset&&t.dataset.noteB!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteB);if(n){n.b=t.value;noteTouch(n)}}
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.wheel){S.wheel[t.dataset.wheel]=+t.value;const w=document.getElementById('wv-'+t.dataset.wheel);if(w)w.textContent=t.value;S.wheelH=S.wheelH||{};S.wheelH[wMonth()]=Object.assign({},S.wheel);$('#rad').innerHTML=radarSVG();Object.keys(S.wheel).forEach(k=>{const e=document.getElementById('wd-'+k);if(e)e.innerHTML=wheelDelta(k)});clearTimeout(t._s);t._s=setTimeout(save,300)}
   if(t.dataset.goal){const g=S.goals.find(x=>x.id===t.dataset.goal);if(g){const o=g.p;g.p=+t.value;const w=document.getElementById('gp-'+g.id);if(w)w.textContent=g.p+'%';if(o<100&&g.p>=100){g.doneAt=TODAY();fireworks();toastQ.push({g:'⚑',k:'Objectif atteint',n:g.t});checkBadges();nextToast();setTimeout(render,400)}else if(g.p<100&&g.doneAt)delete g.doneAt;clearTimeout(t._s);t._s=setTimeout(save,300)}}
-  if(t.dataset.noteT!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteT);if(n){n.t=t.value;save()}}
-  if(t.dataset.noteB!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteB);if(n){n.b=t.value;save()}}
+  if(t.dataset.noteT!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteT);if(n){n.t=t.value;noteTouch(n)}}
+  if(t.dataset.noteB!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteB);if(n){n.b=t.value;noteTouch(n)}}
 });
+document.addEventListener('input',e=>{const t=e.target;if(!t)return;
+  if(t.id==='nq'){noteQ=t.value;const b=$('#notelist');if(b)b.innerHTML=notesList();return}
+  if(t.dataset&&t.dataset.nitT!==undefined){const [a,i]=t.dataset.nitT.split('|'),n=S.notes.find(x=>x.id===a),it=n&&(n.items||[]).find(x=>x.id===i);if(it){it.t=t.value;noteTouch(n)}}});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||!t||!t.dataset||t.dataset.nitT===undefined)return;e.preventDefault();const [a]=t.dataset.nitT.split('|');act.nadditem({dataset:{id:a}})});
 /* glisser-déposer des blocs ponctuels (ordinateur) */
 let dragId=null;
 document.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('.blk[draggable]');if(b){dragId=b.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}}});
