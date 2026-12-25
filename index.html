@@ -474,7 +474,7 @@ select option{background:var(--panel);color:var(--text)}
 
 .rvseg{display:flex;gap:6px}.rvseg button{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(var(--fg),.05);font:600 12px var(--body)}.rvseg button.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .rvstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:12px 0}.rvs{padding:9px 10px;border-radius:12px;background:rgba(var(--fg),.05);border:1px solid var(--line)}.rvs b{display:block;font:700 19px var(--display);margin-bottom:2px}.rvs span{font:600 10px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
-.rvtxt{line-height:1.55;font-size:14px}.rvtxt p{margin:0 0 8px}.rvcl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.rvtxt{line-height:1.55;font-size:14px}.rvtxt p{margin:0 0 8px}
 
 /* entrées animées (une fois par ouverture d'onglet) */
 @keyframes cardin{from{opacity:0;transform:translateY(16px) scale(.985)}}
@@ -1218,8 +1218,7 @@ function lineCard(){
 }
 
 /* ---------- bilans : automatique + Claude ---------- */
-let rvR='week',rvBusy=false,rvSample=null,rvErr='';
-async function initSample(){try{const c=window.claude;if(!c||!c.use)return;const sm=await c.use('sample');if(sm){rvSample=sm;if(tab==='today'||tab==='year')render()}}catch(e){}}
+let rvR='week';
 function rvKeys(r){
   const t=TODAY();
   if(r==='week'){const a=[],b=[];for(let i=6;i>=0;i--){a.push(addDays(t,-i));b.push(addDays(t,-i-7))}return{ks:a,prev:b,label:'7 derniers jours',pl:'la semaine d’avant'}}
@@ -1278,23 +1277,11 @@ function rvStats(D){
   if(D.hasTx)h+=c(fmtEur0(D.out),'dépensé',D.out,'eur0');
   return `<div class="rvstats">${h}</div>`
 }
-function rvPrompt(D){
-  const o={periode:D.r==='week'?'les 7 derniers jours':'le mois en cours ('+D.label+')',jours_ecoules:D.n,jours_actifs:D.actDays,journee_remplie_moyenne_pct:Math.round(D.avg*100),
-    meilleur_jour:D.best?rvDay(D.best.k)+' '+parseKey(D.best.k).getDate():null,habitudes:D.hab.map(h=>({nom:h.name,jours:h.days})),
-    eau_objectif_atteint_jours:D.sh.wat?null:D.wd,mouvement_objectif_atteint_jours:D.sh.mov?null:D.mv,sommeil_moyen_h:D.sleepN&&!D.sh.slp?Math.round(D.sleep*10)/10:null,
-    humeur_moyenne_sur_5:D.moodN&&!D.sh.mood?Math.round(D.mood*10)/10:null,energie_moyenne_sur_5:D.moodN||D.energy?Math.round(D.energy*10)/10:null,respiration_minutes:D.sh.br?0:D.breath,
-    seances_sport:D.ses,objectif_seances:D.sgoal,depenses_eur:Math.round(D.out),entrees_eur:Math.round(D.inc),depenses_periode_precedente_eur:D.hasPrev?Math.round(D.pout):null,
-    plus_gros_postes:D.topc,budgets_depasses:D.over};
-  return `Tu écris le bilan personnel d'une personne à partir des chiffres de son planner. Écris en français, en la tutoyant, avec chaleur et sincérité, sans flatterie creuse ni jargon. Appuie-toi uniquement sur les données ci-dessous, sans rien inventer ; si une donnée manque, ne la commente pas. Format : trois courts paragraphes sans titre, sans liste et sans markdown : 1) ce qui a bien marché, 2) un point à surveiller, dit avec bienveillance, 3) un seul mini-défi concret pour la période suivante. Environ 110 mots au total.\n\nDonnées :\n${JSON.stringify(o)}`
-}
 function reviewCard(){
-  const D=rvData(rvR),auto=rvAuto(D),sv=S.rev&&S.rev[rvR];
-  const claude=rvSample?`<div class="rvcl"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:13px">Le regard de Claude</b><button class="btn sm pri" data-a="rvclaude" ${rvBusy?'disabled':''}>${rvBusy?'Claude réfléchit…':sv?'Réécrire':'Demander à Claude'}</button></div>
-    ${rvErr?`<div class="mute" style="font-size:12px;margin-top:8px">${esc(rvErr)}</div>`:''}
-    ${sv?`<div class="rvtxt" style="margin-top:10px">${sv.text.split(/\n+/).filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')}<div class="mini">écrit le ${parseKey(sv.d).getDate()} ${MOIS[parseKey(sv.d).getMonth()]}</div></div>`:`<div class="mute" style="font-size:12px;margin-top:8px">Un résumé chiffré de la période (habitudes, sommeil, dépenses par poste) est envoyé à Claude. Tes notes et cartes ne le sont pas.</div>`}</div>`:'';
+  const D=rvData(rvR),auto=rvAuto(D);
   return `<section class="card">${lab('✎','Bilan',D.label)}
    <div class="rvseg" style="margin-bottom:2px"><button class="${rvR==='week'?'on':''}" data-a="rvr" data-r="week">Semaine</button><button class="${rvR==='month'?'on':''}" data-a="rvr" data-r="month">Mois</button></div>
-   ${rvStats(D)}<div class="rvtxt">${auto.map(x=>'<p>'+esc(x)+'</p>').join('')}</div>${claude}</section>`
+   ${rvStats(D)}<div class="rvtxt">${auto.map(x=>'<p>'+esc(x)+'</p>').join('')}</div></section>`
 }
 
 /* ---------- jeu : défis du jour, flamme, succès, effets ---------- */
@@ -2727,12 +2714,7 @@ const act={
     if(sh.owned[it.id]||coins()<it.c)return;sh.owned[it.id]=TODAY();sh.on[it.id]=1;excl(sh,it.id);S.shop=sh;applyTheme();fireworks();toastQ.push({g:'★',k:'Récompense débloquée',n:it.n});commit()},
   shoppreview(){const sh=Object.assign({owned:{},on:{}},S.shop||{});sh.owned=Object.assign({},sh.owned);SHOP.forEach(i=>sh.owned[i.id]=TODAY());FETES.forEach(f=>sh.owned[f.cos]=TODAY());S.shop=sh;render();toastQ.length=0},
   shoptog(b){const id=b.dataset.id,sh=Object.assign({owned:{},on:{}},S.shop||{});if(!sh.owned[id])return;sh.on=Object.assign({},sh.on);sh.on[id]?delete sh.on[id]:(sh.on[id]=1,excl(sh,id));S.shop=sh;applyTheme();commit()},
-  rvr(b){animNext=true;rvR=b.dataset.r;rvErr='';render()},
-  async rvclaude(){if(rvBusy||!rvSample)return;rvBusy=true;rvErr='';render();const r=rvR;
-    try{const res=await rvSample(rvPrompt(rvData(r)),{modelTier:'default',cache:false});const t=String((res&&res.text)||'').trim();
-      if(t){S.rev=Object.assign({},S.rev||{},{[r]:{d:TODAY(),text:t.slice(0,2500)}});save()}else rvErr='Claude n’a rien renvoyé, réessaie.'}
-    catch(e){const c=e&&e.code;if(c==='not_granted'){rvSample=null}else if(c==='rate_limited'){rvErr='Trop de demandes pour le moment, réessaie dans un instant.'}else rvErr='Impossible de joindre Claude pour l’instant.'}
-    rvBusy=false;render()},
+  rvr(b){animNext=true;rvR=b.dataset.r;render()},
   tab(b){animNext=true;tab=b.dataset.k;try{localStorage.setItem('planner_tab',tab)}catch(e){}document.documentElement.classList.remove('fab-open');if(innerWidth<900&&railOpen()){S.ui=Object.assign(ui(),{rail:'compact'});save();applyRail()}render();window.scrollTo(0,0)},
   fab(){const o=!document.documentElement.classList.contains('fab-open');document.documentElement.classList.toggle('fab-open',o);$('#fab').setAttribute('aria-expanded',o)},
   rail(){S.ui=Object.assign(ui(),{rail:railOpen()?'compact':'open'});save();applyRail()},
@@ -4189,7 +4171,7 @@ setInterval(()=>{const m=document.querySelector('#sheet .modal')||document.query
 
 
 applyTheme();render();
-initDb();initSample();gcAutoInit();wxRefresh();setInterval(()=>wxRefresh(),10*6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxRefresh()});
+initDb();gcAutoInit();wxRefresh();setInterval(()=>wxRefresh(),10*6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxRefresh()});
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
