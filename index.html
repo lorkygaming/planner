@@ -1879,6 +1879,11 @@ function heatmap(){
     h+=`<i class="${cl} ${k===t0?'now':''} ${k===hmSel?'sel':''}" ${k>t0?'':`data-a="hmday" data-k="${k}"`} style="--d:${Math.floor((i+offset)/7)}" title="${parseKey(k).getDate()} ${MOIS[parseKey(k).getMonth()]}"></i>`}
   return `<div class="heat">${h}</div><div class="months">${M3.map(m=>`<span>${m}</span>`).join('')}</div>`;
 }
+const foldOn=id=>!!((ui().fold||{})[id]);
+function foldCard(id,html,lbl){
+  const i=html.indexOf('</span></div>')+13,open=foldOn(id);
+  return html.slice(0,i)+`<button class="chip ${open?'on':''}" data-a="fold" data-k="${id}" aria-expanded="${open}" style="margin-top:2px">${open?'▾ Masquer':'▸ '+lbl}</button>`+(open?`<div style="margin-top:10px">${html.slice(i,html.lastIndexOf('</section>'))}</div>`:'')+'</section>'
+}
 function yearKeys(){const t=TODAY(),e=t<Y1?t:Y1,a=[];if(e<Y0)return a;const n=diffDays(Y0,e);for(let i=0;i<=n;i++)a.push(addDays(Y0,i));return a}
 function yearStats(){
   const ks=yearKeys();if(!ks.length)return null;
@@ -1928,7 +1933,7 @@ function yearView(){
   return `<section class="card s6">${lab('◎','Roue de vie','0 à 10')}<div class="wheelbox"><div id="rad">${radarSVG()}</div><div>${sl}<div class="mute" style="font-size:12px;margin-top:8px">Où en es-tu dans chaque domaine ? Bouge les curseurs, la roue suit.</div></div></div>${wcmp}${nag}</section>
    <section class="card s6">${lab('⚑','Objectifs de l’année',act.length+' en cours')}${goals}<div class="row" style="margin-top:10px"><input type="text" id="addgoal" data-enter="addgoal" placeholder="Ajouter un objectif pour l’année" aria-label="Ajouter un objectif pour l’année"></div>${doneH}</section>
    ${countdownCard()}
-   ${GAME()?shopCard()+trophyCard()+badgesCard():''}
+   ${GAME()?foldCard('shop',shopCard(),'Voir la boutique')+foldCard('troph',trophyCard(),'Voir les trophées')+foldCard('badge',badgesCard(),'Voir les succès'):''}
    ${reviewCard()}
    <section class="card">${lab('▥','Jour par jour',wake>0?'commence dans '+wake+' j':'en cours')}${yearKeysCard()}${heatmap()}${hmSel?dayDetail(hmSel):''}<div class="mute" style="font-size:12px;margin-top:8px">Chaque case est un jour. Plus elle est claire, plus ta journée était remplie. Touche une case pour voir le détail.</div></section>`;
 }
@@ -2839,6 +2844,7 @@ const act={
   shoptog(b){const id=b.dataset.id,sh=Object.assign({owned:{},on:{}},S.shop||{});if(!sh.owned[id])return;sh.on=Object.assign({},sh.on);sh.on[id]?delete sh.on[id]:(sh.on[id]=1,excl(sh,id));S.shop=sh;applyTheme();commit()},
   rvr(b){animNext=true;rvR=b.dataset.r;render()},
   rvcfg(){rvCfgOpen=!rvCfgOpen;render()},
+  fold(b){const f=Object.assign({},ui().fold||{});f[b.dataset.k]=!f[b.dataset.k];S.ui=Object.assign(ui(),{fold:f});save();render()},
   gopen(b){gOpen=gOpen===b.dataset.id?null:b.dataset.id;render()},
   gdoneopen(){gDoneOpen=!gDoneOpen;render()},
   gstd(b){const g=S.goals.find(x=>x.id===b.dataset.id),s=g&&(g.steps||[]).find(x=>x.id===b.dataset.s);if(s){s.done=!s.done;commit()}},
