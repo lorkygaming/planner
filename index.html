@@ -407,8 +407,8 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 .months{display:flex;justify-content:space-between;font:600 9px var(--mono);color:var(--mute);margin-top:4px;letter-spacing:.1em}
 .goal{padding:10px 0;border-top:1px solid var(--line)}
 /* cartes mentales */
-.mapwrap{border-radius:18px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 65%),rgba(var(--fg),.02);border:1px solid var(--line);overflow:auto;max-height:74vh;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
-.mapwrap svg{display:block;max-width:none;margin:0 auto;height:auto;user-select:none;-webkit-user-select:none}
+.mapwrap{border-radius:18px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 65%),rgba(var(--fg),.02);border:1px solid var(--line);overflow:auto;height:min(72vh,660px);display:flex;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.mapwrap svg{display:block;flex:none;max-width:none;margin:auto;height:auto;user-select:none;-webkit-user-select:none}
 .node{cursor:grab;touch-action:none}.node circle{fill:var(--surface);stroke:var(--accent);stroke-width:1.5;transition:fill .15s}
 .node.root circle{fill:color-mix(in srgb,var(--accent) 55%,var(--surface));stroke:var(--accent)}
 .node.sel circle{stroke:var(--warm);stroke-width:3}
@@ -477,6 +477,7 @@ select option{background:var(--panel);color:var(--text)}
 .rvcfgp{margin:10px 0 12px}
 .maphelp{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,transparent);margin-bottom:12px;font-size:13px;line-height:1.5}.maphelp ol{margin:6px 0 10px 18px;padding:0}.maphelp li{margin:2px 0}
 .mapbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:14px;background:rgba(var(--fg),.05);margin-bottom:10px;min-height:52px}
+.tplg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.tpl{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--fg),.04);color:inherit;font:inherit;cursor:pointer}.tpl b{font-size:14px}.tpl span{font-size:11px;color:var(--mute)}.tpl:hover{border-color:var(--accent)}
 .mapnew{display:grid;gap:10px;padding:12px;border-radius:14px;background:rgba(var(--fg),.05);margin-bottom:12px}
 
 .gcat{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(var(--fg),.08);color:var(--mute);white-space:nowrap}
@@ -1968,7 +1969,7 @@ function mapsView(){
   if(curMap>=S.maps.length)curMap=0;const m=S.maps[curMap];const sn=m&&m.nodes.find(n=>n.id===sel);
   const help=!ui().mapHelpOff?`<div class="maphelp"><b>Une carte mentale, c’est quoi ?</b> Une idée au centre, et des branches autour pour y réfléchir : un projet, un voyage, un objectif, une décision…
     <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
-  const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer (les deux derniers sont plus complets) :</div><div class="chips">${Object.entries(MTPL).map(([k,v])=>`<button class="chip" data-a="mnew" data-k="${k}">${v[0]}</button>`).join('')}<button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
+  const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer :</div><div class="tplg">${Object.entries(MTPL).map(([k,v])=>{const it=v[1],full=Array.isArray(it[0]);return `<button class="tpl" data-a="mnew" data-k="${k}"><b>${v[0]}</b><span>${full?'Modèle complet : '+it.length+' branches, '+it.reduce((a,x)=>a+x[1].length,0)+' idées':it.length+' branches'}</span></button>`}).join('')}</div><div><button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
   const bar=sn?`<div class="mapbar"><input type="text" id="mm-text" data-change="mmtext" value="${esc(sn.t)}" style="flex:1;min-width:150px" aria-label="Texte de la bulle"><button class="btn pri sm" data-a="addnode">+ Bulle</button>${sn.p?'<button class="btn sm danger" data-a="delnode">Supprimer</button>':''}<button class="btn sm" data-a="unsel">OK</button></div>`
     :`<div class="mapbar"><span class="mute" style="font-size:13px">👆 Touche une bulle pour la renommer ou lui ajouter des idées.</span></div>`;
   return `<section class="card"><div class="row wrap2" style="margin-bottom:12px">${lab('✺','Idées').replace('class="lab"','class="lab" style="margin:0"')}
@@ -1980,18 +1981,13 @@ function mapsView(){
 }
 function applyZoomAt(z,px,py){
   const mw=$('.mapwrap'),svg=$('#mapsvg');if(!mw||!svg)return;
-  const r=mw.getBoundingClientRect(),ox=px-r.left,oy=py-r.top,s0=svg.getBoundingClientRect().width,fx=(mw.scrollLeft+ox)/s0,fy=(mw.scrollTop+oy)/svg.getBoundingClientRect().height;
+  const r0=svg.getBoundingClientRect(),fx=(px-r0.left)/r0.width,fy=(py-r0.top)/r0.height;
   mapZoom=Math.max(.4,Math.min(3,z));svg.style.width=Math.round(NS*mapZoom)+'px';
-  const b=svg.getBoundingClientRect();mw.scrollLeft=fx*b.width-ox;mw.scrollTop=fy*b.height-oy;
+  const r1=svg.getBoundingClientRect();mw.scrollLeft+=r1.left+fx*r1.width-px;mw.scrollTop+=r1.top+fy*r1.height-py;
   const l=$('#zlabel');if(l)l.textContent=Math.round(mapZoom*100)+'%';
 }
-function applyZoom(z){
-  const mw=$('.mapwrap'),svg=$('#mapsvg');if(!mw||!svg)return;
-  const r0=svg.getBoundingClientRect(),cx=(mw.scrollLeft+mw.clientWidth/2)/r0.width,cy=(mw.scrollTop+mw.clientHeight/2)/r0.height;
-  mapZoom=Math.max(.4,Math.min(3,z));svg.style.width=Math.round(NS*mapZoom)+'px';
-  const r=svg.getBoundingClientRect();mw.scrollLeft=cx*r.width-mw.clientWidth/2;mw.scrollTop=cy*r.height-mw.clientHeight/2;
-  const l=$('#zlabel');if(l)l.textContent=Math.round(mapZoom*100)+'%';
-}
+function applyZoom(z){const mw=$('.mapwrap');if(!mw)return;const r=mw.getBoundingClientRect();applyZoomAt(z,r.left+r.width/2,r.top+r.height/2)}
+const mapFitZ=mw=>Math.min((mw.clientWidth-2)/NS,(mw.clientHeight-2)/NH);
 function bindMap(){
   const svg=$('#mapsvg');if(!svg)return;const m=S.maps[curMap];let drag=null;
   const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
@@ -2849,7 +2845,7 @@ function render(){
   const keepY=(tab===lastTab)?scrollY:null;lastTab=tab;
   const sn=(keepY!==null&&!ap.classList.contains('enter'))?animSnap():null;
   ap.innerHTML=`<div class="grid">${body}</div>`;
-  if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw&&!mapFit){mapFit=true;const z=Math.max(.6,Math.min(1.5,(mw.clientWidth-2)/NS));if(Math.abs(z-mapZoom)>.02)applyZoom(z)}if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
+  if(tab==='maps'){bindMap();const mw=$('.mapwrap');if(mw&&!mapFit){mapFit=true;const z=Math.max(.6,Math.min(1.5,mapFitZ(mw)));if(Math.abs(z-mapZoom)>.02)applyZoom(z)}if(mw)mw.scrollLeft=mapScroll!==null?mapScroll:Math.max(0,(mw.scrollWidth-mw.clientWidth)/2);mw.scrollTop=mapScrollT}
   try{placeDecos()}catch(e){console.error(e)}
   if(tab==='today'||TILED.includes(tab))tileAttach();else if(tro)tro.disconnect();
   if(sn)try{animRestore(sn)}catch(e){}
@@ -2955,7 +2951,7 @@ const act={
     if(!edit.id)S.events.push(e);edit=null;commit()},
   evdel(){S.events=S.events.filter(x=>x.id!==edit.id);edit=null;commit()},
   zoom(b){applyZoom(mapZoom+ +b.dataset.n)},
-  zfit(){const mw=$('.mapwrap');if(mw)applyZoom((mw.clientWidth-2)/NS)},
+  zfit(){const mw=$('.mapwrap');if(mw)applyZoom(Math.max(.4,mapFitZ(mw)))},
   zreset(){applyZoom(1)},
   delmap(){if(S.maps.length<=1)return;if(!confirm('Supprimer cette carte ?'))return;S.maps.splice(curMap,1);curMap=0;sel=null;commit()},
   addnode(){const m=S.maps[curMap],p=m.nodes.find(n=>n.id===sel);if(!p)return;const kids=m.nodes.filter(n=>n.p===p.id).length;
