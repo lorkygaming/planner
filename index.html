@@ -694,9 +694,10 @@ const defaults=()=>({v:1,t:0,
 });
 const migrate=o=>{if(o.mapv!==2){(o.maps||[]).forEach(m=>m.nodes.forEach(n=>{n.x=Math.round(n.x*.8);n.y=Math.round(n.y*.94)}));o.mapv=2}return o};
 const CLOUD0=!!(window.PLANNER_CFG&&window.PLANNER_CFG.firebase&&window.PLANNER_CFG.firebase.apiKey&&!/COLLE|YOUR|XXX/i.test(window.PLANNER_CFG.firebase.apiKey));
+let PUB=false;try{PUB=!!sessionStorage.getItem('p27.pub')}catch(e){}
 let VIS=CLOUD0&&!localStorage.getItem('p27.hasUser');
 function loadStored(){try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&r.v)return Object.assign(defaults(),migrate(r))}catch(e){}return defaults()}
-function persist(){if(VIS)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function persist(){if(VIS||PUB)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function visBar(){const on=VIS&&CLOUD0;document.documentElement.classList.toggle('is-vis',on);let b=document.getElementById('visbar');
   if(!on){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='visbar';b.innerHTML='<b>MODE VISITEUR</b> · tu peux tout essayer, mais rien n’est enregistré. <button class="lnk" data-a="authopen">Se connecter ou créer un compte</button>';document.body.appendChild(b)}}
@@ -757,7 +758,7 @@ const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>evHit(e,
 /* ---------- Google Agenda : lecture seule, jeton gardé dans le navigateur, rien n'est envoyé à nos serveurs ---------- */
 const GC={ev:[],t:0,on:false,busy:false,msg:'',tok:null,exp:0,tried:0};
 try{const g=VIS?null:JSON.parse(localStorage.getItem('p27.gcal')||'null');if(g){GC.ev=g.ev||[];GC.t=g.t||0;GC.on=!!g.on;if(g.tok&&g.exp>Date.now()){GC.tok=g.tok;GC.exp=g.exp}}}catch(e){}
-const gcSave=()=>{try{localStorage.setItem('p27.gcal',JSON.stringify({on:GC.on,t:GC.t,ev:GC.ev,tok:GC.tok,exp:GC.exp}))}catch(e){}};
+const gcSave=()=>{if(PUB)return;try{localStorage.setItem('p27.gcal',JSON.stringify({on:GC.on,t:GC.t,ev:GC.ev,tok:GC.tok,exp:GC.exp}))}catch(e){}};
 /* copie chiffrée dans le compte (S.gc) : les autres appareils affichent les mêmes rendez-vous sans se reconnecter */
 const gcExp=a=>a.slice(0,1500).map(e=>[e.id,e.title,e.time,e.date]);
 let gcCache={t:-1,ev:[]};
@@ -4300,7 +4301,7 @@ async function wxRefresh(force){
     const dl=j.daily||{};
     wxData={t:Date.now(),lat:c.lat,lon:c.lon,name:c.name,cur:{temp:Math.round(j.current.temperature_2m),code:j.current.weather_code},
       days:(dl.time||[]).map((d,i)=>({date:d,code:dl.weather_code[i],tmax:Math.round(dl.temperature_2m_max[i]),tmin:Math.round(dl.temperature_2m_min[i]),rain:dl.precipitation_probability_max?dl.precipitation_probability_max[i]:0,sr:dl.sunrise[i],ss:dl.sunset[i]}))};
-    try{localStorage.setItem('p27.wx',JSON.stringify(wxData))}catch(e){}
+    if(!PUB)try{localStorage.setItem('p27.wx',JSON.stringify(wxData))}catch(e){}
     wxMsg='';applyTheme();render()
   }catch(e){wxMsg='Météo indisponible pour le moment.';if(decoOpen)sheet()}
   wxBusy=false}
@@ -4450,12 +4451,12 @@ async function fbLoad(){
 }
 function applyRemoteSnap(snap){
   if(!snap||!snap.exists)return;let r=null;try{r=JSON.parse(snap.data().json)}catch(e){}
-  if(r&&r.v&&(r.t||0)>S.t){if(S.t>0){try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}}S=Object.assign(defaults(),migrate(r));persist();applyTheme();animNext=true;render();setTimeout(()=>wxRefresh(),0)}
+  if(r&&r.v&&(r.t||0)>S.t){if(S.t>0){try{if(!PUB)localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}}S=Object.assign(defaults(),migrate(r));persist();applyTheme();animNext=true;render();setTimeout(()=>wxRefresh(),0)}
 }
 async function cloudInit(){
   try{
-    const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};
-    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=loadStored();wxLoad();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();wxData=null;wxRes=[];applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
+    const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};if(PUB&&f.setPersistence&&f.browserSessionPersistence){try{await f.setPersistence(au,f.browserSessionPersistence)}catch(e){}}
+    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){if(!PUB)localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=PUB?defaults():loadStored();wxLoad();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();wxData=null;wxRes=[];applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
       if(!u){setStatus('Sauvegarde locale');if(!localStorage.getItem('p27.nocloud'))authShow();else authHide()}else{authHide();afterLogin()}})
   }catch(e){setStatus('Sauvegarde locale')}
 }
@@ -4482,7 +4483,7 @@ async function pwSubmit(){
       const ms=await f.getDoc(mref),meta=ms.data();
       try{const k=await deriveKey(p1,ub64(meta.salt));await decStr(k,meta.chk);ckey=k}catch(e){pwErr='Mot de passe de chiffrement incorrect.';return pwShow(meta)}
     }
-    if(rm){try{localStorage.setItem('p27k:'+u.uid,b64(new Uint8Array(await crypto.subtle.exportKey('raw',ckey))))}catch(e){}}
+    if(rm&&!PUB){try{localStorage.setItem('p27k:'+u.uid,b64(new Uint8Array(await crypto.subtle.exportKey('raw',ckey))))}catch(e){}}
     pwMode=null;pwHide();startSync()
   }catch(e){pwErr='Connexion impossible pour l’instant, réessaie.';pwShow()}
 }
@@ -4493,7 +4494,7 @@ async function startSync(){
     async set(o){const e=await encStr(key,o.json);await f.setDoc(dref,{iv:e.iv,ct:e.ct,t:o.t,v:1})}};
   try{
     const sn=await dbDoc.get();
-    if(sn.exists&&S.t>0){try{const rr=JSON.parse(sn.data().json);if(rr&&rr.t>0&&rr.t<S.t)localStorage.setItem(LS+'.bak',sn.data().json)}catch(e){}}
+    if(sn.exists&&S.t>0){try{const rr=JSON.parse(sn.data().json);if(rr&&rr.t>0&&rr.t<S.t)if(!PUB)localStorage.setItem(LS+'.bak',sn.data().json)}catch(e){}}
     applyRemoteSnap(sn);loaded=true;if(S.t>0)pushDb();else setStatus('Synchronisé');
     cunsub=f.onSnapshot(dref,async sn2=>{if(!loaded||!sn2.exists()||sn2.metadata.hasPendingWrites)return;const d=sn2.data();if(!(d.t>S.t))return;
       try{const js=await decStr(key,d);applyRemoteSnap({exists:true,data:()=>({json:js,t:d.t})})}catch(e){}});
@@ -4508,13 +4509,16 @@ function authEl(){let e=$('#authov');if(!e){e=document.createElement('div');e.id
   e.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();const b=e.querySelector('[data-enter-btn]');if(b)b.click()}})}return e}
 function authHide(){const e=$('#authov');if(e&&!pwMode)e.remove()}
 function pwHide(){const e=$('#authov');if(e)e.remove()}
-function authSave(){const a=$('#aem'),b=$('#apw');if(a)authDraft.email=a.value;if(b)authDraft.pw=b.value}
+function authSave(){const a=$('#aem'),b=$('#apw'),c=$('#apub');if(a)authDraft.email=a.value;if(b)authDraft.pw=b.value;if(c)authDraft.pub=c.checked}
+async function pubApply(){const want=!!authDraft.pub;if(want===PUB)return;PUB=want;try{want?sessionStorage.setItem('p27.pub','1'):sessionStorage.removeItem('p27.pub')}catch(e){}
+  const{f,au}=FB;try{if(f.setPersistence)await f.setPersistence(au,want?f.browserSessionPersistence:f.browserLocalPersistence)}catch(e){}}
 function authShow(){
   const e=authEl(),cr=authMode==='up';
   e.innerHTML=`<div class="authc" role="dialog" aria-label="Connexion"><h2>${cr?'Créer un compte':'Se connecter'}</h2>
    <p>${cr?'Ton planner se synchronise sur tous tes appareils. Tes données sont chiffrées : seul toi peux les lire.':'Retrouve ton planner sur tous tes appareils.'}</p>
    <input type="email" id="aem" autocomplete="email" placeholder="Adresse e-mail" value="${esc(authDraft.email)}" aria-label="Adresse e-mail">
    <input type="password" id="apw" autocomplete="${cr?'new-password':'current-password'}" placeholder="Mot de passe de connexion" value="${esc(authDraft.pw)}" aria-label="Mot de passe de connexion">
+   <label class="rm" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="apub" ${PUB||authDraft.pub?'checked':''}> <span>Ordinateur partagé ou public<br><span class="mini">Rien n’est gardé sur cet appareil. Pense à te déconnecter avant de partir.</span></span></label>
    <div class="err">${esc(authErr)}</div>
    <button class="btn pri" data-a="authgo" data-enter-btn ${authBusy?'disabled':''}>${authBusy?'Un instant…':cr?'Créer mon compte':'Me connecter'}</button>
    <button class="btn" data-a="authgoogle" ${authBusy?'disabled':''}>Continuer avec Google</button>
@@ -4527,7 +4531,7 @@ function pwShow(meta){
    <p>${cr?'Choisis un mot de passe de chiffrement, différent de celui de ton compte. Il verrouille tes données avant leur envoi : personne d’autre que toi ne peut les lire, pas même l’administrateur. <b>Si tu l’oublies, tes données en ligne seront perdues.</b>':'Entre ton mot de passe de chiffrement pour lire tes données sur cet appareil.'}</p>
    <input type="password" id="pw1" autocomplete="${cr?'new-password':'current-password'}" placeholder="Mot de passe de chiffrement" aria-label="Mot de passe de chiffrement">
    ${cr?'<input type="password" id="pw2" autocomplete="new-password" placeholder="Répète-le" aria-label="Répète-le">':''}
-   <label class="rm"><input type="checkbox" id="pwrm" checked> Me le rappeler sur cet appareil</label>
+   ${PUB?'<div class="mini">Ordinateur partagé : ce mot de passe ne sera pas gardé sur cet appareil.</div>':'<label class="rm"><input type="checkbox" id="pwrm" checked> Me le rappeler sur cet appareil</label>'}
    <div class="err">${esc(pwErr)}</div>
    <button class="btn pri" data-a="pwgo" data-enter-btn>${cr?'Valider':'Déverrouiller'}</button>
    ${cr?'':'<button class="lnk" data-a="pwforget">J’ai oublié : effacer mes données en ligne</button>'}
@@ -4537,10 +4541,10 @@ function pwShow(meta){
 Object.assign(act,{
   authmode(){authSave();authMode=authMode==='in'?'up':'in';authErr='';authShow()},
   async authgo(){authSave();const{f,au}=FB;if(!authDraft.email||!authDraft.pw){authErr='Entre ton e-mail et ton mot de passe.';return authShow()}
-    authBusy=true;authErr='';authShow();
+    authBusy=true;authErr='';authShow();await pubApply();
     try{authMode==='up'?await f.createUserWithEmailAndPassword(au,authDraft.email.trim(),authDraft.pw):await f.signInWithEmailAndPassword(au,authDraft.email.trim(),authDraft.pw);authDraft.pw=''}
     catch(e){authErr=aerr(e)}authBusy=false;if($('#authov')&&!cuser)authShow()},
-  async authgoogle(){const{f,au}=FB;authBusy=true;authErr='';authShow();
+  async authgoogle(){authSave();const{f,au}=FB;authBusy=true;authErr='';authShow();await pubApply();
     try{await f.signInWithPopup(au,new f.GoogleAuthProvider())}catch(e){authErr=aerr(e)}authBusy=false;if($('#authov')&&!cuser)authShow()},
   async authreset(){authSave();const{f,au}=FB;if(!authDraft.email){authErr='Entre d’abord ton e-mail, puis touche « Mot de passe oublié ».';return authShow()}
     try{await f.sendPasswordResetEmail(au,authDraft.email.trim());authErr='E-mail envoyé : suis le lien pour choisir un nouveau mot de passe.'}catch(e){authErr=aerr(e)}authShow()},
@@ -4556,7 +4560,7 @@ Object.assign(act,{
   bkexp(){const r=saveText('planner-2027-sauvegarde.json',JSON.stringify(S),'application/json');r.then(x=>{bkMsg=x==='saved'?'Sauvegarde enregistrée.':x==='declined'?'':x==='none'?'Le téléchargement n’est pas disponible ici.':'Le téléchargement a échoué.';sheet()})},
   bkimp(){const i=$('#bkfile');if(i)i.click()},
   rz1(){rzAsk=true;sheet()},rz0(){rzAsk=false;sheet()},
-  rz2(){rzAsk=false;try{localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}
+  rz2(){rzAsk=false;try{if(!PUB)localStorage.setItem(LS+'.bak',JSON.stringify(S))}catch(e){}
     const o=S,n=defaults();
     Object.assign(n,{habits:o.habits,events:(o.events||[]).filter(e=>e.days),waterGoal:o.waterGoal,moveGoal:o.moveGoal,stepGoal:o.stepGoal||8000,ui:o.ui,shop:o.shop,title:o.title,goals:o.goals,notes:o.notes,list:o.list,maps:o.maps,wheel:o.wheel,book:o.book,mapv:o.mapv});
     n.fin={accounts:o.fin.accounts.map(a=>Object.assign({},a)),tx:[],hist:{},buffer:o.fin.buffer||0,budgets:o.fin.budgets||{},sg:o.fin.sg||[],subx:o.fin.subx||{}};
@@ -4567,7 +4571,7 @@ Object.assign(act,{
   bkrec(){try{const o=JSON.parse(localStorage.getItem(LS+'.bak')||'null');if(o&&o.v){bkPending=o;bkMsg=''}}catch(e){}sheet()}
 });
 let pwForgetOk=false;
-async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.hasUser');localStorage.removeItem('p27.wx');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode')}catch(e){}location.reload()}
+async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.hasUser');localStorage.removeItem('p27.wx');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode');sessionStorage.removeItem('p27.pub')}catch(e){}location.reload()}
 setInterval(()=>{if(ui().phase==='auto')sceneTick()},60000);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=act[b.dataset.a];if(f){if(b.dataset.a==='closemodal'&&e.target.closest('.modal')&&!b.classList.contains('btn'))return;f(b,e)}});
