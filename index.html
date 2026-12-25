@@ -477,6 +477,7 @@ select option{background:var(--panel);color:var(--text)}
 .rvcfgp{margin:10px 0 12px}
 .maphelp{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,transparent);margin-bottom:12px;font-size:13px;line-height:1.5}.maphelp ol{margin:6px 0 10px 18px;padding:0}.maphelp li{margin:2px 0}
 .mapbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:14px;background:rgba(var(--fg),.05);margin-bottom:10px;min-height:52px}
+.maptip{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);margin-bottom:10px;font-size:13px;line-height:1.45}
 .tplg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.tpl{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--fg),.04);color:inherit;font:inherit;cursor:pointer}.tpl b{font-size:14px}.tpl span{font-size:11px;color:var(--mute)}.tpl:hover{border-color:var(--accent)}
 .mapnew{display:grid;gap:10px;padding:12px;border-radius:14px;background:rgba(var(--fg),.05);margin-bottom:12px}
 
@@ -1968,14 +1969,15 @@ let mapNew=false,mapFit=false;
 function mapsView(){
   if(curMap>=S.maps.length)curMap=0;const m=S.maps[curMap];const sn=m&&m.nodes.find(n=>n.id===sel);
   const help=!ui().mapHelpOff?`<div class="maphelp"><b>Une carte mentale, c’est quoi ?</b> Une idée au centre, et des branches autour pour y réfléchir : un projet, un voyage, un objectif, une décision…
-    <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
+    <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li><li><b>Besoin d’un point de départ ?</b> « + Nouvelle carte » propose des modèles tout prêts (Projet, Voyage, Mon année…).</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
   const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer :</div><div class="tplg">${Object.entries(MTPL).map(([k,v])=>{const it=v[1],full=Array.isArray(it[0]);return `<button class="tpl" data-a="mnew" data-k="${k}"><b>${v[0]}</b><span>${full?'Modèle complet : '+it.length+' branches, '+it.reduce((a,x)=>a+x[1].length,0)+' idées':it.length+' branches'}</span></button>`}).join('')}</div><div><button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
+  const tip=!mapNew&&!ui().tplUsed?`<div class="maptip"><span>💡 <b>Pas d’idée par où commencer ?</b> Pars d’un modèle tout prêt : Projet, Voyage, Objectif, Décision, Mon année…</span><span style="display:flex;gap:6px"><button class="btn sm pri" data-a="newmap">Voir les modèles</button><button class="btn sm" data-a="tipoff" aria-label="Masquer">✕</button></span></div>`:'';
   const bar=sn?`<div class="mapbar"><input type="text" id="mm-text" data-change="mmtext" value="${esc(sn.t)}" style="flex:1;min-width:150px" aria-label="Texte de la bulle"><button class="btn pri sm" data-a="addnode">+ Bulle</button>${sn.p?'<button class="btn sm danger" data-a="delnode">Supprimer</button>':''}<button class="btn sm" data-a="unsel">OK</button></div>`
     :`<div class="mapbar"><span class="mute" style="font-size:13px">👆 Touche une bulle pour la renommer ou lui ajouter des idées.</span></div>`;
   return `<section class="card"><div class="row wrap2" style="margin-bottom:12px">${lab('✺','Idées').replace('class="lab"','class="lab" style="margin:0"')}
     <select id="mapsel" style="width:auto;flex:1;min-width:140px;max-width:260px" aria-label="Carte">${S.maps.map((x,i)=>`<option value="${i}" ${i===curMap?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
-    <button class="btn sm" data-a="newmap">+ Nouvelle carte</button><button class="btn sm" data-a="maphelp" aria-label="Aide">?</button></div>
-    ${help}${nw}${bar}
+    <button class="btn sm pri" data-a="newmap">+ Nouvelle carte</button><button class="btn sm" data-a="maphelp" aria-label="Aide">?</button></div>
+    ${help}${nw}${tip}${bar}
     <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn ic" data-a="zoom" data-n="-0.25" aria-label="Dézoomer">−</button><span class="mono mini" id="zlabel" style="min-width:44px;text-align:center">${Math.round(mapZoom*100)}%</span><button class="btn ic" data-a="zoom" data-n="0.25" aria-label="Zoomer">+</button><button class="btn sm" data-a="zfit">Tout voir</button><span class="sp"></span>${S.maps.length>1?'<button class="btn sm danger" data-a="delmap">Supprimer la carte</button>':''}</div>
     <div class="mapwrap"><svg id="mapsvg" viewBox="0 0 ${NS} ${NH}" style="width:${Math.round(NS*mapZoom)}px">${mapSVG(m)}</svg></div></section>`
 }
@@ -2982,10 +2984,11 @@ const askAct={
   newmap(){mapNew=true;render();setTimeout(()=>{const e=$('#mn-name');if(e)e.focus()},30)},
   mnewx(){mapNew=false;render()},
   mnew(b){const k=b.dataset.k,T=MTPL[k],nm=(($('#mn-name')||{}).value||'').trim()||(k==='libre'?'Nouvelle carte':T[0]),id=uid(),nodes=mapTpl(nm,T[1]);
-    S.maps.push({id,name:nm,nodes});curMap=S.maps.length-1;sel=null;mapNew=false;mapFit=false;commit()},
+    S.maps.push({id,name:nm,nodes});S.ui=Object.assign(ui(),{tplUsed:true});curMap=S.maps.length-1;sel=null;mapNew=false;mapFit=false;commit()},
   maphelpoff(){S.ui=Object.assign(ui(),{mapHelpOff:true});save();render()},
   maphelp(){S.ui=Object.assign(ui(),{mapHelpOff:!ui().mapHelpOff});save();render()},
   unsel(){sel=null;render()},
+  tipoff(){S.ui=Object.assign(ui(),{tplUsed:true});save();render()},
 };
 Object.assign(act,askAct);
 
