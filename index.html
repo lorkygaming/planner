@@ -756,7 +756,7 @@ const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>evHit(e,
   .sort((a,b)=>(a.time||'').localeCompare(b.time||''))};
 /* ---------- Google Agenda : lecture seule, jeton gardé dans le navigateur, rien n'est envoyé à nos serveurs ---------- */
 const GC={ev:[],t:0,on:false,busy:false,msg:'',tok:null,exp:0,tried:0};
-try{const g=JSON.parse(localStorage.getItem('p27.gcal')||'null');if(g){GC.ev=g.ev||[];GC.t=g.t||0;GC.on=!!g.on;if(g.tok&&g.exp>Date.now()){GC.tok=g.tok;GC.exp=g.exp}}}catch(e){}
+try{const g=VIS?null:JSON.parse(localStorage.getItem('p27.gcal')||'null');if(g){GC.ev=g.ev||[];GC.t=g.t||0;GC.on=!!g.on;if(g.tok&&g.exp>Date.now()){GC.tok=g.tok;GC.exp=g.exp}}}catch(e){}
 const gcSave=()=>{try{localStorage.setItem('p27.gcal',JSON.stringify({on:GC.on,t:GC.t,ev:GC.ev,tok:GC.tok,exp:GC.exp}))}catch(e){}};
 /* copie chiffrée dans le compte (S.gc) : les autres appareils affichent les mêmes rendez-vous sans se reconnecter */
 const gcExp=a=>a.slice(0,1500).map(e=>[e.id,e.title,e.time,e.date]);
@@ -3493,7 +3493,7 @@ const SEASN=['hiver','printemps','ete','automne'];
 const seasonNow=()=>{const m=new Date().getMonth();return m===11||m<2?'hiver':m<5?'printemps':m<8?'ete':'automne'};
 const WXNET=!window.claude;
 let wxData=null,wxRes=[],wxMsg='',wxBusy=false;
-try{wxData=JSON.parse(localStorage.getItem('p27.wx')||'null')}catch(e){}
+function wxLoad(){try{wxData=VIS?null:JSON.parse(localStorage.getItem('p27.wx')||'null')}catch(e){}}wxLoad();
 const wxMap=c=>c<=1?'clair':c<=3?'nuageux':(c===45||c===48)?'brouillard':(c>=51&&c<=67)||(c>=80&&c<=82)?'pluie':(c>=71&&c<=77)||c===85||c===86?'neige':c>=95?'orage':'nuageux';
 const PHASES=[['auto','Auto'],['aube','Aube'],['jour','Jour'],['soir','Soir'],['nuit','Nuit']];
 const phaseNow=()=>{const n=new Date(),h=n.getHours(),d=wxData&&wxData.days&&wxData.days[0];
@@ -4455,7 +4455,7 @@ function applyRemoteSnap(snap){
 async function cloudInit(){
   try{
     const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};
-    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=loadStored();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
+    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=loadStored();wxLoad();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();wxData=null;wxRes=[];applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
       if(!u){setStatus('Sauvegarde locale');if(!localStorage.getItem('p27.nocloud'))authShow();else authHide()}else{authHide();afterLogin()}})
   }catch(e){setStatus('Sauvegarde locale')}
 }
@@ -4567,7 +4567,7 @@ Object.assign(act,{
   bkrec(){try{const o=JSON.parse(localStorage.getItem(LS+'.bak')||'null');if(o&&o.v){bkPending=o;bkMsg=''}}catch(e){}sheet()}
 });
 let pwForgetOk=false;
-async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.hasUser');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode')}catch(e){}location.reload()}
+async function doSignOut(){if(TEST){setStatus('Déconnexion indisponible en test');return}const u=cuser;try{if(GC.tok&&window.google)google.accounts.oauth2.revoke(GC.tok,()=>{})}catch(e){}try{await FB.f.signOut(FB.au)}catch(e){}try{localStorage.removeItem(LS);if(u)localStorage.removeItem('p27k:'+u.uid);localStorage.removeItem('p27.nocloud');localStorage.removeItem('p27.hasUser');localStorage.removeItem('p27.wx');localStorage.removeItem('p27.gcal');localStorage.removeItem('p27.agmode')}catch(e){}location.reload()}
 setInterval(()=>{if(ui().phase==='auto')sceneTick()},60000);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=act[b.dataset.a];if(f){if(b.dataset.a==='closemodal'&&e.target.closest('.modal')&&!b.classList.contains('btn'))return;f(b,e)}});
