@@ -476,6 +476,17 @@ select option{background:var(--panel);color:var(--text)}
 .rvstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:12px 0}.rvs{padding:9px 10px;border-radius:12px;background:rgba(var(--fg),.05);border:1px solid var(--line)}.rvs b{display:block;font:700 19px var(--display);margin-bottom:2px}.rvs span{font:600 10px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
 .rvcfgp{margin:10px 0 12px}
 .maphelp{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,transparent);margin-bottom:12px;font-size:13px;line-height:1.5}.maphelp ol{margin:6px 0 10px 18px;padding:0}.maphelp li{margin:2px 0}
+.maptools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.maptools input[type=search]{flex:1;min-width:150px;max-width:260px;border-radius:12px;padding:8px 12px;border:1px solid var(--line);background:rgba(var(--fg),.04);color:var(--text);font:13px var(--body)}.maptools .btn[disabled]{opacity:.4;pointer-events:none}
+#mapres:empty{display:none}#mapres{margin:-2px 0 10px}
+.mapact{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip.on{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+.mapdet{display:grid;gap:10px;padding:12px;border-radius:14px;background:rgba(var(--fg),.04);margin:-4px 0 10px}.mapdet label{display:grid;gap:4px}.mapdet .full{grid-column:1/-1}.mapdet textarea{min-height:0}@media(min-width:760px){.mapdet{grid-template-columns:1fr 1fr}}
+.swrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);font:600 12px var(--mono);color:var(--mute);display:grid;place-items:center;padding:0}.sw.emo{background:rgba(var(--fg),.05);font-size:16px}.sw.on{border-color:var(--warm);box-shadow:0 0 0 2px var(--warm)}
+.node .ring{fill:none;stroke:var(--good);stroke-width:4;stroke-linecap:round;opacity:.9}
+.node.done circle:not(.ring){fill:color-mix(in srgb,var(--good) 16%,var(--surface))}.node.done text{opacity:.75}
+.node .chk circle{fill:var(--surface);stroke:var(--mute);stroke-width:1.6;opacity:.7;cursor:pointer}.node .chk path{fill:none;stroke:transparent;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.node .chk.on circle{fill:var(--good);stroke:var(--good);opacity:1}.node .chk.on path{stroke:#10221a}
+.node .fold circle{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5;cursor:pointer}.node .pill{fill:var(--surface);stroke:var(--good);stroke-width:1.5}
+.node text.pt{font:700 11px var(--mono)}.node text.emo{font:20px var(--body)}.node text.ind{font:700 13px var(--body);fill:var(--accent)}
 .mapbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-radius:14px;background:rgba(var(--fg),.05);margin-bottom:10px;min-height:52px}
 .maptip{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);margin-bottom:10px;font-size:13px;line-height:1.45}
 .tplg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.tpl{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--fg),.04);color:inherit;font:inherit;cursor:pointer}.tpl b{font-size:14px}.tpl span{font-size:11px;color:var(--mute)}.tpl:hover{border-color:var(--accent)}
@@ -1948,7 +1959,36 @@ function yearView(){
 const NS=800,NH=600;
 function wrapT(t){const w=t.split(/\s+/),L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>10&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L.slice(0,3)}
 const MPAL=['#8fa4ff','#6fd3a8','#ffb86b','#ff8fa3','#c79bff','#5fd0e0'];
-function mapCol(m,n){if(!n.p)return null;let c=n;while(c.p){const p=m.nodes.find(q=>q.id===c.p);if(!p)return null;if(!p.p){const i=m.nodes.filter(q=>q.p===p.id).findIndex(q=>q.id===c.id);return MPAL[Math.max(0,i)%MPAL.length]}c=p}return null}
+function mapCol(m,n){let c=n;while(c){if(c.c&&(c===n||c.p))return c.c;if(!c.p)return null;const p=m.nodes.find(q=>q.id===c.p);if(!p)return null;if(!p.p){const i=m.nodes.filter(q=>q.p===p.id).findIndex(q=>q.id===c.id);return MPAL[Math.max(0,i)%MPAL.length]}c=p}return null}
+const MEMO=['💡','⭐','🎯','✅','⚠️','❓','❤️','💰','📅','✈️','🏠','👥','🔧','📚'];
+const kidsOf=(m,id)=>m.nodes.filter(n=>n.p===id);
+function descOf(m,id){const out=[],seen=new Set([id]),st=[id];while(st.length){const x=st.pop();m.nodes.forEach(n=>{if(n.p===x&&!seen.has(n.id)){seen.add(n.id);out.push(n);st.push(n.id)}})}return out}
+function linkOf(n){const l=n.lk;if(!l)return null;
+  if(l.type==='task'){const t=S.list.find(x=>x.id===l.id);return t?{type:'task',o:t,t:t.t}:null}
+  if(l.type==='goal'){const g=S.goals.find(x=>x.id===l.id);return g?{type:'goal',o:g,t:g.t}:null}
+  if(l.type==='event'){const e=S.events.find(x=>x.id===l.id);return e?{type:'event',o:e,t:e.title}:null}
+  return null}
+function leafDone(n){const L=linkOf(n);if(L&&L.type==='task')return !!L.o.done;if(L&&L.type==='goal')return (L.o.p||0)>=100||!!L.o.doneAt;return !!n.d}
+function mapProg(m,n){const ds=descOf(m,n.id);if(!ds.length)return{done:leafDone(n)?1:0,tot:1,leaf:true};const lv=ds.filter(x=>!m.nodes.some(y=>y.p===x.id));return{done:lv.filter(leafDone).length,tot:lv.length,leaf:false}}
+function mapHidden(m){const h=new Set();m.nodes.forEach(n=>{if(n.k)descOf(m,n.id).forEach(x=>h.add(x.id))});return h}
+const mapHist={};
+function mpush(){const m=S.maps[curMap];if(!m)return;const q=mapHist[m.id]||(mapHist[m.id]={u:[],r:[]});q.u.push(JSON.stringify({name:m.name,nodes:m.nodes}));if(q.u.length>60)q.u.shift();q.r=[]}
+function mapRestore(dir){const m=S.maps[curMap];if(!m)return;const q=mapHist[m.id];if(!q)return;const from=dir<0?q.u:q.r,to=dir<0?q.r:q.u;if(!from.length)return;
+  to.push(JSON.stringify({name:m.name,nodes:m.nodes}));const o=JSON.parse(from.pop());m.name=o.name;m.nodes=o.nodes;if(sel&&!m.nodes.some(n=>n.id===sel))sel=null;commit()}
+function toggleDone(m,n){mpush();const ds=descOf(m,n.id),L=linkOf(n);
+  if(ds.length){const p=mapProg(m,n),want=p.done!==p.tot;[n,...ds].forEach(x=>{const l=linkOf(x);if(l&&l.type==='task')l.o.done=want;else if(!(l&&l.type==='goal'))x.d=want})}
+  else{if(L&&L.type==='task')L.o.done=!L.o.done;else if(L&&L.type==='goal')return;else n.d=!n.d}
+  commit()}
+function mapTidy(m){
+  const root=m.nodes.find(n=>!n.p);if(!root)return;const leaves={},cnt=n=>{const k=kidsOf(m,n.id);return leaves[n.id]=k.length?k.reduce((a,c)=>a+cnt(c),0):1};cnt(root);
+  const RX=[0,215,335,390,410],RY=[0,160,245,275,285],cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));root.x=400;root.y=300;
+  const place=(n,a0,a1,d)=>{let a=a0;kidsOf(m,n.id).forEach(c=>{const w=(a1-a0)*leaves[c.id]/leaves[n.id],am=a+w/2,dd=Math.min(d,RX.length-1);c.x=cl(Math.round(400+Math.cos(am)*RX[dd]),70,NS-70);c.y=cl(Math.round(300+Math.sin(am)*RY[dd]),70,NH-70);place(c,a,a+w,d+1);a+=w})};
+  place(root,-Math.PI/2,3*Math.PI/2,1);
+  for(let it=0;it<80;it++){let mv=false;for(let i=0;i<m.nodes.length;i++)for(let j=i+1;j<m.nodes.length;j++){const a=m.nodes[i],b=m.nodes[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const R=(a.p?48:64)+(b.p?48:64)+8;
+    if(d<R){if(d<1){dx=1;dy=0;d=1}const wa=a.p?1:0,wb=b.p?1:0,w=wa+wb;if(!w)continue;const f=R-d,ux=dx/d,uy=dy/d;a.x-=ux*f*wa/w;a.y-=uy*f*wa/w;b.x+=ux*f*wb/w;b.y+=uy*f*wb/w;mv=true}}
+    m.nodes.forEach(n=>{if(n.p){n.x=cl(n.x,70,NS-70);n.y=cl(n.y,70,NH-70)}});if(!mv)break}
+  m.nodes.forEach(n=>{n.x=Math.round(n.x);n.y=Math.round(n.y)})
+}
 const MTPL={libre:['Libre',['Idée 1','Idée 2','Idée 3']],projet:['Projet',['Objectif','Étapes','Ressources','Obstacles','Échéances']],voyage:['Voyage',['Destination','Budget','Transport','Logement','Activités']],objectif:['Objectif',['Pourquoi','Actions','Obstacles','Aide','Mesure']],decision:['Décision',['Avantages','Inconvénients','Questions','Avis']],
   detail:['Projet détaillé',[['Objectif',['Pourquoi','Résultat attendu']],['Planning',['Étapes clés','Échéances']],['Ressources',['Budget','Personnes']],['Risques',['Obstacles','Plan B']],['Suivi',['Indicateurs','Points réguliers']]]],
   annee:['Mon année',[['Santé',['Sport','Alimentation']],['Argent',['Épargne','Budget']],['Famille et amis',['Moments à partager','Personnes à voir']],['Travail ou études',['Objectifs','Compétences']],['Loisirs',['Voyages','Passions']],['Progrès',['Apprendre','Habitudes']]]]};
@@ -1960,14 +2000,26 @@ function mapTpl(nm,items){
   return nodes
 }
 function mapSVG(m){
-  let s='';m.nodes.forEach(n=>{if(n.p){const p=m.nodes.find(q=>q.id===n.p);if(p){const c=mapCol(m,n);s+=`<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" style="stroke:color-mix(in srgb,${c||'var(--accent)'} 55%,transparent)" stroke-width="1.8"/>`}}});
-  m.nodes.forEach(n=>{const r=n.p?48:64,L=wrapT(n.t);
-    s+=`<g class="node ${n.p?'':'root'} ${sel===n.id?'sel':''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})"><circle r="${r}" ${mapCol(m,n)?`style="stroke:${mapCol(m,n)}"`:''}/>${L.map((l,i)=>`<text y="${(i-(L.length-1)/2)*16+5}">${esc(l)}</text>`).join('')}</g>`});
+  const hid=mapHidden(m),vis=m.nodes.filter(n=>!hid.has(n.id)),by=new Map(m.nodes.map(n=>[n.id,n]));let s='';
+  vis.forEach(n=>{if(n.p){const p=by.get(n.p);if(p){const c=mapCol(m,n);s+=`<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" style="stroke:color-mix(in srgb,${c||'var(--accent)'} 55%,transparent)" stroke-width="1.8"/>`}}});
+  vis.forEach(n=>{const r=n.p?48:64,L=wrapT(n.t).slice(0,n.e?2:3),pr=mapProg(m,n),dn=pr.tot>0&&pr.done===pr.tot,col=mapCol(m,n),fr=pr.tot?pr.done/pr.tot:0,y0=-(L.length-1)/2*16+5+(n.e?10:0),lk=linkOf(n);
+    let g=`<g class="node ${n.p?'':'root'} ${sel===n.id?'sel':''} ${dn?'done':''}" data-node="${n.id}" transform="translate(${n.x} ${n.y})">`;
+    if(!pr.leaf&&fr>0&&fr<1){const R=r+6,C=2*Math.PI*R;g+=`<circle class="ring" r="${R}" stroke-dasharray="${(C*fr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90)"/>`}
+    g+=`<circle r="${r}" ${col?`style="stroke:${col}"`:''}/>`;
+    if(n.e)g+=`<text class="emo" y="${y0-20}">${n.e}</text>`;
+    g+=L.map((l,i)=>`<text y="${y0+i*16}">${esc(l)}</text>`).join('');
+    if(!pr.leaf&&fr>0)g+=`<g transform="translate(0 ${r})"><rect class="pill" x="-21" y="-9" width="42" height="18" rx="9"/><text class="pt" y="4">${Math.round(fr*100)}%</text></g>`;
+    const k=r*.74;
+    g+=`<g class="chk ${dn?'on':''}" data-chk="${n.id}" transform="translate(${k.toFixed(0)} ${(-k).toFixed(0)})"><circle r="12"/><path d="M-5 0l3.5 3.5L5 -3.5"/></g>`;
+    if(n.k){g+=`<g class="fold" data-fold="${n.id}" transform="translate(${(-k).toFixed(0)} ${k.toFixed(0)})"><circle r="13"/><text class="pt" y="4">+${descOf(m,n.id).length}</text></g>`}
+    const ind=(n.note?'✎':'')+(n.url?'↗':'')+(lk?{goal:'⚑',event:'◷',task:'☑'}[lk.type]:'');
+    if(ind)g+=`<text class="ind" x="${(-k).toFixed(0)}" y="${(-k+4).toFixed(0)}">${ind}</text>`;
+    s+=g+'</g>'});
   return s;
 }
-let mapNew=false,mapFit=false,mapShare=false,mapOut='';
+let mapNew=false,mapFit=false,mapShare=false,mapOut='',mapDet=false;
 const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(s)));
-function mapCode(m){return 'CARTE-PLANNER:'+b64e(JSON.stringify({v:1,name:m.name,nodes:m.nodes.map(n=>({id:n.id,t:n.t,x:n.x,y:n.y,p:n.p}))}))}
+function mapCode(m){return 'CARTE-PLANNER:'+b64e(JSON.stringify({v:1,name:m.name,nodes:m.nodes.map(n=>{const o={id:n.id,t:n.t,x:n.x,y:n.y,p:n.p};['d','note','url','c','e','k'].forEach(f=>{if(n[f])o[f]=n[f]});return o})}))}
 function mapParse(txt){
   const i=txt.indexOf('CARTE-PLANNER:');if(i<0)throw new Error('format');
   const o=JSON.parse(b64d(txt.slice(i+14).trim().split(/\s/)[0]));
@@ -1975,53 +2027,92 @@ function mapParse(txt){
   const ids=new Map(),cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+v)||lo));
   o.nodes.forEach((n,k)=>{if(n&&typeof n.id==='string'&&!ids.has(n.id))ids.set(n.id,k===0?'r':'n'+k)});
   const root=o.nodes.find(n=>n&&!n.p)||o.nodes[0],rid=ids.get(root.id)||'r';
-  const nodes=o.nodes.filter(n=>n&&ids.has(n.id)).map(n=>{const id=ids.get(n.id),isR=id===rid;return{id:isR?'r':id,t:String(n.t||'').slice(0,120)||'Idée',x:cl(n.x,70,NS-70),y:cl(n.y,70,NH-70),p:isR?null:(ids.has(n.p)&&ids.get(n.p)!==id?(ids.get(n.p)===rid?'r':ids.get(n.p)):'r')}});
+  const nodes=o.nodes.filter(n=>n&&ids.has(n.id)).map(n=>{const id=ids.get(n.id),isR=id===rid;const q={id:isR?'r':id,t:String(n.t||'').slice(0,120)||'Idée',x:cl(n.x,70,NS-70),y:cl(n.y,70,NH-70),p:isR?null:(ids.has(n.p)&&ids.get(n.p)!==id?(ids.get(n.p)===rid?'r':ids.get(n.p)):'r')};
+    if(n.d===true)q.d=true;if(typeof n.note==='string'&&n.note.trim())q.note=n.note.slice(0,600);if(typeof n.url==='string'&&/^https?:\/\/\S+$/i.test(n.url))q.url=n.url.slice(0,300);if(MPAL.includes(n.c))q.c=n.c;if(MEMO.includes(n.e))q.e=n.e;if(n.k===true)q.k=true;return q});
+  const by=new Map(nodes.map(n=>[n.id,n]));nodes.forEach(n=>{let c=n,k=0;while(c&&c.p&&k<500){c=by.get(c.p);k++}if(k>=500)n.p='r'});
   const nm=String(o.name||'Carte reçue').slice(0,80);
   return{id:uid(),name:nm,nodes}
 }
 function mapOutline(m){
-  const kids=id=>m.nodes.filter(n=>n.p===id),L=[];
-  const walk=(n,d)=>{L.push('  '.repeat(d)+(d?'- ':'')+n.t);kids(n.id).forEach(c=>walk(c,d+1))};
+  const L=[];const walk=(n,d)=>{const pr=mapProg(m,n);L.push('  '.repeat(d)+(d?'- ':'')+(pr.tot>0&&pr.done===pr.tot&&d?'✓ ':'')+(n.e?n.e+' ':'')+n.t);kidsOf(m,n.id).forEach(c=>walk(c,d+1))};
   const r=m.nodes.find(n=>!n.p);if(r)walk(r,0);return L.join('\n')
+}
+function mapMD(m){
+  const r=m.nodes.find(n=>!n.p),L=['# '+m.name,''];if(r&&r.note)r.note.split('\n').forEach(x=>L.push('> '+x));
+  const walk=(n,d)=>{const pr=mapProg(m,n),dn=pr.tot>0&&pr.done===pr.tot;L.push('  '.repeat(d)+'- ['+(dn?'x':' ')+'] '+(n.e?n.e+' ':'')+n.t+(n.url?' ('+n.url+')':''));if(n.note)n.note.split('\n').forEach(x=>L.push('  '.repeat(d+1)+'> '+x));kidsOf(m,n.id).forEach(c=>walk(c,d+1))};
+  if(r)kidsOf(m,r.id).forEach(c=>walk(c,0));return L.join('\n')+'\n'
 }
 function mapSVGfile(m){
   const R=n=>n.p?48:64,xs=m.nodes.map(n=>[n.x-R(n),n.x+R(n)]),ys=m.nodes.map(n=>[n.y-R(n),n.y+R(n)]),pad=30;
   const x0=Math.min(...xs.map(a=>a[0]))-pad,x1=Math.max(...xs.map(a=>a[1]))+pad,y0=Math.min(...ys.map(a=>a[0]))-pad-26,y1=Math.max(...ys.map(a=>a[1]))+pad,W=x1-x0,H=y1-y0;
   let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${x0} ${y0} ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#14182b"/><text x="${x0+20}" y="${y0+30}" fill="#aab3d9" font-size="18" font-weight="700">${esc(m.name)}</text>`;
   m.nodes.forEach(n=>{if(n.p){const p=m.nodes.find(q=>q.id===n.p);if(p)s+=`<line x1="${p.x}" y1="${p.y}" x2="${n.x}" y2="${n.y}" stroke="${mapCol(m,n)||'#8fa4ff'}" stroke-opacity=".6" stroke-width="2"/>`}});
-  m.nodes.forEach(n=>{const L=wrapT(n.t);s+=`<g transform="translate(${n.x} ${n.y})"><circle r="${R(n)}" fill="${n.p?'#1b2040':'#5a64ad'}" stroke="${mapCol(m,n)||'#8fa4ff'}" stroke-width="2"/>${L.map((l,i)=>`<text y="${(i-(L.length-1)/2)*16+5}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${esc(l)}</text>`).join('')}</g>`});
+  m.nodes.forEach(n=>{const L=wrapT(n.t).slice(0,n.e?2:3),pr=mapProg(m,n),dn=pr.tot>0&&pr.done===pr.tot,y0b=-(L.length-1)/2*16+5+(n.e?10:0),k=R(n)*.74;
+    s+=`<g transform="translate(${n.x} ${n.y})"><circle r="${R(n)}" fill="${n.p?'#1b2040':'#5a64ad'}" stroke="${mapCol(m,n)||'#8fa4ff'}" stroke-width="2"/>${n.e?`<text y="${y0b-20}" text-anchor="middle" font-size="20">${n.e}</text>`:''}${L.map((l,i)=>`<text y="${y0b+i*16}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${esc(l)}</text>`).join('')}${dn?`<g transform="translate(${k.toFixed(0)} ${(-k).toFixed(0)})"><circle r="12" fill="#4fd18b"/><path d="M-5 0l3.5 3.5L5 -3.5" fill="none" stroke="#fff" stroke-width="2.5"/></g>`:''}</g>`});
   return{svg:s+'</svg>',W,H}
 }
-async function mapImage(m){
-  const{svg,W,H}=mapSVGfile(m),sc=Math.min(3,4000/Math.max(W,H)),img=new Image();
+async function mapCanvas(m,maxSc){
+  const{svg,W,H}=mapSVGfile(m),sc=Math.min(maxSc,4000/Math.max(W,H)),img=new Image();
   await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
-  const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=(m.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'carte')+'.png',f=new File([blob],name,{type:'image/png'});
-  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:m.name});return 'Image prête à partager.'}catch(e){if(e&&e.name==='AbortError')return ''}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return 'Image enregistrée : '+name
+  const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return{c,W,H}
+}
+const mapBase=m=>m.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'carte';
+async function mapDeliver(blob,name,title,lab){
+  const f=new File([blob],name,{type:blob.type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title});return 'Prêt à partager.'}catch(e){if(e&&e.name==='AbortError')return ''}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return (lab||'Fichier enregistré : ')+name
+}
+async function mapImage(m){const{c}=await mapCanvas(m,3),blob=await new Promise(r=>c.toBlob(r,'image/png'));return mapDeliver(blob,mapBase(m)+'.png',m.name,'Image enregistrée : ')}
+async function mapPDF(m){
+  const{c,W,H}=await mapCanvas(m,2),jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),jpg=new Uint8Array(await jb.arrayBuffer());
+  const k=Math.min(1,780/Math.max(W,H)),pw=Math.round(W*k),ph=Math.round(H*k),enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length},obj=(i,body)=>{offs[i]=len;add(i+' 0 obj\n'+body+'\nendobj\n')};
+  add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`);
+  offs[4]=len;add(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);add(jpg);add('\nendstream\nendobj\n');
+  const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(5,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`);
+  const xr=len;let x='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  return mapDeliver(new Blob(parts,{type:'application/pdf'}),mapBase(m)+'.pdf',m.name,'PDF enregistré : ')
 }
 async function mapCopy(txt,okMsg){mapOut=txt;try{await navigator.clipboard.writeText(txt);return okMsg}catch(e){return 'Copie le texte du champ ci-dessous.'}}
 function mapSharePanel(){
   return `<div class="mapnew"><div class="row" style="justify-content:space-between"><b>Partager cette carte</b><button class="chip" data-a="mshare" aria-label="Fermer">✕</button></div>
-   <div class="chips"><button class="chip" data-a="mimg">🖼 Image (PNG)</button><button class="chip" data-a="mcode">📋 Copier la carte</button><button class="chip" data-a="moutline">≡ Copier en liste</button></div>
+   <div class="chips"><button class="chip" data-a="mimg">🖼 Image (PNG)</button><button class="chip" data-a="mcode">📋 Copier la carte</button><button class="chip" data-a="moutline">≡ Copier en liste</button><button class="chip" data-a="mpdf">📄 PDF</button><button class="chip" data-a="mmd">⬇ Markdown (.md)</button></div>
    <div class="mini">« Copier la carte » donne un texte à envoyer à ton ami : il le colle ci-dessous dans son planner et récupère sa propre copie. Chacun travaille ensuite sur la sienne.</div>
    ${mapOut?`<textarea id="mshare-out" rows="3" readonly aria-label="Texte à copier" style="font:12px var(--mono)">${esc(mapOut)}</textarea>`:''}
    <div class="mini" id="mshmsg" aria-live="polite"></div>
    <div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px"><b>Recevoir une carte</b><textarea id="mshare-in" rows="3" placeholder="Colle ici le texte reçu (il commence par CARTE-PLANNER:)" aria-label="Texte de la carte reçue"></textarea><div><button class="btn sm pri" data-a="mimport">Ajouter cette carte</button></div></div></div>`
 }
 
+function mapDetail(m,n){
+  const L=linkOf(n),sw=['',...MPAL].map(c=>`<button class="sw ${(n.c||'')===c?'on':''}" data-a="mcol" data-c="${c}" aria-label="${c?'Couleur':'Couleur automatique'}" style="${c?'background:'+c:''}">${c?'':'A'}</button>`).join(''),
+    em=['',...MEMO].map(e=>`<button class="sw emo ${(n.e||'')===e?'on':''}" data-a="memo" data-e="${e}" aria-label="${e||'Sans emoji'}">${e||'∅'}</button>`).join('');
+  const link=L?`<div class="row" style="gap:8px;flex-wrap:wrap"><span style="font-size:13px">${{task:'☑ Tâche du jour',goal:'⚑ Objectif de l’année',event:'◷ Événement'}[L.type]} : <b>${esc(L.t||'')}</b></span><button class="chip" data-a="mgo">Voir</button><button class="chip" data-a="munlink">Délier</button></div>`
+    :`<div class="chips"><button class="chip" data-a="mlink" data-k="goal">⚑ Objectif de l’année</button><button class="chip" data-a="mlink" data-k="task">☑ Tâche du jour</button></div><div class="row" style="gap:8px;flex-wrap:wrap"><input type="date" id="mlk-date" value="${cur}" aria-label="Date de l’événement" style="width:auto"><button class="chip" data-a="mlink" data-k="event">◷ Événement ce jour-là</button></div>`;
+  return `<div class="mapdet"><div><div class="mini">Couleur de la bulle</div><div class="swrow">${sw}</div></div><div><div class="mini">Emoji</div><div class="swrow">${em}</div></div>
+   <label class="mini">Note<textarea rows="2" data-change="mmnote" placeholder="Un détail, une précision…" aria-label="Note de la bulle">${esc(n.note||'')}</textarea></label>
+   <div style="display:grid;gap:6px;align-content:start"><label class="mini">Lien web<input type="text" data-change="mmurl" value="${esc(n.url||'')}" placeholder="https://…" aria-label="Lien web de la bulle"></label>${n.url?`<a class="chip" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" style="justify-self:start">Ouvrir le lien ↗</a>`:''}</div>
+   <div class="full"><div class="mini">Relier au planner</div>${link}</div></div>`
+}
 function mapsView(){
   if(curMap>=S.maps.length)curMap=0;const m=S.maps[curMap];const sn=m&&m.nodes.find(n=>n.id===sel);
   const help=!ui().mapHelpOff?`<div class="maphelp"><b>Une carte mentale, c’est quoi ?</b> Une idée au centre, et des branches autour pour y réfléchir : un projet, un voyage, un objectif, une décision…
-    <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li><li><b>Besoin d’un point de départ ?</b> « + Nouvelle carte » propose des modèles tout prêts (Projet, Voyage, Mon année…).</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
+    <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li><li>Coche une bulle quand c’est fait : sa branche affiche son avancement. <b>⚙ Détails</b> permet d’ajouter une couleur, un emoji, une note, un lien, ou de relier la bulle à un objectif, une tâche ou un événement.</li><li><b>Besoin d’un point de départ ?</b> « + Nouvelle carte » propose des modèles tout prêts (Projet, Voyage, Mon année…).</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
   const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer :</div><div class="tplg">${Object.entries(MTPL).map(([k,v])=>{const it=v[1],full=Array.isArray(it[0]);return `<button class="tpl" data-a="mnew" data-k="${k}"><b>${v[0]}</b><span>${full?'Modèle complet : '+it.length+' branches, '+it.reduce((a,x)=>a+x[1].length,0)+' idées':it.length+' branches'}</span></button>`}).join('')}</div><div><button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
   const tip=!mapNew&&!ui().tplUsed?`<div class="maptip"><span>💡 <b>Pas d’idée par où commencer ?</b> Pars d’un modèle tout prêt : Projet, Voyage, Objectif, Décision, Mon année…</span><span style="display:flex;gap:6px"><button class="btn sm pri" data-a="newmap">Voir les modèles</button><button class="btn sm" data-a="tipoff" aria-label="Masquer">✕</button></span></div>`:'';
-  const bar=sn?`<div class="mapbar"><input type="text" id="mm-text" data-change="mmtext" value="${esc(sn.t)}" style="flex:1;min-width:150px" aria-label="Texte de la bulle"><button class="btn pri sm" data-a="addnode">+ Bulle</button>${sn.p?'<button class="btn sm danger" data-a="delnode">Supprimer</button>':''}<button class="btn sm" data-a="unsel">OK</button></div>`
-    :`<div class="mapbar"><span class="mute" style="font-size:13px">👆 Touche une bulle pour la renommer ou lui ajouter des idées.</span></div>`;
+  const L=sn?linkOf(sn):null,pg=sn?mapProg(m,sn):null,dn=pg&&pg.tot>0&&pg.done===pg.tot,nk=sn?kidsOf(m,sn.id).length:0;
+  const doneChip=L&&L.type==='goal'?'<span class="mini">Suit l’objectif lié</span>':`<button class="chip ${dn?'on':''}" data-a="mdone">${dn?'✓ Fait':'☐ À faire'}</button>`;
+  const bar=sn?`<div class="mapbar"><input type="text" id="mm-text" data-change="mmtext" value="${esc(sn.t)}" style="flex:1;min-width:150px" aria-label="Texte de la bulle"><button class="btn pri sm" data-a="addnode">+ Bulle</button>${sn.p?'<button class="btn sm danger" data-a="delnode">Supprimer</button>':''}<button class="btn sm" data-a="unsel">OK</button>
+    <div class="mapact">${doneChip}${nk?`<button class="chip" data-a="mfold">${sn.k?'⊞ Déplier':'⊟ Replier'}</button>`:''}<button class="chip ${mapDet?'on':''}" data-a="mdet">⚙ Détails</button>${pg&&!pg.leaf?`<span class="mini">${pg.done}/${pg.tot} faites</span>`:''}</div></div>${mapDet?mapDetail(m,sn):''}`
+    :`<div class="mapbar"><span class="mute" style="font-size:13px">👆 Touche une bulle pour la renommer, la cocher ou lui ajouter des idées.</span></div>`;
+  const root=m.nodes.find(n=>!n.p),rp=root?mapProg(m,root):null,prog=rp&&rp.done>0?`<div class="mini" style="margin:-2px 0 10px">Avancement de la carte : <b>${Math.round(rp.done/rp.tot*100)} %</b> (${rp.done}/${rp.tot})</div>`:'';
+  const q=mapHist[m.id],cu=q&&q.u.length,cr=q&&q.r.length;
   return `<section class="card"><div class="row wrap2" style="margin-bottom:12px">${lab('✺','Idées').replace('class="lab"','class="lab" style="margin:0"')}
     <select id="mapsel" style="width:auto;flex:1;min-width:140px;max-width:260px" aria-label="Carte">${S.maps.map((x,i)=>`<option value="${i}" ${i===curMap?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <button class="btn sm pri" data-a="newmap">+ Nouvelle carte</button><button class="btn sm" data-a="maphelp" aria-label="Aide">?</button></div>
-    ${help}${nw}${tip}${mapShare?mapSharePanel():''}${bar}
+    <div class="maptools"><button class="btn sm" data-a="mundo" ${cu?'':'disabled'}>↶ Annuler</button><button class="btn sm" data-a="mredo" ${cr?'':'disabled'}>↷ Rétablir</button><button class="btn sm" data-a="mtidy">✦ Ranger</button><button class="btn sm" data-a="dupmap">⧉ Dupliquer</button><button class="btn sm" data-a="renmap">✎ Renommer</button><input type="search" id="mapq" placeholder="🔍 Chercher une bulle" aria-label="Chercher une bulle" autocomplete="off"></div><div id="mapres" class="chips"></div>
+    ${help}${nw}${tip}${mapShare?mapSharePanel():''}${bar}${prog}
     <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn ic" data-a="zoom" data-n="-0.25" aria-label="Dézoomer">−</button><span class="mono mini" id="zlabel" style="min-width:44px;text-align:center">${Math.round(mapZoom*100)}%</span><button class="btn ic" data-a="zoom" data-n="0.25" aria-label="Zoomer">+</button><button class="btn sm" data-a="zfit">Tout voir</button><button class="btn sm" data-a="mshare">↗ Partager</button><span class="sp"></span>${S.maps.length>1?'<button class="btn sm danger" data-a="delmap">Supprimer la carte</button>':''}</div>
     <div class="mapwrap"><svg id="mapsvg" viewBox="0 0 ${NS} ${NH}" style="width:${Math.round(NS*mapZoom)}px">${mapSVG(m)}</svg></div></section>`
 }
@@ -2037,16 +2128,16 @@ const mapFitZ=mw=>Math.min((mw.clientWidth-2)/NS,(mw.clientHeight-2)/NH);
 function bindMap(){
   const svg=$('#mapsvg');if(!svg)return;const m=S.maps[curMap];let drag=null;
   const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
-  svg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-node]');if(!g)return;const n=m.nodes.find(q=>q.id===g.dataset.node),p=pos(e);drag={n,dx:n.x-p.x,dy:n.y-p.y,x0:e.clientX,y0:e.clientY,moved:false};svg.setPointerCapture(e.pointerId);e.preventDefault()});
-  svg.addEventListener('pointermove',e=>{if(!drag||pinching)return;if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>4)drag.moved=true;if(!drag.moved)return;const p=pos(e);
+  svg.addEventListener('pointerdown',e=>{const ck=e.target.closest('[data-chk]');if(ck){e.preventDefault();const n=m.nodes.find(q=>q.id===ck.dataset.chk);if(n)toggleDone(m,n);return}const fd=e.target.closest('[data-fold]');if(fd){e.preventDefault();const n=m.nodes.find(q=>q.id===fd.dataset.fold);if(n){n.k=!n.k;commit()}return}const g=e.target.closest('[data-node]');if(!g)return;const n=m.nodes.find(q=>q.id===g.dataset.node),p=pos(e);drag={n,dx:n.x-p.x,dy:n.y-p.y,x0:e.clientX,y0:e.clientY,moved:false};svg.setPointerCapture(e.pointerId);e.preventDefault()});
+  svg.addEventListener('pointermove',e=>{if(!drag||pinching)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>4){drag.moved=true;mpush()}if(!drag.moved)return;const p=pos(e);
     drag.n.x=Math.max(70,Math.min(NS-70,Math.round(p.x+drag.dx)));drag.n.y=Math.max(70,Math.min(NH-70,Math.round(p.y+drag.dy)));svg.innerHTML=mapSVG(m)});
   const end=()=>{if(!drag)return;if(pinching){drag=null;return}const d=drag;drag=null;if(d.moved){save();svg.innerHTML=mapSVG(m)}else{sel=d.n.id;render()}};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
-  const mw=$('.mapwrap'),pts=new Map();let d0=1,z0=1;
-  mw.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){pinching=true;drag=null;const a=[...pts.values()];d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1;z0=mapZoom}});
-  mw.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&pinching){const a=[...pts.values()];applyZoom(z0*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/d0)}});
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinching=false};
-  mw.addEventListener('pointerup',up);mw.addEventListener('pointercancel',up);
+  const mw=$('.mapwrap');let d0=1,z0=1;
+  const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
+  mw.addEventListener('touchstart',e=>{if(e.touches.length===2){pinching=true;d0=tdist(e.touches);z0=mapZoom}},{passive:true});
+  mw.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinching){e.preventDefault();applyZoomAt(z0*tdist(e.touches)/d0,(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2)}},{passive:false});
+  const tend=e=>{if(e.touches.length<2)pinching=false};mw.addEventListener('touchend',tend);mw.addEventListener('touchcancel',tend);
   mw.addEventListener('wheel',e=>{e.preventDefault();applyZoomAt(mapZoom*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.0015),e.clientX,e.clientY)},{passive:false});
   let pan=null;
   mw.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.target.closest('[data-node]'))return;pan={x:e.clientX,y:e.clientY,l:mw.scrollLeft,t:mw.scrollTop};mw.setPointerCapture(e.pointerId);mw.style.cursor='grabbing'});
@@ -2054,6 +2145,11 @@ function bindMap(){
   const pend=()=>{pan=null;mw.style.cursor=''};mw.addEventListener('pointerup',pend);mw.addEventListener('pointercancel',pend);
 }
 
+document.addEventListener('keydown',e=>{if(tab!=='maps'||!(e.ctrlKey||e.metaKey))return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){e.preventDefault();act.mundo()}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();act.mredo()}});
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='mapq')return;const q=t.value.trim().toLowerCase(),box=$('#mapres');if(!box)return;if(q.length<2){box.innerHTML='';return}
+  const r=[];S.maps.forEach((m,i)=>m.nodes.forEach(n=>{if(r.length<8&&((n.t||'').toLowerCase().includes(q)||(n.note||'').toLowerCase().includes(q)))r.push(`<button class="chip" data-a="mfind" data-m="${i}" data-id="${n.id}">${esc(n.t)} <span class="mini">· ${esc(m.name)}</span></button>`)}));
+  box.innerHTML=r.join('')||'<span class="mini">Aucun résultat.</span>'});
 /* ---------- Notes ---------- */
 function notesView(){
   const notes=S.notes.map(n=>`<div class="noteitem"><input type="text" data-note-t="${n.id}" value="${esc(n.t)}" placeholder="Titre" aria-label="Titre de la note" style="font-weight:600">
@@ -3000,11 +3096,11 @@ const act={
   zfit(){const mw=$('.mapwrap');if(mw)applyZoom(Math.max(.4,mapFitZ(mw)))},
   zreset(){applyZoom(1)},
   delmap(){if(S.maps.length<=1)return;if(!confirm('Supprimer cette carte ?'))return;S.maps.splice(curMap,1);curMap=0;sel=null;commit()},
-  addnode(){const m=S.maps[curMap],p=m.nodes.find(n=>n.id===sel);if(!p)return;const kids=m.nodes.filter(n=>n.p===p.id).length;
+  addnode(){const m=S.maps[curMap],p=m.nodes.find(n=>n.id===sel);if(!p)return;mpush();if(p.k)delete p.k;const kids=m.nodes.filter(n=>n.p===p.id).length;
     let base=p.p?Math.atan2(p.y-m.nodes.find(n=>n.id===p.p).y,p.x-m.nodes.find(n=>n.id===p.p).x):-Math.PI/2;const a=base+(kids%2?1:-1)*Math.ceil(kids/2)*0.6;
     const x=Math.max(70,Math.min(NS-70,Math.round(p.x+Math.cos(a)*150))),y=Math.max(70,Math.min(NH-70,Math.round(p.y+Math.sin(a)*150)));
     const id=uid();m.nodes.push({id,t:'Nouvelle idée',x,y,p:p.id});sel=id;commit();setTimeout(()=>{const e=$('#mm-text');if(e){e.focus();e.select()}},30)},
-  delnode(){const m=S.maps[curMap],del=new Set([sel]);let ch=true;while(ch){ch=false;m.nodes.forEach(n=>{if(n.p&&del.has(n.p)&&!del.has(n.id)){del.add(n.id);ch=true}})}m.nodes=m.nodes.filter(n=>!del.has(n.id));sel=null;commit()},
+  delnode(){mpush();const m=S.maps[curMap],del=new Set([sel]);let ch=true;while(ch){ch=false;m.nodes.forEach(n=>{if(n.p&&del.has(n.p)&&!del.has(n.id)){del.add(n.id);ch=true}})}m.nodes=m.nodes.filter(n=>!del.has(n.id));sel=null;commit()},
   gdel(b){S.goals=S.goals.filter(g=>g.id!==b.dataset.id);commit()},
   newnote(){S.notes.unshift({id:uid(),t:'',b:'',d:Date.now()});commit()},
   ndel(b){S.notes=S.notes.filter(n=>n.id!==b.dataset.id);commit()},
@@ -3032,6 +3128,25 @@ const askAct={
   maphelpoff(){S.ui=Object.assign(ui(),{mapHelpOff:true});save();render()},
   maphelp(){S.ui=Object.assign(ui(),{mapHelpOff:!ui().mapHelpOff});save();render()},
   unsel(){sel=null;render()},
+  mundo(){mapRestore(-1)},mredo(){mapRestore(1)},
+  mtidy(){const m=S.maps[curMap];mpush();mapTidy(m);commit()},
+  mdone(){const m=S.maps[curMap],n=m.nodes.find(x=>x.id===sel);if(n)toggleDone(m,n)},
+  mfold(){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n){n.k=!n.k;commit()}},
+  mdet(){mapDet=!mapDet;render()},
+  mcol(b){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(!n)return;mpush();if(b.dataset.c)n.c=b.dataset.c;else delete n.c;commit()},
+  memo(b){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(!n)return;mpush();if(b.dataset.e)n.e=b.dataset.e;else delete n.e;commit()},
+  mlink(b){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(!n)return;const k=b.dataset.k,id=uid(),t=n.t;mpush();
+    if(k==='goal')S.goals.push({id,t,p:0});else if(k==='task')S.list.unshift({id,t,done:!!n.d});
+    else{const d=($('#mlk-date')||{}).value;S.events.push({id,title:t,time:'',date:/^\d{4}-\d{2}-\d{2}$/.test(d)?d:cur})}
+    n.lk={type:k,id};commit()},
+  munlink(){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(!n)return;mpush();delete n.lk;commit()},
+  mgo(){const n=S.maps[curMap].nodes.find(x=>x.id===sel),L=n&&linkOf(n);if(!L)return;if(L.type==='event'&&L.o.date)cur=L.o.date;act.tab({dataset:{k:{goal:'year',event:'week',task:'today'}[L.type]}})},
+  mfind(b){const m=S.maps[+b.dataset.m];if(!m)return;curMap=+b.dataset.m;sel=b.dataset.id;let n=m.nodes.find(x=>x.id===sel);while(n&&n.p){const p=m.nodes.find(x=>x.id===n.p);if(p&&p.k)delete p.k;n=p}
+    save();render();setTimeout(()=>{const mw=$('.mapwrap'),svg=$('#mapsvg'),nd=S.maps[curMap].nodes.find(x=>x.id===sel);if(!mw||!svg||!nd)return;const r=svg.getBoundingClientRect(),w=mw.getBoundingClientRect();mw.scrollLeft+=r.left+nd.x*mapZoom-(w.left+w.width/2);mw.scrollTop+=r.top+nd.y*mapZoom-(w.top+w.height/2)},40)},
+  dupmap(){const m=S.maps[curMap],c=JSON.parse(JSON.stringify(m));c.id=uid();c.name=m.name+' (copie)';c.nodes.forEach(n=>delete n.lk);const r=c.nodes.find(n=>!n.p);if(r)r.t=c.name;S.maps.splice(curMap+1,0,c);curMap++;sel=null;mapFit=false;commit()},
+  renmap(){const m=S.maps[curMap];promptBox('Nom de la carte',m.name);pendingPrompt=v=>{if(v){m.name=v.slice(0,80);const r=m.nodes.find(n=>!n.p);if(r)r.t=m.name;commit()}}},
+  async mpdf(){const e=$('#mshmsg');if(e)e.textContent='Création du PDF…';try{const t=await mapPDF(S.maps[curMap]);const e2=$('#mshmsg');if(e2)e2.textContent=t}catch(x){const e2=$('#mshmsg');if(e2)e2.textContent='Impossible de créer le PDF ici.'}},
+  async mmd(){const m=S.maps[curMap],t=await mapDeliver(new Blob([mapMD(m)],{type:'text/markdown'}),mapBase(m)+'.md',m.name,'Fichier enregistré : ');const e=$('#mshmsg');if(e)e.textContent=t},
   mshare(){mapShare=!mapShare;if(!mapShare)mapOut='';render()},
   async mimg(){const e=$('#mshmsg');if(e)e.textContent='Création de l’image…';try{const t=await mapImage(S.maps[curMap]);const e2=$('#mshmsg');if(e2)e2.textContent=t}catch(x){const e2=$('#mshmsg');if(e2)e2.textContent='Impossible de créer l’image ici.'}},
   async mcode(){const t=await mapCopy(mapCode(S.maps[curMap]),'Texte copié : envoie-le à ton ami.');render();const e=$('#mshmsg');if(e)e.textContent=t},
@@ -4370,7 +4485,9 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c
     commit()}return}
   if(c==='wcmp'){S.wheelCmp=t.value;save();render();return}
   if(c==='line'){const v=t.value;drafts.line=undefined;S.days[cur]=Object.assign({},S.days[cur]||{},{line:v});save();render()}
-  if(c==='mmtext'){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n&&t.value.trim()){n.t=t.value.trim();if(!n.p)S.maps[curMap].name=n.t;commit()}}
+  if(c==='mmtext'){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n&&t.value.trim()&&t.value.trim()!==n.t){mpush();n.t=t.value.trim();if(!n.p)S.maps[curMap].name=n.t;commit()}}
+  if(c==='mmnote'){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n){const v=t.value.trim().slice(0,600);if(v!==(n.note||'')){mpush();if(v)n.note=v;else delete n.note;commit()}}}
+  if(c==='mmurl'){const n=S.maps[curMap].nodes.find(x=>x.id===sel);if(n){let v=t.value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;try{if(v){const u=new URL(v);if(!/^https?:$/.test(u.protocol))v=''}}catch(x){v=''}v=v.slice(0,300);if(v!==(n.url||'')){mpush();if(v)n.url=v;else delete n.url;commit()}}}
   if(t.id==='mapsel'){curMap=+t.value;sel=null;render()}
   if(t.dataset&&t.dataset.noteT!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteT);if(n){n.t=t.value;save()}}
   if(t.dataset&&t.dataset.noteB!==undefined){const n=S.notes.find(x=>x.id===t.dataset.noteB);if(n){n.b=t.value;save()}}
