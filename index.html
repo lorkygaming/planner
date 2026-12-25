@@ -1958,7 +1958,7 @@ let mapNew=false,mapFit=false;
 function mapsView(){
   if(curMap>=S.maps.length)curMap=0;const m=S.maps[curMap];const sn=m&&m.nodes.find(n=>n.id===sel);
   const help=!ui().mapHelpOff?`<div class="maphelp"><b>Une carte mentale, c’est quoi ?</b> Une idée au centre, et des branches autour pour y réfléchir : un projet, un voyage, un objectif, une décision…
-    <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, pince pour zoomer.</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
+    <ol><li>Touche une bulle : une barre apparaît pour la renommer.</li><li>Appuie sur <b>+ Bulle</b> pour lui ajouter une idée.</li><li>Glisse les bulles pour les déplacer, glisse le fond pour te promener, molette de la souris ou pincement pour zoomer.</li></ol><button class="btn sm pri" data-a="maphelpoff">J’ai compris</button></div>`:'';
   const nw=mapNew?`<div class="mapnew"><b>Nouvelle carte</b><input type="text" id="mn-name" placeholder="Nom de la carte (ex. Vacances été)" aria-label="Nom de la carte"><div class="mini">Choisis un modèle pour démarrer :</div><div class="chips">${Object.entries(MTPL).map(([k,v])=>`<button class="chip" data-a="mnew" data-k="${k}">${v[0]}</button>`).join('')}<button class="chip" data-a="mnewx">Annuler</button></div></div>`:'';
   const bar=sn?`<div class="mapbar"><input type="text" id="mm-text" data-change="mmtext" value="${esc(sn.t)}" style="flex:1;min-width:150px" aria-label="Texte de la bulle"><button class="btn pri sm" data-a="addnode">+ Bulle</button>${sn.p?'<button class="btn sm danger" data-a="delnode">Supprimer</button>':''}<button class="btn sm" data-a="unsel">OK</button></div>`
     :`<div class="mapbar"><span class="mute" style="font-size:13px">👆 Touche une bulle pour la renommer ou lui ajouter des idées.</span></div>`;
@@ -1968,6 +1968,13 @@ function mapsView(){
     ${help}${nw}${bar}
     <div class="row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap"><button class="btn ic" data-a="zoom" data-n="-0.25" aria-label="Dézoomer">−</button><span class="mono mini" id="zlabel" style="min-width:44px;text-align:center">${Math.round(mapZoom*100)}%</span><button class="btn ic" data-a="zoom" data-n="0.25" aria-label="Zoomer">+</button><button class="btn sm" data-a="zfit">Tout voir</button><span class="sp"></span>${S.maps.length>1?'<button class="btn sm danger" data-a="delmap">Supprimer la carte</button>':''}</div>
     <div class="mapwrap"><svg id="mapsvg" viewBox="0 0 ${NS} ${NH}" style="width:${Math.round(NS*mapZoom)}px">${mapSVG(m)}</svg></div></section>`
+}
+function applyZoomAt(z,px,py){
+  const mw=$('.mapwrap'),svg=$('#mapsvg');if(!mw||!svg)return;
+  const r=mw.getBoundingClientRect(),ox=px-r.left,oy=py-r.top,s0=svg.getBoundingClientRect().width,fx=(mw.scrollLeft+ox)/s0,fy=(mw.scrollTop+oy)/svg.getBoundingClientRect().height;
+  mapZoom=Math.max(.4,Math.min(3,z));svg.style.width=Math.round(NS*mapZoom)+'px';
+  const b=svg.getBoundingClientRect();mw.scrollLeft=fx*b.width-ox;mw.scrollTop=fy*b.height-oy;
+  const l=$('#zlabel');if(l)l.textContent=Math.round(mapZoom*100)+'%';
 }
 function applyZoom(z){
   const mw=$('.mapwrap'),svg=$('#mapsvg');if(!mw||!svg)return;
@@ -1989,7 +1996,11 @@ function bindMap(){
   mw.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&pinching){const a=[...pts.values()];applyZoom(z0*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/d0)}});
   const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinching=false};
   mw.addEventListener('pointerup',up);mw.addEventListener('pointercancel',up);
-  mw.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();applyZoom(mapZoom*(e.deltaY<0?1.1:1/1.1))},{passive:false});
+  mw.addEventListener('wheel',e=>{e.preventDefault();applyZoomAt(mapZoom*Math.exp(-Math.max(-100,Math.min(100,e.deltaY))*.0015),e.clientX,e.clientY)},{passive:false});
+  let pan=null;
+  mw.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.target.closest('[data-node]'))return;pan={x:e.clientX,y:e.clientY,l:mw.scrollLeft,t:mw.scrollTop};mw.setPointerCapture(e.pointerId);mw.style.cursor='grabbing'});
+  mw.addEventListener('pointermove',e=>{if(!pan)return;mw.scrollLeft=pan.l-(e.clientX-pan.x);mw.scrollTop=pan.t-(e.clientY-pan.y)});
+  const pend=()=>{pan=null;mw.style.cursor=''};mw.addEventListener('pointerup',pend);mw.addEventListener('pointercancel',pend);
 }
 
 /* ---------- Notes ---------- */
