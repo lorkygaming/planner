@@ -714,7 +714,8 @@ const setD=(k,patch)=>{S.days[k]=Object.assign({},S.days[k]||{},patch);commit()}
 /* ---------- sauvegarde ---------- */
 let dbDoc=null,loaded=false,saveTimer=null;
 function setStatus(s){status=s;const e=$('#status');if(e)e.textContent=s}
-function save(){S.t=Date.now();persist();clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
+let syncWait=false;
+function save(){if(!syncWait)S.t=Date.now();persist();clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,700)}
 function commit(){goalSync(true);save();render()}
 async function pushDb(){
   if(TEST){setStatus('Test : rien n’est enregistré');return}
@@ -2979,6 +2980,7 @@ function modal2(){
     <div class="lab" style="margin:0">Deux façons d’utiliser ton planner</div>
     <button class="wopt" data-a="welcome" data-k="simple"><b>Essentiel</b><span>L’agenda, la météo, ton plan du jour, tes habitudes, tes séries et le suivi du quotidien (eau, sommeil, sport, lecture). Sobre et sans distraction.</span></button>
     <button class="wopt" data-a="welcome" data-k="jeu"><b>Avec le jeu</b><span>Tout l’essentiel, plus des défis du jour et de la semaine, des étoiles à dépenser, un arbre qui grandit, des succès, des trophées et une boutique de décors.</span></button>
+    <label class="rm" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wnotour" ${ui().seenTour?'checked':''}> <span>Ne pas me proposer la visite guidée</span></label>
     <div class="mini" style="font-weight:400;line-height:1.5">Tu peux changer quand tu veux avec l’interrupteur en haut de la page Aujourd’hui, ou dans Décor. Tes progrès sont gardés dans les deux modes.</div></div></div>`;return true}
   if(bkedit){const d=bkedit.d;el.innerHTML=`<div class="veil" data-a="closemodal"><div class="modal" role="dialog" aria-modal="true" aria-label="Livre"><div class="lab" style="margin:0">${bkedit.id?'Modifier le livre':'Nouveau livre'}</div>
     <div class="fld"><span class="mini">Titre</span><input type="text" id="bk-title" value="${esc(d.title)}" placeholder="Le titre du livre" aria-label="Le titre du livre"></div>
@@ -3164,7 +3166,7 @@ const act={
   agday(b){cur=b.dataset.day;wkFrom=b.dataset.day;agMode='week';skipCap=true;render()},
   gcon(){gcSync(true)},gcrefresh(){gcSync(false)},gcoff(){gcOff()},
   editev(b){const e=S.events.find(x=>x.id===b.dataset.id);if(!e)return;edit={id:e.id,d:{title:e.title,time:e.time||'',end:e.end||'',place:e.place||'',to:e.to||'',cat:e.cat||'',kind:e.days?'week':(e.rep||'once'),date:e.date||cur,days:(e.days||[]).slice()}};modal()},
-  welcome(b){welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
+  welcome(b){const nt=!!($('#wnotour')||{}).checked;welcome=false;setUi({mode:b.dataset.k==='jeu'?'jeu':'simple',seenMode:1,seenTour:nt?1:ui().seenTour});modal();render();if(!ui().seenTour)setTimeout(tourStart,500)},
   tournext(){if(!tour)return;if(tour.i>=tour.steps.length-1)tourEnd();else tourShow(tour.i+1)},
   tourprev(){if(tour&&tour.i>0)tourShow(tour.i-1)},
   tourchap(){if(!tour)return;const st=tour.steps[tour.i],j=tour.steps.findIndex((s,k)=>k>tour.i&&s.c!==st.c);if(j>0)tourShow(j)},
@@ -4458,7 +4460,7 @@ function applyRemoteSnap(snap){
 async function cloudInit(){
   try{
     const f=await fbLoad(),app=f.initializeApp(CFG.firebase),au=f.getAuth(app),db=f.getFirestore(app);FB={f,au,db};if(PUB&&f.setPersistence&&f.browserSessionPersistence){try{await f.setPersistence(au,f.browserSessionPersistence)}catch(e){}}
-    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){if(!PUB)localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=PUB?defaults():loadStored();wxLoad();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();wxData=null;wxRes=[];applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
+    f.onAuthStateChanged(au,u=>{cuser=u;authReady=true;if(u){syncWait=true;if(!PUB)localStorage.setItem('p27.hasUser','1');if(VIS){VIS=false;S=PUB?defaults():loadStored();wxLoad();applyTheme();visBar();render()}}else if(!VIS){VIS=true;S=defaults();wxData=null;wxRes=[];applyTheme();visBar();render()}if(!u&&(GC.on||GC.t||S.gc)){gcOff();GC.msg='Google Agenda déconnecté : il faut un compte pour l’utiliser.'}if(decoOpen&&!aboutOpen)setTimeout(()=>sheet(),0);if(cunsub){try{cunsub()}catch(e){}cunsub=null}ckey=null;dbDoc=null;loaded=false;
       if(!u){setStatus('Sauvegarde locale');if(!localStorage.getItem('p27.nocloud'))authShow();else authHide()}else{authHide();afterLogin()}})
   }catch(e){setStatus('Sauvegarde locale')}
 }
@@ -4470,7 +4472,7 @@ async function afterLogin(){
       if(rk){try{const k=await crypto.subtle.importKey('raw',ub64(rk),'AES-GCM',true,['encrypt','decrypt']);await decStr(k,meta.chk);ckey=k}catch(e){localStorage.removeItem('p27k:'+u.uid)}}}
     if(ckey)return startSync();
     pwMode=meta?'unlock':'create';pwErr='';pwShow(meta)
-  }catch(e){setStatus('Hors ligne');pwMode=null}
+  }catch(e){setStatus('Hors ligne');pwMode=null;syncWait=false}
 }
 async function pwSubmit(){
   const{f,db}=FB,u=cuser,p1=($('#pw1')||{}).value||'',p2=($('#pw2')||{}).value||'',rm=!!($('#pwrm')||{}).checked;
@@ -4497,11 +4499,11 @@ async function startSync(){
   try{
     const sn=await dbDoc.get();
     if(sn.exists&&S.t>0){try{const rr=JSON.parse(sn.data().json);if(rr&&rr.t>0&&rr.t<S.t)if(!PUB)localStorage.setItem(LS+'.bak',sn.data().json)}catch(e){}}
-    applyRemoteSnap(sn);loaded=true;if(S.t>0)pushDb();else setStatus('Synchronisé');
+    applyRemoteSnap(sn);loaded=true;syncWait=false;if(S.t>0)pushDb();else setStatus('Synchronisé');
     cunsub=f.onSnapshot(dref,async sn2=>{if(!loaded||!sn2.exists()||sn2.metadata.hasPendingWrites)return;const d=sn2.data();if(!(d.t>S.t))return;
       try{const js=await decStr(key,d);applyRemoteSnap({exists:true,data:()=>({json:js,t:d.t})})}catch(e){}});
     sheet()
-  }catch(e){setStatus('Erreur de synchronisation');dbDoc=null;loaded=false}
+  }catch(e){setStatus('Erreur de synchronisation');dbDoc=null;loaded=false;syncWait=false}
 }
 addEventListener('online',()=>{if(dbDoc&&loaded)pushDb()});
 /* écrans de connexion */
