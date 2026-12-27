@@ -2266,7 +2266,8 @@ function chartSVG(spec,W){
    <circle class="chd" cx="${X(last.x).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="5" style="fill:var(--warm);stroke:var(--panel)" stroke-width="2"/>
    <text x="${pL}" y="${H-6}" style="fill:var(--mute)" font-size="11">${dl(x0)}</text><text x="${W-pR}" y="${H-6}" text-anchor="end" style="fill:var(--mute)" font-size="11">${dl(x1)}</text></svg>`;
 }
-function drawCharts(){document.querySelectorAll('[data-chart]').forEach(el=>{const sp=CH[el.dataset.chart];if(!sp)return;const W=Math.max(240,Math.floor(el.clientWidth||320));el.innerHTML=chartSVG(sp,W)})}
+function drawCharts(){document.querySelectorAll('[data-chart]').forEach(el=>{const sp=CH[el.dataset.chart];if(!sp)return;const W=Math.max(240,Math.floor(el.clientWidth||320));el.dataset.cw=W;el.innerHTML=chartSVG(sp,W)})}
+function chartsFit(){document.querySelectorAll('[data-chart]').forEach(el=>{const sp=CH[el.dataset.chart];if(!sp)return;const W=Math.max(240,Math.floor(el.clientWidth||320));if(String(W)===el.dataset.cw)return;el.dataset.cw=W;el.innerHTML=chartSVG(sp,W);el.querySelectorAll('.chl,.chd,.chr').forEach(n=>{n.style.animation='none';if(n.classList.contains('chl')){n.style.strokeDasharray='none';n.style.strokeDashoffset='0'}})})}
 let rzT=null;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(drawCharts,150)});
 
 /* =====================  FINANCES  ===================== */
@@ -2746,7 +2747,7 @@ function tileLayout(order){
   info.forEach(i=>{i.ex=Math.max(0,(+i.e.dataset.xh||0)-8);i.h=i.e.offsetHeight+i.ex});
   const p=tilePack(info,geo);
   info.forEach((i,k)=>{i.e.style.left=p.out[k].left+'px';i.e.style.top=(p.out[k].top+i.ex)+'px'});
-  g.style.height=Math.ceil(p.H)+'px';
+  g.style.height=Math.ceil(p.H)+'px';requestAnimationFrame(chartsFit);
   if(!g.classList.contains('rdy'))requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add('rdy')))}
 const TPR=['hero','wx','plan','habits','quests','weekly','period','list','streaks','dump','check','water','move','sleep','breathe','read','tree','balance','review','line'];
 function tileBalance(silent){
@@ -2796,10 +2797,10 @@ function tileFrame(){const d=tdrag;if(!d)return;const c=d.card,g=c.parentNode;
   for(let i=0;i<=others.length;i++){const seq=others.slice();seq.splice(i,0,c);
     for(const x of xs){
       const items=seq.map(e=>({w:tileEff(e),x:e===c?x:(+e.dataset.x||0),h:d.hs.get(e)}));
-      const pk=tilePack(items,geo),t=pk.out[i].top;let dd=Math.abs(t-wantTop)+(fixed?34*Math.abs(x-xw):0);
-      if(fixed){let bo=0;if(x===1||x+w===13)bo=-25;
+      const pk=tilePack(items,geo),t=pk.out[i].top;let dd=Math.abs(t-wantTop)+(fixed?70*Math.abs(x-xw):0);
+      if(fixed){let bo=0;if(x===1||x+w===13)bo=-12;
         let nm=0;for(let k=0;k<items.length;k++){if(k===i)continue;const o=pk.out[k],al=(o.s===x||o.s+items[k].w===x+w);if(Math.abs(o.top-t)<500&&al)nm++;if(al&&Math.abs(o.top+items[k].h+TGAP-t)<3)nm+=3}
-        dd+=Math.min(bo,-35*Math.min(nm,4))}
+        dd+=Math.min(bo,-22*Math.min(nm,3))}
       if(dd<bd-.5){bd=dd;best=i;bx=x}}}
   const x=bx;
   const seq=others.slice();seq.splice(best,0,c);
