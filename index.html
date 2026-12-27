@@ -3141,7 +3141,7 @@ function render(){
   if(tab==='today'||TILED.includes(tab))tileAttach();else if(tro)tro.disconnect();
   if(sn)try{animRestore(sn)}catch(e){}
   if(keepY!==null&&Math.abs(scrollY-keepY)>1)window.scrollTo(0,keepY);
-  modal();drawCharts();animLevels();if(doCu)countUp();gameFx();
+  modal();drawCharts();if(keepY!==null&&!ap.classList.contains('enter'))document.querySelectorAll('[data-chart] .chl,[data-chart] .chd,[data-chart] .chr').forEach(n=>{n.style.animation='none';if(n.classList.contains('chl')){n.style.strokeDasharray='none';n.style.strokeDashoffset='0'}});if(tab==='today'||TILED.includes(tab))tileLayout();if(keepY!==null&&Math.abs(scrollY-keepY)>1)window.scrollTo(0,keepY);animLevels();if(doCu)countUp();gameFx();
   $('#status').textContent=status;
   if(aid&&aid!=='ev-title'){const n=document.getElementById(aid);if(n){n.focus();try{if(selS!=null)n.setSelectionRange(selS,selE)}catch(e){}}}
 }
