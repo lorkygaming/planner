@@ -4503,7 +4503,7 @@ Object.assign(act,{
   uiacc(b){setUi({accent:b.dataset.k||null})},
   uianim(b){setUi({anim:b.dataset.k==='1'})},
   tcfg(){tcfg=true;modal()},
-  treset(){setCfg(Object.assign({order:null,hidden:[],half:null,lay:null},tab!=='today'?{noauto:1}:{}));render();modal()},
+  treset(){setCfg({order:null,hidden:[],half:null,lay:null,noauto:0});render();modal()},
   tbal(){tileBalance(false)},
   tsize(b){const t=b.dataset.t,L=tileLay(t),w=[12,8,6,4,3].find(v=>v<L.w)||12;const lay=Object.assign({},cfg().lay||{});lay[t]={x:w===12?0:(L.x>0?Math.min(L.x,13-w):0),w};setCfg({lay});render();modal()},
   uiwide(b){setUi({wide:b.dataset.k});render()},
