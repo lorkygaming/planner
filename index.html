@@ -2332,7 +2332,7 @@ function moneyView(){
    ${accs.length&&nSnap<2?'<div class="mute" style="font-size:12.5px;margin-top:10px">L’historique se construit jour après jour : chaque changement de solde est gardé.</div>':''}</section>`;
 
   const sorted=[...accs].sort((a,b)=>b.rate-a.rate),best=sorted[0];
-  const accRows=accs.map(a=>`<div class="acc"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(a.name)}</b> ${a===best&&accs.length>1&&a.rate>0?'<span class="tag best">MEILLEUR TAUX</span>':''}<div class="mini">${a.type==='courant'?'Compte courant':'Épargne'} · ${fmtPct(a.rate)}${a.cap?' · plafond '+fmtEur0(a.cap):''}${a.rate>0?(rateStale(a)?' · <span style="color:var(--warn,#f2b45a)">taux à vérifier</span>':' · taux du '+rateDate(a)):''}</div></div>
+  const accRows=accs.map(a=>`<div class="acc"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(a.name)}</b> ${a===best&&accs.length>1&&a.rate>0?'<span class="tag best">MEILLEUR TAUX</span>':''}<div class="mini">${a.type==='courant'?'Compte courant':'Épargne'} · ${fmtPct(a.rate)}${a.rate>0?(a.rn==='n'?' net':' brut'):''}${a.cap?' · plafond '+fmtEur0(a.cap):''}${a.rate>0?(rateStale(a)?' · <span style="color:var(--warn,#f2b45a)">taux à vérifier</span>':' · taux du '+rateDate(a)):''}</div></div>
     <div class="row" style="gap:8px"><b class="mono">${fmtEur(a.bal)}</b><button class="btn sm" data-a="editacc" data-id="${a.id}">Modifier</button></div></div>`).join('')||'<div class="empty">Aucun compte pour l’instant.</div>';
   const accounts=`<section class="card s6">${lab('▤','Mes comptes')}${accRows}
    <div class="row" style="margin-top:12px"><button class="btn pri" data-a="newacc">+ Ajouter un compte</button></div>
@@ -2346,10 +2346,11 @@ function moneyView(){
     let avail=src.type==='courant'?Math.max(0,src.bal-(F.buffer||0)):src.bal;
     for(const t of targets){if(avail<=0)break;if(t.a.id===src.id||t.a.rate<=src.rate||t.room<=0)continue;const mv=Math.min(avail,t.room);sugg.push({from:src,to:t.a,mv,gain:mv*(t.a.rate-src.rate)/100});avail-=mv;t.room-=mv}});
   const gainTot=sugg.reduce((s,x)=>s+x.gain,0),maxR=Math.max(1,...accs.map(a=>a.rate));
-  const hasCur=accs.some(a=>a.type==='courant');
-  const yieldCard=`<section class="card s6">${lab('%','Rendement','taux bruts')}
+  const hasCur=accs.some(a=>a.type==='courant'),mixRn=accs.some(a=>a.rate>0&&a.rn==='n')&&accs.some(a=>a.rate>0&&a.rn!=='n');
+  const yieldCard=`<section class="card s6">${lab('%','Rendement','taux saisis')}
    <div class="row wrap2" style="gap:18px;align-items:flex-end"><div><div class="big">${fmtEur0(interest)}<small>/an</small></div><div class="mini">intérêts estimés · ${fmtEur(interest/12)} par mois</div></div><div><div class="big" style="font-size:34px">${fmtPct(avg)}</div><div class="mini">taux moyen pondéré</div></div></div>
-   <div style="margin-top:12px">${sorted.map(a=>`<div class="catrow"><span style="overflow-wrap:anywhere">${esc(a.name)}</span><div class="catbar"><i style="width:${Math.max(2,a.rate/maxR*100)}%;background:${a===best&&a.rate>0?'var(--good)':'var(--accent)'}"></i></div><b class="mono">${fmtPct(a.rate)}</b></div>`).join('')||'<div class="empty">Ajoute des comptes pour comparer leurs taux.</div>'}</div>
+   <div style="margin-top:12px">${sorted.map(a=>`<div class="catrow"><span style="overflow-wrap:anywhere">${esc(a.name)}</span><div class="catbar"><i style="width:${Math.max(2,a.rate/maxR*100)}%;background:${a===best&&a.rate>0?'var(--good)':'var(--accent)'}"></i></div><b class="mono">${fmtPct(a.rate)}${a.rate>0?` <small>${a.rn==='n'?'net':'brut'}</small>`:''}</b></div>`).join('')||'<div class="empty">Ajoute des comptes pour comparer leurs taux.</div>'}</div>
+   ${mixRn?'<div class="mini" style="margin-top:8px;color:var(--warn,#f2b45a)">Tes taux mélangent brut et net : le classement et les gains estimés sont approximatifs. Un taux net est plus bas qu’un brut équivalent.</div>':''}
    ${sugg.length?`<div class="mini" style="margin:14px 0 2px">Pour gagner plus</div>${sugg.slice(0,4).map(s=>`<div class="sugg">Déplacer <b>${fmtEur0(s.mv)}</b> de ${esc(s.from.name)} vers <b>${esc(s.to.name)}</b> rapporterait environ <b class="pos">${fmtEur(s.gain)}</b> de plus par an.</div>`).join('')}<div class="mini" style="margin-top:8px">Gain total possible : <b class="pos">${fmtEur(gainTot)}</b> par an. Les plafonds sont pris en compte quand tu les as renseignés.</div>`:(accs.length>1?'<div class="mute" style="font-size:13px;margin-top:12px">Rien à déplacer pour gagner plus avec tes taux actuels.</div>':'')}
    ${hasCur?`<div class="fld" style="margin-top:12px"><span class="mini">Somme à garder sur le compte courant (€)</span><input type="text" inputmode="decimal" data-change="buffer" value="${F.buffer||0}" aria-label="Somme à garder sur le compte courant"></div>`:''}</section>`;
 
@@ -2562,7 +2563,7 @@ async function pdfImport(f){
   csvSrc='pdf';csvRows=null;const m=document.getElementById('csvmsg');if(m)m.textContent='Lecture du PDF…';
   try{const buf=await f.arrayBuffer();const lines=await pdfLines(buf);csvRows=parsePdfRows(lines);render()}
   catch(e){csvRows=null;csvSrc='';render();const mm=document.getElementById('csvmsg');if(mm)mm.textContent=(e&&e.name==='PasswordException')?'Ce PDF est protégé par un mot de passe : enlève-le puis réessaie.':'Impossible de lire ce PDF ici. Utilise le CSV de ta banque à la place.'}}
-function syncA(){if(!aedit)return;const g=id=>{const e=document.getElementById(id);return e?e.value:null},d=aedit.d;['name','type','bal','rate','cap'].forEach(k=>{const v=g('ac-'+k);if(v!==null)d[k]=v})}
+function syncA(){if(!aedit)return;const g=id=>{const e=document.getElementById(id);return e?e.value:null},d=aedit.d;['name','type','bal','rate','cap','rn'].forEach(k=>{const v=g('ac-'+k);if(v!==null)d[k]=v})}
 function syncL(){if(!ledit)return;const d=ledit.d,g=id=>document.getElementById(id);
   if(g('lx-name'))d.name=g('lx-name').value.trim()||d.name;if(g('lx-date'))d.date=g('lx-date').value||d.date;if(g('lx-dur'))d.dur=Math.max(0,Math.round(num(g('lx-dur').value)||0));if(g('lx-km'))d.km=Math.max(0,Math.round((num(g('lx-km').value)||0)*100)/100);if(g('lx-note'))d.note=g('lx-note').value;
   document.querySelectorAll('[data-lx]').forEach(i=>{const[e,s,f]=i.dataset.lx.split(':'),st=d.entries[+e]&&d.entries[+e].sets[+s];if(st)st[f]=num(i.value)||0})}
@@ -3016,9 +3017,11 @@ function modal2(){
     <div class="fgrid"><div class="fld"><span class="mini">Type</span><select id="ac-type"><option value="epargne" ${d.type!=='courant'?'selected':''}>Épargne</option><option value="courant" ${d.type==='courant'?'selected':''}>Compte courant</option></select></div>
     <div class="fld"><span class="mini">Solde (€)</span><input type="text" inputmode="decimal" id="ac-bal" value="${esc(d.bal)}" placeholder="0" aria-label="0"></div>
     <div class="fld"><span class="mini">Taux (% par an)</span><input type="text" inputmode="decimal" id="ac-rate" value="${esc(d.rate)}" placeholder="1,7" aria-label="1,7"></div>
+    <div class="fld"><span class="mini">Ce taux est</span><select id="ac-rn"><option value="b" ${d.rn!=='n'?'selected':''}>Brut (avant impôts)</option><option value="n" ${d.rn==='n'?'selected':''}>Net (après impôts)</option></select></div>
     <div class="fld"><span class="mini">Plafond (€, facultatif)</span><input type="text" inputmode="decimal" id="ac-cap" value="${esc(d.cap)}" placeholder="12000" aria-label="12000"></div></div>
     <div class="fld"><span class="mini">${aedit.rt?'Taux saisi le '+aedit.rt.split('-').reverse().join('/'):'Date de ce taux inconnue'} · vérifie-le sur le site ou le contrat de ta banque</span>
      <input type="file" id="ratepdf" data-change="ratepdf" accept=".pdf,application/pdf" aria-label="Lire un contrat ou une notice en PDF">
+     <div class="mini" style="margin-top:4px">Brut : taux affiché par la banque, avant impôts et prélèvements sociaux. Net : ce qui te revient vraiment. Livret A, LDDS et LEP ne sont pas imposés : brut et net y sont identiques.</div>
      <div class="mini" style="margin-top:4px">Facultatif : choisis le contrat ou la notice (PDF), je te propose les taux que j’y trouve.</div>
      ${aedit.rmsg?`<div class="mini" style="margin-top:6px">${esc(aedit.rmsg)}</div>`:''}
      ${(aedit.picks||[]).map((q,i)=>`<button class="chip" style="display:block;text-align:left;margin-top:6px;white-space:normal" data-a="ratepick" data-i="${i}"><b>${String(q.v).replace('.',',')} %</b> <span class="mute" style="font-size:12px">… ${esc(q.ctx)} …</span></button>`).join('')}
@@ -3281,13 +3284,13 @@ Object.assign(act,{
   bset(){const c=$('#bd-cat').value,v=parseFloat(($('#bd-amt').value||'').replace(',','.').replace(/\s/g,''));if(!(v>0))return;S.fin.budgets=Object.assign({},S.fin.budgets||{},{[c]:Math.round(v)});drafts['bd-amt']='';commit()},
   bdel(b){const o=Object.assign({},S.fin.budgets||{});delete o[b.dataset.k];S.fin.budgets=o;commit()},
   txtype(b){txType=b.dataset.k;render()},
-  newacc(){aedit={id:null,d:{name:'',type:'epargne',bal:'',rate:'',cap:''}};modal();setTimeout(()=>{const e=$('#ac-name');e&&e.focus()},30)},
-  refacc(b){const r=REFS[+b.dataset.i];aedit={id:null,ref:true,d:{name:r[0].replace(' (moyenne du marché)',''),type:'epargne',bal:'',rate:String(r[1]).replace('.',','),cap:r[2]?String(r[2]):''}};modal();setTimeout(()=>{const e=$('#ac-bal');e&&e.focus()},30)},
-  editacc(b){const a=S.fin.accounts.find(x=>x.id===b.dataset.id);if(!a)return;aedit={id:a.id,rt:a.rt||'',d:{name:a.name,type:a.type,bal:String(a.bal).replace('.',','),rate:String(a.rate).replace('.',','),cap:a.cap?String(a.cap):''}};modal()},
+  newacc(){aedit={id:null,d:{name:'',type:'epargne',bal:'',rate:'',cap:'',rn:'b'}};modal();setTimeout(()=>{const e=$('#ac-name');e&&e.focus()},30)},
+  refacc(b){const r=REFS[+b.dataset.i];aedit={id:null,ref:true,d:{name:r[0].replace(' (moyenne du marché)',''),type:'epargne',bal:'',rate:String(r[1]).replace('.',','),cap:r[2]?String(r[2]):'',rn:'b'}};modal();setTimeout(()=>{const e=$('#ac-bal');e&&e.focus()},30)},
+  editacc(b){const a=S.fin.accounts.find(x=>x.id===b.dataset.id);if(!a)return;aedit={id:a.id,rt:a.rt||'',d:{name:a.name,type:a.type,bal:String(a.bal).replace('.',','),rate:String(a.rate).replace('.',','),cap:a.cap?String(a.cap):'',rn:a.rn==='n'?'n':'b'}};modal()},
   asave(){syncA();const d=aedit.d,name=d.name.trim();if(!name){$('#ac-name').focus();return}
     const bal=Math.round((num(d.bal)||0)*100)/100,rate=num(d.rate)||0,cap=num(d.cap)||0;
-    if(aedit.id){const a=S.fin.accounts.find(x=>x.id===aedit.id),ch=a.bal!==bal,rc=a.rate!==rate;Object.assign(a,{name,type:d.type,bal,rate,cap});if(rc)a.rt=TODAY();if(ch)snap(a.id)}
-    else{const a={id:uid(),name,type:d.type,bal,rate,cap,rt:aedit.ref?'':TODAY()};S.fin.accounts.push(a);snap(a.id)}
+    if(aedit.id){const a=S.fin.accounts.find(x=>x.id===aedit.id),ch=a.bal!==bal,rc=a.rate!==rate;Object.assign(a,{name,type:d.type,bal,rate,cap,rn:d.rn==='n'?'n':'b'});if(rc)a.rt=TODAY();if(ch)snap(a.id)}
+    else{const a={id:uid(),name,type:d.type,bal,rate,cap,rn:d.rn==='n'?'n':'b',rt:aedit.ref?'':TODAY()};S.fin.accounts.push(a);snap(a.id)}
     aedit=null;commit()},
   adel(){if(!aedit.confirm){syncA();aedit.confirm=true;modal();return}const id=aedit.id;S.fin.accounts=S.fin.accounts.filter(a=>a.id!==id);
     Object.keys(S.fin.hist).forEach(d=>{delete S.fin.hist[d][id];if(!Object.keys(S.fin.hist[d]).length)delete S.fin.hist[d]});S.fin.tx.forEach(t=>{if(t.acc===id)t.acc=''});aedit=null;commit()},
