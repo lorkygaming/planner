@@ -431,7 +431,7 @@ input[type=range]{width:100%;accent-color:var(--accent);background:transparent}
 .chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font:600 12px var(--mono);color:var(--mute)}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .noteitem{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:8px}
-.chart{width:100%;min-height:200px}.chart svg{display:block}
+.accminis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.accmini{border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}.chart{width:100%;min-height:200px}.chart svg{display:block}
 .pos{color:var(--good)}.neg{color:var(--bad)}
 .catrow{display:grid;grid-template-columns:minmax(84px,128px) 1fr auto;gap:10px;align-items:center;padding:5px 0;font-size:13px}
 .catbar{height:8px;border-radius:6px;background:rgba(var(--fg),.07);overflow:hidden}.catbar i{display:block;height:100%;border-radius:6px}
@@ -2321,6 +2321,7 @@ function moneyView(){
   const dl=ser.length?ser[ser.length-1].v-ser[0].v:0;
   const nSnap=Object.keys(F.hist).length;
   CH.fin={pts:ser,fmt:'eur',empty:'Ajoute un compte pour voir ta courbe.'};
+  const perAcc=accs.length>1?accs.map(a=>{const s=seriesFor(a.id,days),d=s.length?s[s.length-1].v-s[0].v:0;CH['fa_'+a.id]={pts:s,fmt:'eur',h:120,empty:'Pas encore assez d’historique.'};return`<div class="accmini"><div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><b style="overflow-wrap:anywhere">${esc(a.name)}</b><b class="mono">${fmtEur(a.bal)}</b></div><div class="mini ${d>=0?'pos':'neg'}">${d>=0?'+':'−'}${fmtEur(Math.abs(d))} sur la période</div><div class="chart" data-chart="fa_${a.id}" style="min-height:0;margin-top:4px"></div></div>`}).join(''):'';
   const shown=finSel==='total'?total:(accs.find(a=>a.id===finSel)||{bal:0}).bal;
   const rng=[['7','7 j'],['30','1 mois'],['90','3 mois'],['365','1 an'],['all','Tout']];
   const head=`<section class="card">${lab('€','Patrimoine',accs.length+' compte'+(accs.length>1?'s':''))}
@@ -2329,6 +2330,7 @@ function moneyView(){
    <div class="chips">${rng.map(([k,l])=>`<button class="chip ${finRange===k?'on':''}" data-a="finrange" data-k="${k}">${l}</button>`).join('')}</div></div>
    <div class="chart" data-chart="fin" style="margin:12px 0 8px"></div>
    <div class="chips"><button class="chip ${finSel==='total'?'on':''}" data-a="finsel" data-id="total">Total</button>${accs.map(a=>`<button class="chip ${finSel===a.id?'on':''}" data-a="finsel" data-id="${a.id}">${esc(a.name)}</button>`).join('')}</div>
+   ${perAcc?`<div class="mini" style="margin:16px 0 8px">Chaque compte, sur la même période</div><div class="accminis">${perAcc}</div>`:''}
    ${accs.length&&nSnap<2?'<div class="mute" style="font-size:12.5px;margin-top:10px">L’historique se construit jour après jour : chaque changement de solde est gardé.</div>':''}</section>`;
 
   const sorted=[...accs].sort((a,b)=>b.rate-a.rate),best=sorted[0];
