@@ -2249,7 +2249,7 @@ let txedit=null,redit=null,ledit=null,regDay='',ptpl=false,rzAsk=false,sgedit=nu
 /* Graphique en ligne, dessiné à la largeur réelle du conteneur pour que les textes restent lisibles */
 function chartSVG(spec,W){
   const H=spec.h||210,pL=58,pR=14,pT=16,pB=26,pts=spec.pts||[];
-  const F={eur:v=>fmtEur0(v),kg:v=>String(Math.round(v*10)/10).replace('.',',')+' kg',plain:v=>String(Math.round(v))}[spec.fmt||'plain'];
+  const F=typeof spec.fmt==='function'?spec.fmt:{eur:v=>fmtEur0(v),kg:v=>String(Math.round(v*10)/10).replace('.',',')+' kg',plain:v=>String(Math.round(v))}[spec.fmt||'plain'];
   if(pts.length<2)return `<div class="empty" style="min-height:${H}px;display:grid;place-items:center;text-align:center">${esc(spec.empty||'Pas encore assez de données pour tracer une courbe.')}</div>`;
   let mn=Math.min(...pts.map(p=>p.v)),mx=Math.max(...pts.map(p=>p.v));
   if(mn===mx){mn-=Math.abs(mn)*.05||1;mx+=Math.abs(mx)*.05||1}
@@ -2637,9 +2637,23 @@ const logVol=l=>l.entries.reduce((s,e)=>s+e.sets.reduce((a,x)=>a+(x.t==='w'?0:(+
 function sugLoad(name,ex){const last=lastSets(name);if(!last||!ex)return null;const ws=last.filter(x=>x.t!=='d');if(!ws.length||ws.length<ex.sets)return null;const w=+ws[ws.length-1].w||0;if(!w)return null;if(!ws.every(x=>(+x.r||0)>=ex.reps))return null;return{from:w,to:Math.round((w+(w>=20?2.5:1))*10)/10}}
 
 const fmtMS=s=>{s=Math.max(0,Math.round(s));const hh=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return hh?hh+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
+function cardioChart(P){
+  const T=cardioT,bike=T==='bike',swim=T==='swim';
+  const pv=l=>!(l.km>0&&l.dur>0)?0:bike?l.km/(l.dur/60):swim?l.dur*60/(l.km*10):l.dur*60/l.km;
+  const val=l=>cardioM==='km'?+l.km||0:cardioM==='min'?+l.dur||0:pv(l);
+  const unit=cardioM==='km'?' km':cardioM==='min'?' min':bike?' km/h':swim?' /100 m':' /km';
+  const fm=v=>cardioM==='km'?fk(v)+' km':cardioM==='min'?Math.round(v)+' min':bike?fk(v)+' km/h':fmtMS(v)+(swim?' /100 m':' /km');
+  const all=P.logs.filter(l=>l.kind==='cardio'&&l.type===T).sort((a,b)=>a.date.localeCompare(b.date)),ser=all.filter(l=>val(l)>0);
+  const low=cardioM==='pace'&&!bike,last=ser[ser.length-1],best=ser.length?(low?Math.min:Math.max)(...ser.map(val)):0,mo=TODAY().slice(0,7),nm=all.filter(l=>l.date.startsWith(mo)).length;
+  CH.cardio={pts:ser.slice(-20).map(l=>({x:parseKey(l.date).getTime(),v:val(l)})),fmt:fm,empty:'Ajoute au moins deux sorties de ce type pour voir la courbe.'};
+  const chips=[['km','Distance'],['min','Durée'],['pace',bike?'Vitesse':'Allure']].map(c=>`<button class="chip ${cardioM===c[0]?'on':''}" data-a="cdmetric" data-k="${c[0]}">${c[1]}</button>`).join('');
+  return `<div class="mini" style="margin:18px 0 6px">Évolution · ${(CARD.find(c=>c[0]===T)||CARD[4])[1].toLowerCase()}</div><div class="chips">${chips}</div>
+   ${last?`<div class="row wrap2" style="gap:18px;margin:12px 0 4px"><div><div class="big" style="font-size:30px">${fm(val(last))}</div><div class="mini">dernière sortie</div></div><div><div class="big" style="font-size:30px">${fm(best)}</div><div class="mini">record</div></div><div><div class="big" style="font-size:30px">${nm}</div><div class="mini">sortie${nm>1?'s':''} ce mois-ci</div></div></div>`:''}
+   <div class="chart" data-chart="cardio" style="margin-top:8px"></div>${low?'<div class="mute" style="font-size:11.5px">Plus la courbe descend, plus tu vas vite.</div>':''}`;
+}
 const CARD=[['run','Course'],['bike','Vélo'],['walk','Marche'],['swim','Natation'],['other','Autre']];
 const FEEL=[['l','Léger'],['m','Moyen'],['d','Dur']];
-let cardioT='run',sportN=8,sportOpen='',actx=null;
+let cardioT='run',cardioM='km',sportN=8,sportOpen='',actx=null;
 const fk=n=>String(Math.round(n*10)/10).replace('.',',');
 function beep(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const tone=(t,f)=>{const o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.type='sine';o.frequency.value=f;const T=actx.currentTime+t;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.25,T+.03);g.gain.exponentialRampToValueAtTime(.0001,T+.4);o.start(T);o.stop(T+.45)};tone(0,880);tone(.5,1175)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function sportTick(){const a=S.sport&&S.sport.active;if(!a||tab!=='sport')return;
@@ -2742,7 +2756,7 @@ function sportView(){
    <div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn pri" data-a="cdadd">Ajouter la sortie</button></div>
    <div class="mini" style="margin:14px 0 4px">Objectif par semaine</div>
    <div class="fgrid"><div class="fld"><span class="mini">Distance (km)</span><input type="text" inputmode="decimal" data-cgoal="km" value="${cg.km?String(cg.km).replace('.',','):''}" placeholder="20" aria-label="Objectif de distance par semaine"></div><div class="fld"><span class="mini">Durée (min)</span><input type="text" inputmode="numeric" data-cgoal="min" value="${cg.min||''}" placeholder="120" aria-label="Objectif de durée par semaine"></div></div>
-   ${gbar(ckm,cg.km,'km')}${gbar(cmn,cg.min,'min')}</section>`;
+   ${gbar(ckm,cg.km,'km')}${gbar(cmn,cg.min,'min')}${cardioChart(P)}</section>`;
 
   const lg=[...P.logs].sort((x,y)=>y.date.localeCompare(x.date)),dayI={};lg.forEach(l=>{const o=dayI[l.date]||(dayI[l.date]={s:0,c:0});l.kind==='cardio'?o.c++:o.s++});
   const gst=addDays(monday(TODAY()),-7*25),MC=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],T1=TODAY();
@@ -3452,6 +3466,7 @@ Object.assign(act,{
   restadd(){const a=S.sport.active;if(a&&a.rest)a.rest.end+=30000;commit()},
   wfeel(b){const a=S.sport.active;if(a)a.feel=a.feel===b.dataset.k?'':b.dataset.k;commit()},
   cdtype(b){cardioT=b.dataset.k;render()},
+  cdmetric(b){cardioM=b.dataset.k;render()},
   cdadd(){const dur=Math.round(num(($('#cd-dur')||{}).value)||0),km=Math.round((num(($('#cd-km')||{}).value)||0)*100)/100,dt=($('#cd-date')||{}).value||TODAY();
     if(dur<=0&&km<=0){const e=$('#cd-dur');e&&e.focus();return}
     const wkS=()=>{const m=monday(TODAY()),w=S.sport.logs.filter(l=>l.kind==='cardio'&&l.date>=m&&l.date<=addDays(m,6));return[w.reduce((s,l)=>s+(+l.km||0),0),w.reduce((s,l)=>s+(+l.dur||0),0)]},b4=wkS();
