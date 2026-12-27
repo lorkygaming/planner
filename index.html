@@ -3387,8 +3387,8 @@ Object.assign(act,{
   subhide(b){S.fin.subx=Object.assign({},S.fin.subx||{},{[b.dataset.k]:1});commit()},
   csvflip(a){const r=csvRows&&csvRows[+a.dataset.i];if(r){r.amount=-r.amount;r.guess=false;render()}},
   csvundo(){const L=S.fin.lastImp;if(!L)return;const k=S.fin.tx.filter(t=>t.imp===L.b).length;if(!k){S.fin.lastImp=null;commit();return}if(!confirm('Supprimer les '+k+' opérations du dernier import ? Tes autres opérations ne sont pas touchées.'))return;S.fin.tx=S.fin.tx.filter(t=>t.imp!==L.b);S.fin.lastImp=null;commit();setStatus(k+' opération'+(k>1?'s':'')+' supprimée'+(k>1?'s':''))},
-  csvimport(){if(!csvRows)return;const b4=bdPct(),accId=($('#csv-acc')||{}).value||'',have=new Set(S.fin.tx.map(t=>t.date+'|'+t.amount+'|'+t.note));let n=0;const bid='i'+Date.now();
-    csvRows.forEach(r=>{const k=r.date+'|'+r.amount+'|'+r.note;if(have.has(k))return;have.add(k);S.fin.tx.push({id:uid(),date:r.date,acc:accId,amount:r.amount,cat:guessCat(r.note,r.amount),note:r.note,adj:false,imp:bid});n++});if(n)S.fin.lastImp={b:bid,n,d:TODAY()};
+  csvimport(){if(!csvRows)return;const b4=bdPct(),accId=($('#csv-acc')||{}).value||'',have={},seen={};S.fin.tx.forEach(t=>{const k=t.date+'|'+t.amount+'|'+t.note;have[k]=(have[k]||0)+1});let n=0;const bid='i'+Date.now();
+    csvRows.forEach(r=>{const k=r.date+'|'+r.amount+'|'+r.note;seen[k]=(seen[k]||0)+1;if(seen[k]<=(have[k]||0))return;S.fin.tx.push({id:uid(),date:r.date,acc:accId,amount:r.amount,cat:guessCat(r.note,r.amount),note:r.note,adj:false,imp:bid});n++});if(n)S.fin.lastImp={b:bid,n,d:TODAY()};
     const last=csvRows.map(r=>r.date).sort().pop();csvRows=null;csvSrc='';clr('csv');if(last)finMonth=last.slice(0,7);bdAlert(b4);commit();setStatus(n+' opération'+(n>1?'s':'')+' importée'+(n>1?'s':''))},
   newprog(){pedit={id:null,d:{name:'',days:[],ex:[],bulk:''}};modal();setTimeout(()=>{const e=$('#pg-name');e&&e.focus()},30)},
   editprog(b){const p=S.sport.programs.find(x=>x.id===b.dataset.id);if(!p)return;pedit={id:p.id,d:{name:p.name,days:p.days.slice(),ex:p.ex.map(e=>Object.assign({},e)),bulk:''}};modal()},
