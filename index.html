@@ -2294,8 +2294,8 @@ const recNext=r=>recDates(r,addDays(TODAY(),400)).find(k=>k>=TODAY())||'';
 function finStats(){const F=S.fin,T=TODAY(),cm=T.slice(0,7),end=cm+'-'+pad(dim(+cm.slice(0,4),+cm.slice(5))),mt=monthTx(cm),inc=sumIn(mt),out=sumOut(mt),up=[];
   (F.rec||[]).forEach(r=>{const rk=noteKey(r.name),done=mt.some(t=>Math.sign(t.amount)===Math.sign(r.amt)&&Math.abs(Math.abs(t.amount)-Math.abs(r.amt))<=Math.abs(r.amt)*.05+.5&&(r.amt>0||(rk&&noteKey(t.note)&&(noteKey(t.note).includes(rk)||rk.includes(noteKey(t.note))))));
     if(!done)recDates(r,end).filter(k=>k>T).forEach(k=>up.push({r,k}))});
-  const upIn=up.filter(u=>u.r.amt>0).reduce((s,u)=>s+u.r.amt,0),upOut=-up.filter(u=>u.r.amt<0).reduce((s,u)=>s+u.r.amt,0),save=F.saveM||0,left=inc+upIn-out-upOut-save,dl=diffDays(T,end)+1;
-  return{cm,end,inc,out,up,upIn,upOut,save,left,dl,perDay:left/dl,hasInc:inc+upIn>0}}
+  const upIn=up.filter(u=>u.r.amt>0).reduce((s,u)=>s+u.r.amt,0),upOut=-up.filter(u=>u.r.amt<0).reduce((s,u)=>s+u.r.amt,0),save=F.saveM||0,pendL=F.pend||[],pendNet=pendL.reduce((s,x)=>s+x.amount,0),left=inc+upIn-out-upOut-save+pendNet,dl=diffDays(T,end)+1;
+  return{cm,end,inc,out,up,upIn,upOut,save,pendL,pendNet,left,dl,perDay:left/dl,hasInc:inc+upIn>0}}
 function finForecast(){const F=S.fin;if(!F.accounts.length)return null;const T=TODAY(),st=finStats(),cur=F.accounts.filter(a=>a.type==='courant'),accs=cur.length?cur:F.accounts,ids=new Set(accs.map(a=>a.id)),start=accs.reduce((s,a)=>s+a.bal,0);
   const since=addDays(T,-30),daily=F.tx.filter(t=>t.amount<0&&!t.rid&&t.date>since&&t.date<=T).reduce((s,t)=>s-t.amount,0)/30;
   const ev={};st.up.filter(u=>u.r.adj&&ids.has(u.r.acc)).forEach(u=>{ev[u.k]=(ev[u.k]||0)+u.r.amt});
@@ -2439,12 +2439,13 @@ function moneyView(){
    <div class="fld full"><span class="mini">Libellé</span><input type="text" id="tx-note" data-draft value="${dv('tx-note')}" placeholder="Courses, salaire, restaurant…" aria-label="Courses, salaire, restaurant…"></div>
    ${txType==='out'?`<div class="fld"><span class="mini">Catégorie</span><select id="tx-cat" data-draft>${catOpts}</select></div>`:'<div></div>'}
    <div class="fld"><span class="mini">Compte</span><select id="tx-acc" data-draft>${accOpts}</select></div>
-   <label class="full row" style="font-size:13px;gap:8px"><input type="checkbox" id="tx-adj" data-draft ${drafts['tx-adj']===false?'':'checked'} style="width:auto"> Mettre à jour le solde du compte</label></div>
+   <label class="full row" style="font-size:13px;gap:8px"><input type="checkbox" id="tx-adj" data-draft ${drafts['tx-adj']===false?'':'checked'} style="width:auto"> Mettre à jour le solde du compte</label>
+   <label class="full row" style="font-size:13px;gap:8px"><input type="checkbox" id="tx-pend" data-draft style="width:auto"> Paiement en attente (sablier de la banque, pas encore sur le relevé)</label></div>
    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" data-a="addtx">Ajouter</button></div>
    <div class="mini" style="margin:16px 0 4px">Opérations de ${monthLabel(finMonth)} (${mtx.length})</div>${list0?(txAll?`<div style="max-height:420px;overflow:auto">${list0}</div>`:list0):'<div class="empty">Aucune opération ce mois-ci.</div>'}${mtx.length>8?`<div class="row" style="margin-top:8px"><button class="btn" data-a="txall">${txAll?'Réduire la liste':'Voir toutes les opérations ('+mtx.length+')'}</button></div>`:''}</section>`;
 
   let csv=`<section class="card s5">${lab('⇪','Importer un relevé','CSV ou PDF')}
-   <div class="mute" style="font-size:13px;margin-bottom:10px">Choisis le relevé de ta banque en <b>PDF</b> ou en <b>CSV</b> (ou colle le contenu d’un CSV). Le PDF est lu directement sur ton appareil, rien n’est envoyé.</div>
+   <div class="mute" style="font-size:13px;margin-bottom:10px">Choisis le relevé de ta banque en <b>PDF</b> ou en <b>CSV</b> (ou colle le contenu d’un CSV). Le PDF est lu directement sur ton appareil, rien n’est envoyé. Les paiements « en attente » de ta banque (sablier) ne sont pas dans le fichier : saisis-les avec la case « Paiement en attente ».</div>
    <input type="file" id="csvfile" data-change="csvfile" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" aria-label="Relevé PDF ou CSV">
    <textarea id="csv" data-draft rows="3" placeholder="Date;Libellé;Montant&#10;21/12/2026;CARREFOUR;-34,20" style="margin-top:10px" aria-label="Date;Libellé;Montant&#10;21/12/2026;CARREFOUR;-34,20">${dv('csv')}</textarea>
    <div class="row" style="margin-top:10px"><button class="btn" data-a="csvparse">Analyser</button></div>`;
@@ -2457,7 +2458,7 @@ function moneyView(){
   const st=finStats(),ovr=Object.entries(bdPct()).filter(([c,p])=>p>=80).sort((a,b)=>b[1]-a[1]),rw=(l,v,c='')=>`<div class="row" style="justify-content:space-between;font-size:13px;padding:3px 0"><span class="mute">${l}</span><b class="mono ${c}">${v}</b></div>`;
   const reste=`<section class="card s5">${lab('€','Reste à dépenser',monthLabel(st.cm))}
    ${st.hasInc?`<div class="big ${st.left>=0?'pos':'neg'}" style="font-size:44px">${st.left<0?'−':''}${fmtEur0(Math.abs(st.left))}</div><div class="mini" style="margin-bottom:10px">${st.left>=0?`soit environ <b>${fmtEur0(st.perDay)}</b> par jour jusqu’au ${dfr(st.end)} (${st.dl} jour${st.dl>1?'s':''})`:'Tu dépenses plus que tes gains prévus ce mois-ci'}</div>`:'<div class="empty" style="margin-bottom:8px">Ajoute ton salaire (un gain ou une opération récurrente) pour savoir ce qu’il te reste à dépenser.</div>'}
-   ${rw('Gains du mois',fmtEur0(st.inc+st.upIn),'pos')}${rw('Déjà dépensé',fmtEur0(st.out))}${st.upOut?rw('Dépenses fixes à venir',fmtEur0(st.upOut)):''}${st.save?rw('Mis de côté',fmtEur0(st.save)):''}
+   ${rw('Gains du mois',fmtEur0(st.inc+st.upIn),'pos')}${rw('Déjà dépensé',fmtEur0(st.out))}${st.upOut?rw('Dépenses fixes à venir',fmtEur0(st.upOut)):''}${st.save?rw('Mis de côté',fmtEur0(st.save)):''}${st.pendL.length?rw('Paiements en attente ('+st.pendL.length+')',fmtEur0(-st.pendNet)):''}${st.pendL.length?`<div class="mini" style="margin:2px 0 4px">${st.pendL.map(x=>`<div class="row" style="justify-content:space-between;gap:8px"><span style="overflow-wrap:anywhere">⏳ ${esc(x.note||'Sans libellé')} · ${dshort(x.date)} · ${x.amount>0?'+':'−'}${fmtEur(Math.abs(x.amount))}</span><button class="mute" data-a="pdel" data-id="${x.id}" aria-label="Retirer ce paiement en attente">✕</button></div>`).join('')}<div>Déjà retirés de ton solde par la banque. Ils disparaissent seuls quand tu importes le relevé qui les contient.</div></div>`:''}
    ${ovr.length?`<div class="chips" style="margin-top:10px">${ovr.map(([c,p])=>`<span class="tag" style="${p>=100?'background:rgba(255,122,144,.18);color:#ff7a90':''}">${esc(c)} ${Math.round(p)} %</span>`).join('')}</div>`:''}
    <div class="fld" style="margin-top:12px"><span class="mini">À mettre de côté chaque mois (€, facultatif)</span><input type="text" inputmode="decimal" data-change="savem" value="${F.saveM||''}" placeholder="0" aria-label="À mettre de côté chaque mois"></div></section>`;
   const fc=finForecast();CH.fcast=fc?{pts:fc.pts,fmt:'eur',h:170,empty:'C’est le dernier jour du mois : pas de prévision à tracer.'}:null;
@@ -3350,6 +3351,7 @@ Object.assign(act,{
   addtx(){const b4=bdPct(),amt=num($('#tx-amt').value);if(!amt||amt<=0){$('#tx-amt').focus();return}
     const date=$('#tx-date').value||TODAY(),note=$('#tx-note').value.trim(),accId=$('#tx-acc').value,adj=$('#tx-adj').checked;
     const cat=txType==='in'?'Revenus':($('#tx-cat')?$('#tx-cat').value:guessCat(note,-1)),amount=Math.round((txType==='in'?amt:-amt)*100)/100;
+    if($('#tx-pend')&&$('#tx-pend').checked){(S.fin.pend=S.fin.pend||[]).push({id:uid(),date,acc:accId,amount,cat,note});clr('tx-amt');clr('tx-note');drafts['tx-pend']=false;finMonth=TODAY().slice(0,7);commit();setStatus('Paiement en attente ajouté');return}
     S.fin.tx.unshift({id:uid(),date,acc:accId,amount,cat,note,adj:!!(adj&&accId)});
     const a=S.fin.accounts.find(x=>x.id===accId);if(a&&adj){a.bal=Math.round((a.bal+amount)*100)/100;snap(a.id)}
     clr('tx-amt');clr('tx-note');finMonth=date.slice(0,7);bdAlert(b4);commit()},
@@ -3387,11 +3389,12 @@ Object.assign(act,{
   sgfdel(){S.fin.sg=(S.fin.sg||[]).filter(x=>x.id!==sgedit.id);sgedit=null;commit()},
   subhide(b){S.fin.subx=Object.assign({},S.fin.subx||{},{[b.dataset.k]:1});commit()},
   csvflip(a){const r=csvRows&&csvRows[+a.dataset.i];if(r){r.amount=-r.amount;r.guess=false;render()}},
+  pdel(b){S.fin.pend=(S.fin.pend||[]).filter(x=>x.id!==b.dataset.id);commit()},
   txall(){txAll=!txAll;render()},
   csvundo(){const L=S.fin.lastImp;if(!L)return;const k=S.fin.tx.filter(t=>t.imp===L.b).length;if(!k){S.fin.lastImp=null;commit();return}if(!confirm('Supprimer les '+k+' opérations du dernier import ? Tes autres opérations ne sont pas touchées.'))return;S.fin.tx=S.fin.tx.filter(t=>t.imp!==L.b);S.fin.lastImp=null;commit();setStatus(k+' opération'+(k>1?'s':'')+' supprimée'+(k>1?'s':''))},
   csvimport(){if(!csvRows)return;const b4=bdPct(),accId=($('#csv-acc')||{}).value||'',have={},seen={};S.fin.tx.forEach(t=>{const k=t.date+'|'+t.amount+'|'+t.note;have[k]=(have[k]||0)+1});let n=0;const bid='i'+Date.now();
-    csvRows.forEach(r=>{const k=r.date+'|'+r.amount+'|'+r.note;seen[k]=(seen[k]||0)+1;if(seen[k]<=(have[k]||0))return;S.fin.tx.push({id:uid(),date:r.date,acc:accId,amount:r.amount,cat:guessCat(r.note,r.amount),note:r.note,adj:false,imp:bid});n++});if(n)S.fin.lastImp={b:bid,n,d:TODAY()};
-    const last=csvRows.map(r=>r.date).sort().pop();csvRows=null;csvSrc='';clr('csv');if(last)finMonth=last.slice(0,7);bdAlert(b4);commit();setStatus(n+' opération'+(n>1?'s':'')+' importée'+(n>1?'s':''))},
+    csvRows.forEach(r=>{const k=r.date+'|'+r.amount+'|'+r.note;seen[k]=(seen[k]||0)+1;if(seen[k]<=(have[k]||0))return;S.fin.tx.push({id:uid(),date:r.date,acc:accId,amount:r.amount,cat:guessCat(r.note,r.amount),note:r.note,adj:false,imp:bid});n++});if(n)S.fin.lastImp={b:bid,n,d:TODAY()};let pm=0;if((S.fin.pend||[]).length){const used=new Set();S.fin.pend=S.fin.pend.filter(x=>{const i=csvRows.findIndex((r,j)=>!used.has(j)&&Math.abs(r.amount-x.amount)<.005&&r.date>=x.date&&diffDays(x.date,r.date)<=7);if(i<0)return true;used.add(i);pm++;return false})}
+    const last=csvRows.map(r=>r.date).sort().pop();csvRows=null;csvSrc='';clr('csv');if(last)finMonth=last.slice(0,7);bdAlert(b4);commit();setStatus(n+' opération'+(n>1?'s':'')+' importée'+(n>1?'s':'')+(pm?' · '+pm+' paiement'+(pm>1?'s':'')+' en attente rapproché'+(pm>1?'s':''):''))},
   newprog(){pedit={id:null,d:{name:'',days:[],ex:[],bulk:''}};modal();setTimeout(()=>{const e=$('#pg-name');e&&e.focus()},30)},
   editprog(b){const p=S.sport.programs.find(x=>x.id===b.dataset.id);if(!p)return;pedit={id:p.id,d:{name:p.name,days:p.days.slice(),ex:p.ex.map(e=>Object.assign({},e)),bulk:''}};modal()},
   pxadd(){syncP();pedit.d.ex.push({name:'',sets:3,reps:10,w:0});modal();setTimeout(()=>{const l=document.querySelectorAll('[data-px$=":name"]');l.length&&l[l.length-1].focus()},30)},
