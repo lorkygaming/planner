@@ -2430,7 +2430,7 @@ function moneyView(){
    <div class="row" style="margin-top:12px;gap:8px"><select id="bd-cat" data-draft style="flex:1;min-width:0">${CATS.map(c=>`<option ${dv('bd-cat','Courses')===c?'selected':''}>${c}</option>`).join('')}</select><input type="text" inputmode="decimal" id="bd-amt" data-draft value="${dv('bd-amt')}" placeholder="€ / mois" style="width:96px" aria-label="€ / mois"><button class="btn pri" data-a="bset">Fixer</button></div></section>`;
   const catOpts=CATS.map(c=>`<option ${dv('tx-cat','Courses')===c?'selected':''}>${c}</option>`).join('');
   const accOpts=`<option value="">Aucun compte</option>`+accs.map(a=>`<option value="${a.id}" ${(drafts['tx-acc']||(accs[0]?accs[0].id:''))===a.id?'selected':''}>${esc(a.name)}</option>`).join('');
-  const list=[...mtx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30).map(t=>{const ac=accs.find(a=>a.id===t.acc);
+  const sortedTx=[...mtx].sort((a,b)=>b.date.localeCompare(a.date)),list0=(txAll?sortedTx:sortedTx.slice(0,8)).map(t=>{const ac=accs.find(a=>a.id===t.acc);
     return `<div class="tx"><span class="mono mute" style="font-size:11px">${dshort(t.date)}</span><button style="min-width:0;text-align:left" data-a="txedit" data-id="${t.id}" title="Modifier l’opération"><div style="overflow-wrap:anywhere">${esc(t.note||t.cat)}${t.rid?' <span class="mute" title="Opération récurrente">↻</span>':''}</div><div class="mini"><span style="color:${CATC[t.cat]||'var(--mute)'}">●</span> ${esc(t.cat)}${ac?' · '+esc(ac.name):''}</div></button><b class="mono ${t.amount>0?'pos':''}">${t.amount>0?'+':'−'}${fmtEur(Math.abs(t.amount))}</b><button class="mute" data-a="txdel" data-id="${t.id}" aria-label="Supprimer">✕</button></div>`}).join('');
   const ops=`<section class="card s7">${lab('±','Ajouter une opération')}
    <div class="chips" style="margin-bottom:10px"><button class="chip ${txType==='out'?'on':''}" data-a="txtype" data-k="out">Dépense</button><button class="chip ${txType==='in'?'on':''}" data-a="txtype" data-k="in">Gain</button></div>
@@ -2441,7 +2441,7 @@ function moneyView(){
    <div class="fld"><span class="mini">Compte</span><select id="tx-acc" data-draft>${accOpts}</select></div>
    <label class="full row" style="font-size:13px;gap:8px"><input type="checkbox" id="tx-adj" data-draft ${drafts['tx-adj']===false?'':'checked'} style="width:auto"> Mettre à jour le solde du compte</label></div>
    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" data-a="addtx">Ajouter</button></div>
-   <div class="mini" style="margin:16px 0 4px">Opérations de ${monthLabel(finMonth)} (${mtx.length})</div>${list||'<div class="empty">Aucune opération ce mois-ci.</div>'}</section>`;
+   <div class="mini" style="margin:16px 0 4px">Opérations de ${monthLabel(finMonth)} (${mtx.length})</div>${list0?(txAll?`<div style="max-height:420px;overflow:auto">${list0}</div>`:list0):'<div class="empty">Aucune opération ce mois-ci.</div>'}${mtx.length>8?`<div class="row" style="margin-top:8px"><button class="btn" data-a="txall">${txAll?'Réduire la liste':'Voir toutes les opérations ('+mtx.length+')'}</button></div>`:''}</section>`;
 
   let csv=`<section class="card s5">${lab('⇪','Importer un relevé','CSV ou PDF')}
    <div class="mute" style="font-size:13px;margin-bottom:10px">Choisis le relevé de ta banque en <b>PDF</b> ou en <b>CSV</b> (ou colle le contenu d’un CSV). Le PDF est lu directement sur ton appareil, rien n’est envoyé.</div>
@@ -3122,6 +3122,7 @@ let lastTab=null;
 function animSnap(){if(!document.getAnimations||typeof CSSAnimation==='undefined')return null;const els=document.querySelectorAll('#app *'),idx=new Map(),out=[];els.forEach((e,i)=>idx.set(e,i));
   document.getAnimations().forEach(a=>{if(!(a instanceof CSSAnimation)||!a.effect)return;const t=a.effect.target;if(!t||a.effect.pseudoElement||!idx.has(t))return;if(a.effect.getComputedTiming().iterations!==Infinity)return;out.push([idx.get(t),t.tagName+'|'+(t.getAttribute('class')||''),a.animationName,a.currentTime])});return out}
 function animRestore(sn){if(!sn||typeof CSSAnimation==='undefined')return;const els=document.querySelectorAll('#app *');sn.forEach(([i,sig,name,ct])=>{const e=els[i];if(!e||e.tagName+'|'+(e.getAttribute('class')||'')!==sig)return;e.getAnimations().forEach(a=>{if(a instanceof CSSAnimation&&a.animationName===name)a.currentTime=ct})})}
+let txAll=false;
 function render(){
   if(tdrag||trz)return;
   gameTick();
@@ -3386,6 +3387,7 @@ Object.assign(act,{
   sgfdel(){S.fin.sg=(S.fin.sg||[]).filter(x=>x.id!==sgedit.id);sgedit=null;commit()},
   subhide(b){S.fin.subx=Object.assign({},S.fin.subx||{},{[b.dataset.k]:1});commit()},
   csvflip(a){const r=csvRows&&csvRows[+a.dataset.i];if(r){r.amount=-r.amount;r.guess=false;render()}},
+  txall(){txAll=!txAll;render()},
   csvundo(){const L=S.fin.lastImp;if(!L)return;const k=S.fin.tx.filter(t=>t.imp===L.b).length;if(!k){S.fin.lastImp=null;commit();return}if(!confirm('Supprimer les '+k+' opérations du dernier import ? Tes autres opérations ne sont pas touchées.'))return;S.fin.tx=S.fin.tx.filter(t=>t.imp!==L.b);S.fin.lastImp=null;commit();setStatus(k+' opération'+(k>1?'s':'')+' supprimée'+(k>1?'s':''))},
   csvimport(){if(!csvRows)return;const b4=bdPct(),accId=($('#csv-acc')||{}).value||'',have={},seen={};S.fin.tx.forEach(t=>{const k=t.date+'|'+t.amount+'|'+t.note;have[k]=(have[k]||0)+1});let n=0;const bid='i'+Date.now();
     csvRows.forEach(r=>{const k=r.date+'|'+r.amount+'|'+r.note;seen[k]=(seen[k]||0)+1;if(seen[k]<=(have[k]||0))return;S.fin.tx.push({id:uid(),date:r.date,acc:accId,amount:r.amount,cat:guessCat(r.note,r.amount),note:r.note,adj:false,imp:bid});n++});if(n)S.fin.lastImp={b:bid,n,d:TODAY()};
