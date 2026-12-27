@@ -1,7 +1,7 @@
 {
   "name": "planner-desktop",
   "productName": "Planner 2027",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Planner 2027 pour Windows",
   "main": "main.js",
   "author": "Lorky",
@@ -22,7 +22,7 @@
     "productName": "Planner 2027",
     "artifactName": "Planner-2027-Setup-${version}.${ext}",
     "directories": { "output": "dist" },
-    "files": ["main.js", "offline.html", "icon.png"],
+    "files": ["main.js", "preload.js", "titlebar.html", "offline.html", "icon.png"],
     "win": { "target": "nsis", "icon": "icon.png" },
     "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "Planner 2027", "deleteAppDataOnUninstall": false },
     "publish": { "provider": "github", "owner": "lorkygaming", "repo": "planner", "releaseType": "release" }

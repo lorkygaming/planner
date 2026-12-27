@@ -1,0 +1,11 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Planner 2027</title>
+<style>
+html,body{margin:0;height:100%;background:#080b14;overflow:hidden;user-select:none;font:13px 'Segoe UI',system-ui,sans-serif;color:#cfd8e6}
+#bar{height:34px;display:flex;align-items:center;gap:8px;padding-left:12px;-webkit-app-region:drag;box-sizing:border-box;border-bottom:1px solid rgba(120,190,255,.14)}
+#bar img{width:16px;height:16px}
+#bar b{font-weight:500;letter-spacing:.04em}
+#opt{-webkit-app-region:no-drag;margin-left:10px;background:none;border:1px solid transparent;border-radius:6px;color:#9fb2cc;font:inherit;padding:3px 10px;cursor:pointer}
+#opt:hover{background:rgba(255,255,255,.08);color:#fff}
+</style>
+<div id="bar"><img src="icon.png" alt=""><b>Planner 2027</b><button id="opt" title="Options du programme">Options ▾</button></div>
+<script>document.getElementById('opt').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();window.tb.options(r.left,r.bottom)}</script></html>
