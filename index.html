@@ -4625,7 +4625,7 @@ function pwShow(meta){
    <p>${cr?'Choisis un mot de passe de chiffrement, différent de celui de ton compte. Il verrouille tes données avant leur envoi : personne d’autre que toi ne peut les lire, pas même l’administrateur. <b>Si tu l’oublies, tes données en ligne seront perdues.</b>':'Entre ton mot de passe de chiffrement pour lire tes données sur cet appareil.'}</p>
    <input type="password" id="pw1" autocomplete="${cr?'new-password':'current-password'}" placeholder="Mot de passe de chiffrement" aria-label="Mot de passe de chiffrement">
    ${cr?'<input type="password" id="pw2" autocomplete="new-password" placeholder="Répète-le" aria-label="Répète-le">':''}
-   ${PUB?'<div class="mini">Ordinateur partagé : ce mot de passe ne sera pas gardé sur cet appareil.</div>':'<label class="rm"><input type="checkbox" id="pwrm" checked> Me le rappeler sur cet appareil</label>'}
+   ${PUB?'<div class="mini">Ordinateur partagé : ce mot de passe ne sera pas gardé sur cet appareil.</div>':'<label class="rm"><input type="checkbox" id="pwrm" checked> Ne plus me redemander le mot de passe sur cet appareil</label><div class="mini" style="margin-top:4px">À décocher sur un ordinateur partagé : quelqu’un d’autre pourrait ouvrir tes données.</div>'}
    <div class="err">${esc(pwErr)}</div>
    <button class="btn pri" data-a="pwgo" data-enter-btn>${cr?'Valider':'Déverrouiller'}</button>
    ${cr?'':'<button class="lnk" data-a="pwforget">J’ai oublié : effacer mes données en ligne</button>'}
