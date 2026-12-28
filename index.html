@@ -839,7 +839,8 @@ function evHit(e,k,dow){
   if(e.rep==='year')return k>=e.date&&k.slice(5)===e.date.slice(5);
   if(e.to&&e.to>e.date)return k>=e.date&&k<=e.to;
   return e.date===k}
-const evOn=k=>{const dow=parseKey(k).getDay();return S.events.filter(e=>evHit(e,k,dow)).concat(gcEv().filter(e=>e.date===k))
+const evOn=k=>{const dow=parseKey(k).getDay(),loc=S.events.filter(e=>evHit(e,k,dow)),sig=e=>(e.time||'')+'|'+norm(String(e.title||'')).trim(),seen=new Set(loc.map(sig));
+  return loc.concat(gcEv().filter(e=>e.date===k&&!seen.has(sig(e))))
   .sort((a,b)=>(a.time||'').localeCompare(b.time||''))};
 /* ---------- Google Agenda : lecture seule, jeton gardé dans le navigateur, rien n'est envoyé à nos serveurs ---------- */
 const GC={ev:[],t:0,on:false,busy:false,msg:'',tok:null,exp:0,tried:0};
